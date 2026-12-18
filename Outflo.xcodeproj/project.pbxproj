@@ -1,0 +1,554 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 110;
+	objects = {
+
+/* Begin PBXContainerItemProxy section */
+		FD1DAA7430D5015F009CD1AF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FD1DAA5C30D5015E009CD1AF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FD1DAA6330D5015E009CD1AF;
+			remoteInfo = Outflo;
+		};
+		FD1DAA7E30D5015F009CD1AF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FD1DAA5C30D5015E009CD1AF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FD1DAA6330D5015E009CD1AF;
+			remoteInfo = Outflo;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		FD1DAA6430D5015E009CD1AF /* Outflo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Outflo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FD1DAA7330D5015F009CD1AF /* OutfloTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OutfloTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FD1DAA7D30D5015F009CD1AF /* OutfloUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OutfloUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		FD1DAA6630D5015E009CD1AF /* Outflo */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Outflo;
+			sourceTree = "<group>";
+		};
+		FD1DAA7630D5015F009CD1AF /* OutfloTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = OutfloTests;
+			sourceTree = "<group>";
+		};
+		FD1DAA8030D5015F009CD1AF /* OutfloUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = OutfloUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		FD1DAA6130D5015E009CD1AF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		FD1DAA7030D5015F009CD1AF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		FD1DAA7A30D5015F009CD1AF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		FD1DAA5B30D5015E009CD1AF = {
+			isa = PBXGroup;
+			children = (
+				FD1DAA6630D5015E009CD1AF /* Outflo */,
+				FD1DAA7630D5015F009CD1AF /* OutfloTests */,
+				FD1DAA8030D5015F009CD1AF /* OutfloUITests */,
+				FD1DAA6530D5015E009CD1AF /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FD1DAA6530D5015E009CD1AF /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				FD1DAA6430D5015E009CD1AF /* Outflo.app */,
+				FD1DAA7330D5015F009CD1AF /* OutfloTests.xctest */,
+				FD1DAA7D30D5015F009CD1AF /* OutfloUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		FD1DAA6330D5015E009CD1AF /* Outflo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FD1DAA8530D5015F009CD1AF /* Build configuration list for PBXNativeTarget "Outflo" */;
+			buildPhases = (
+				FD1DAA6030D5015E009CD1AF /* Sources */,
+				FD1DAA6130D5015E009CD1AF /* Frameworks */,
+				FD1DAA6230D5015E009CD1AF /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				FD1DAA6630D5015E009CD1AF /* Outflo */,
+			);
+			name = Outflo;
+			productName = Outflo;
+			productReference = FD1DAA6430D5015E009CD1AF /* Outflo.app */;
+			productType = "com.apple.product-type.application";
+		};
+		FD1DAA7230D5015F009CD1AF /* OutfloTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FD1DAA8830D5015F009CD1AF /* Build configuration list for PBXNativeTarget "OutfloTests" */;
+			buildPhases = (
+				FD1DAA6F30D5015F009CD1AF /* Sources */,
+				FD1DAA7030D5015F009CD1AF /* Frameworks */,
+				FD1DAA7130D5015F009CD1AF /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FD1DAA7530D5015F009CD1AF /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				FD1DAA7630D5015F009CD1AF /* OutfloTests */,
+			);
+			name = OutfloTests;
+			productName = OutfloTests;
+			productReference = FD1DAA7330D5015F009CD1AF /* OutfloTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		FD1DAA7C30D5015F009CD1AF /* OutfloUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FD1DAA8B30D5015F009CD1AF /* Build configuration list for PBXNativeTarget "OutfloUITests" */;
+			buildPhases = (
+				FD1DAA7930D5015F009CD1AF /* Sources */,
+				FD1DAA7A30D5015F009CD1AF /* Frameworks */,
+				FD1DAA7B30D5015F009CD1AF /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FD1DAA7F30D5015F009CD1AF /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				FD1DAA8030D5015F009CD1AF /* OutfloUITests */,
+			);
+			name = OutfloUITests;
+			productName = OutfloUITests;
+			productReference = FD1DAA7D30D5015F009CD1AF /* OutfloUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		FD1DAA5C30D5015E009CD1AF /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2710;
+				LastUpgradeCheck = 2710;
+				TargetAttributes = {
+					FD1DAA6330D5015E009CD1AF = {
+						CreatedOnToolsVersion = 27.1;
+					};
+					FD1DAA7230D5015F009CD1AF = {
+						CreatedOnToolsVersion = 27.1;
+						TestTargetID = FD1DAA6330D5015E009CD1AF;
+					};
+					FD1DAA7C30D5015F009CD1AF = {
+						CreatedOnToolsVersion = 27.1;
+						TestTargetID = FD1DAA6330D5015E009CD1AF;
+					};
+				};
+			};
+			buildConfigurationList = FD1DAA5F30D5015E009CD1AF /* Build configuration list for PBXProject "Outflo" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = FD1DAA5B30D5015E009CD1AF;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = FD1DAA6530D5015E009CD1AF /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				FD1DAA6330D5015E009CD1AF /* Outflo */,
+				FD1DAA7230D5015F009CD1AF /* OutfloTests */,
+				FD1DAA7C30D5015F009CD1AF /* OutfloUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		FD1DAA6230D5015E009CD1AF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		FD1DAA7130D5015F009CD1AF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		FD1DAA7B30D5015F009CD1AF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		FD1DAA6030D5015E009CD1AF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		FD1DAA6F30D5015F009CD1AF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		FD1DAA7930D5015F009CD1AF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		FD1DAA7530D5015F009CD1AF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FD1DAA6330D5015E009CD1AF /* Outflo */;
+			targetProxy = FD1DAA7430D5015F009CD1AF /* PBXContainerItemProxy */;
+		};
+		FD1DAA7F30D5015F009CD1AF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FD1DAA6330D5015E009CD1AF /* Outflo */;
+			targetProxy = FD1DAA7E30D5015F009CD1AF /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		FD1DAA8330D5015F009CD1AF /* Debug configuration for PBXProject "Outflo" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = TL8R8PV22D;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		FD1DAA8430D5015F009CD1AF /* Release configuration for PBXProject "Outflo" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = TL8R8PV22D;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		FD1DAA8630D5015F009CD1AF /* Debug configuration for PBXNativeTarget "Outflo" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = TL8R8PV22D;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wibisono.Outflo;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		FD1DAA8730D5015F009CD1AF /* Release configuration for PBXNativeTarget "Outflo" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = TL8R8PV22D;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wibisono.Outflo;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		FD1DAA8930D5015F009CD1AF /* Debug configuration for PBXNativeTarget "OutfloTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = TL8R8PV22D;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wibisono.OutfloTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Outflo.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Outflo";
+			};
+			name = Debug;
+		};
+		FD1DAA8A30D5015F009CD1AF /* Release configuration for PBXNativeTarget "OutfloTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = TL8R8PV22D;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wibisono.OutfloTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Outflo.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Outflo";
+			};
+			name = Release;
+		};
+		FD1DAA8C30D5015F009CD1AF /* Debug configuration for PBXNativeTarget "OutfloUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = TL8R8PV22D;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wibisono.OutfloUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Outflo;
+			};
+			name = Debug;
+		};
+		FD1DAA8D30D5015F009CD1AF /* Release configuration for PBXNativeTarget "OutfloUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = TL8R8PV22D;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wibisono.OutfloUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Outflo;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		FD1DAA5F30D5015E009CD1AF /* Build configuration list for PBXProject "Outflo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FD1DAA8330D5015F009CD1AF /* Debug configuration for PBXProject "Outflo" */,
+				FD1DAA8430D5015F009CD1AF /* Release configuration for PBXProject "Outflo" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		FD1DAA8530D5015F009CD1AF /* Build configuration list for PBXNativeTarget "Outflo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FD1DAA8630D5015F009CD1AF /* Debug configuration for PBXNativeTarget "Outflo" */,
+				FD1DAA8730D5015F009CD1AF /* Release configuration for PBXNativeTarget "Outflo" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		FD1DAA8830D5015F009CD1AF /* Build configuration list for PBXNativeTarget "OutfloTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FD1DAA8930D5015F009CD1AF /* Debug configuration for PBXNativeTarget "OutfloTests" */,
+				FD1DAA8A30D5015F009CD1AF /* Release configuration for PBXNativeTarget "OutfloTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		FD1DAA8B30D5015F009CD1AF /* Build configuration list for PBXNativeTarget "OutfloUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FD1DAA8C30D5015F009CD1AF /* Debug configuration for PBXNativeTarget "OutfloUITests" */,
+				FD1DAA8D30D5015F009CD1AF /* Release configuration for PBXNativeTarget "OutfloUITests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = FD1DAA5C30D5015E009CD1AF /* Project object */;
+	validationLevel = 1;
+}
