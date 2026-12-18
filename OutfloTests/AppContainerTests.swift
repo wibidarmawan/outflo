@@ -1,0 +1,32 @@
+//
+//  AppContainerTests.swift
+//  OutfloTests
+//
+//  Created by Wibi Darmawan on 18/12/26.
+//
+
+import Data
+import Domain
+import Foundation
+import Testing
+@testable import Outflo
+
+@MainActor
+@Suite struct AppContainerTests {
+    private nonisolated static let fixedDate = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @Test func intentPathStoresAndCountsPending() async throws {
+        let store = try OutfloStore.makeContainer(inMemory: true)
+        let defaults = try #require(UserDefaults(suiteName: "test-\(UUID())"))
+        let container = AppContainer(store: store, defaults: defaults, now: { Self.fixedDate })
+        let notification = IncomingNotification(
+            title: "Financial Diary",
+            body: "You spent IDR 7,500.00 at Groceries.",
+            date: Self.fixedDate
+        )
+
+        _ = try await container.logTransactionFromNotification(notification)
+
+        #expect(try await container.getPendingCount() == 1)
+    }
+}

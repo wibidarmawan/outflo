@@ -1,0 +1,50 @@
+//
+//  SwiftDataTransactionRepository.swift
+//  Data
+//
+//  Created by Wibi Darmawan on 18/12/26.
+//
+
+import Domain
+import Foundation
+import SwiftData
+
+/// Stores transactions in SwiftData on its own serial model context.
+@ModelActor
+public actor SwiftDataTransactionRepository: TransactionRepository {
+    public func all() throws -> [Transaction] {
+        try modelContext.fetch(FetchDescriptor<TransactionModel>()).map(\.entity)
+    }
+
+    public func transactions(from start: Date, to end: Date) throws -> [Transaction] {
+        let descriptor = FetchDescriptor<TransactionModel>(predicate: #Predicate { $0.date >= start && $0.date < end })
+        return try modelContext.fetch(descriptor).map(\.entity)
+    }
+
+    public func transaction(id: UUID) throws -> Transaction? {
+        try model(id: id)?.entity
+    }
+
+    public func save(_ transaction: Transaction) throws {
+        if let existing = try model(id: transaction.id) {
+            existing.update(from: transaction)
+        } else {
+            modelContext.insert(TransactionModel(transaction))
+        }
+        try modelContext.save()
+    }
+
+    public func delete(id: UUID) throws {
+        guard let existing = try model(id: id) else {
+            return
+        }
+        modelContext.delete(existing)
+        try modelContext.save()
+    }
+
+    private func model(id: UUID) throws -> TransactionModel? {
+        var descriptor = FetchDescriptor<TransactionModel>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        return try modelContext.fetch(descriptor).first
+    }
+}
