@@ -5,28 +5,18 @@
 //  Created by Wibi Darmawan on 18/12/26.
 //
 
-import SwiftUI
 import SwiftData
+import SwiftUI
 
+/// The Outflo app entry point; shows the notification spike until the real root view lands.
 @main
 struct OutfloApp: App {
-    var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            Item.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-
-        do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
-        } catch {
-            fatalError("Could not create ModelContainer: \(error)")
-        }
-    }()
+    // MARK: - Body
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            SpikeListView()
         }
-        .modelContainer(sharedModelContainer)
+        .modelContainer(for: SpikeRecord.self)
     }
 }

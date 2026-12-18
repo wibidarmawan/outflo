@@ -6,6 +6,11 @@
 	objectVersion = 110;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		FD1681AD30D5066F00EAF8B1 /* Data in Frameworks */ = {isa = PBXBuildFile; productRef = FD1681AC30D5066F00EAF8B1 /* Data */; };
+		FD1681AF30D5066F00EAF8B1 /* Domain in Frameworks */ = {isa = PBXBuildFile; productRef = FD1681AE30D5066F00EAF8B1 /* Domain */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		FD1DAA7430D5015F009CD1AF /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -51,6 +56,8 @@
 		FD1DAA6130D5015E009CD1AF /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				FD1681AF30D5066F00EAF8B1 /* Domain in Frameworks */,
+				FD1681AD30D5066F00EAF8B1 /* Data in Frameworks */,
 			);
 		};
 		FD1DAA7030D5015F009CD1AF /* Frameworks */ = {
@@ -103,6 +110,10 @@
 				FD1DAA6630D5015E009CD1AF /* Outflo */,
 			);
 			name = Outflo;
+			packageProductDependencies = (
+				FD1681AC30D5066F00EAF8B1 /* Data */,
+				FD1681AE30D5066F00EAF8B1 /* Domain */,
+			);
 			productName = Outflo;
 			productReference = FD1DAA6430D5015E009CD1AF /* Outflo.app */;
 			productType = "com.apple.product-type.application";
@@ -181,6 +192,9 @@
 			);
 			mainGroup = FD1DAA5B30D5015E009CD1AF;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				FD1681AB30D5066F00EAF8B1 /* XCLocalSwiftPackageReference "Packages/OutfloKit" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = FD1DAA6530D5015E009CD1AF /* Products */;
 			projectDirPath = "";
@@ -387,12 +401,16 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.wibisono.Outflo;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -419,12 +437,16 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.wibisono.Outflo;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -444,7 +466,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Outflo.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Outflo";
 			};
@@ -466,7 +488,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Outflo.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Outflo";
 			};
@@ -486,7 +508,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = Outflo;
 			};
@@ -506,7 +528,7 @@
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = Outflo;
 			};
@@ -548,6 +570,24 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		FD1681AB30D5066F00EAF8B1 /* XCLocalSwiftPackageReference "Packages/OutfloKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/OutfloKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		FD1681AC30D5066F00EAF8B1 /* Data */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Data;
+		};
+		FD1681AE30D5066F00EAF8B1 /* Domain */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Domain;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = FD1DAA5C30D5015E009CD1AF /* Project object */;
 	validationLevel = 1;

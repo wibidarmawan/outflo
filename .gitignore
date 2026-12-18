@@ -1,0 +1,18 @@
+.DS_Store
+xcuserdata/
+*.xcuserstate
+DerivedData/
+.build/
+.swiftpm/xcode/xcuserdata/
+.superpowers/
+.impeccable/config.local.json
+
+# Local AI-assistant setup, kept out of the repo
+.claude/skills/
+.claude/agents/
+CLAUDE.md
+AGENTS.md
+DESIGN.md
+PRODUCT.md
+.impeccable/surfaces/summary.md
+docs/
