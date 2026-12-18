@@ -1,0 +1,252 @@
+//
+//  SummaryView.swift
+//  Outflo
+//
+//  Created by Wibi Darmawan on 18/12/26.
+//
+
+import Domain
+import SwiftUI
+
+/// A list a Summary slice, bar or row pushes.
+struct TransactionListRoute: Hashable {
+    let scope: TransactionScope
+    /// The category name or the day, in the language chosen when it was opened.
+    let title: String
+}
+
+/// The Summary tab: month stepper, Categories/Daily chart, the "to review" row and the category list.
+struct SummaryView: View {
+    // MARK: - Constants
+
+    /// A resolved string, not a key: the navigation bar keeps a key's old translation after an in-app language change.
+    private static let titleKey = "tab.summary"
+    /// Both charts share this height so the list below never moves when the mode changes.
+    private static let chartHeight: CGFloat = 220
+    private static let modeTransitionScale: CGFloat = 0.92
+    /// The chart area has a fixed height, so its text stops growing here; the list below keeps every size.
+    private static let chartMaximumTypeSize = DynamicTypeSize.xxxLarge
+
+    // MARK: - Properties
+
+    @State private var viewModel: SummaryViewModel
+    @State private var path: [TransactionListRoute] = []
+    private let makeTransactionsViewModel: @MainActor (TransactionScope) -> CategoryTransactionsViewModel
+    private let openReview: @MainActor () -> Void
+    @Environment(\.locale) private var locale
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Creates the Summary tab.
+    /// - Parameters:
+    ///   - makeTransactionsViewModel: builds the ViewModel of a pushed transaction list.
+    ///   - openReview: switches to the Review tab.
+    init(
+        viewModel: SummaryViewModel,
+        makeTransactionsViewModel: @escaping @MainActor (TransactionScope) -> CategoryTransactionsViewModel,
+        openReview: @escaping @MainActor () -> Void
+    ) {
+        _viewModel = State(initialValue: viewModel)
+        self.makeTransactionsViewModel = makeTransactionsViewModel
+        self.openReview = openReview
+    }
+
+    // MARK: - Body
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            List {
+                controlsSection
+                content
+            }
+            .listStyle(.insetGrouped)
+            .listSectionSpacing(.compact)
+            .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    // The transaction form arrives in Phase 6; until then the button is shown but disabled.
+                    Button("summary.add", systemImage: "plus") {}
+                        .disabled(true)
+                }
+            }
+            .navigationDestination(for: TransactionListRoute.self) { route in
+                CategoryTransactionsView(viewModel: makeTransactionsViewModel(route.scope), title: route.title)
+            }
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else {
+                return
+            }
+            await viewModel.load()
+        }
+        .task {
+            await viewModel.observeStoreChanges()
+        }
+    }
+
+    // MARK: - Sections
+
+    /// Month stepper, mode picker and the chart (or its stand-in) share one clear section, so no section gap splits them.
+    private var controlsSection: some View {
+        Section {
+            monthStepper
+            switch viewModel.state {
+            case .loading:
+                ProgressView()
+                    .frame(maxWidth: .infinity, minHeight: Self.chartHeight)
+            case .neverReceived:
+                EmptyView()
+            case .emptyMonth:
+                Text("summary.empty \(monthName)")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            case .loaded(let summary):
+                modePicker
+                chartArea(summary)
+            }
+        }
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch viewModel.state {
+        case .loading, .emptyMonth:
+            reviewSection
+        case .neverReceived:
+            guideCard
+            reviewSection
+        case .loaded(let summary):
+            reviewSection
+            categoriesSection(summary)
+        }
+    }
+
+    @ViewBuilder
+    private var reviewSection: some View {
+        if viewModel.pendingCount > 0 {
+            Section {
+                ReviewPromptRow(pendingCount: viewModel.pendingCount, openReview: openReview)
+            }
+        }
+    }
+
+    private func categoriesSection(_ summary: MonthlySummary) -> some View {
+        Section {
+            ForEach(Array(summary.categories.enumerated()), id: \.offset) { _, item in
+                NavigationLink(value: route(for: item, monthStart: summary.monthStart)) {
+                    CategoryTotalRow(item: item)
+                }
+            }
+        }
+    }
+
+    private var guideCard: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 6) {
+                Label("summary.never.title", systemImage: "bell.badge")
+                    .font(.headline)
+                Text("summary.never.body")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 4)
+            NavigationLink("settings.shortcutGuide") {
+                ShortcutGuideView()
+            }
+        }
+    }
+
+    // MARK: - Controls
+
+    private var monthStepper: some View {
+        HStack {
+            Button("summary.previousMonth", systemImage: "chevron.left") {
+                Task { await viewModel.previousMonth() }
+            }
+            Spacer()
+            Text(viewModel.month, format: .dateTime.month(.wide).year())
+                .font(.headline)
+            Spacer()
+            Button("summary.nextMonth", systemImage: "chevron.right") {
+                Task { await viewModel.nextMonth() }
+            }
+            .disabled(!viewModel.canGoToNextMonth)
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+        .fontWeight(.semibold)
+    }
+
+    private var modePicker: some View {
+        Picker("summary.chartMode", selection: chartModeBinding) {
+            Text("summary.mode.categories").tag(SummaryChartMode.categories)
+            Text("summary.mode.daily").tag(SummaryChartMode.daily)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+    }
+
+    // MARK: - Chart
+
+    private func chartArea(_ summary: MonthlySummary) -> some View {
+        ZStack {
+            switch viewModel.chartMode {
+            case .categories:
+                CategoryDonutChart(summary: summary) { item in
+                    path.append(route(for: item, monthStart: summary.monthStart))
+                }
+                .transition(modeTransition)
+            case .daily:
+                DailyBarsChart(summary: summary) { day in
+                    path.append(route(forDay: day))
+                }
+                .transition(modeTransition)
+            }
+        }
+        .frame(height: Self.chartHeight)
+        .dynamicTypeSize(...Self.chartMaximumTypeSize)
+    }
+
+    /// Scale and fade between the charts; a plain crossfade under Reduce Motion.
+    private var modeTransition: AnyTransition {
+        reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: Self.modeTransitionScale))
+    }
+
+    // MARK: - Bindings
+
+    private var chartModeBinding: Binding<SummaryChartMode> {
+        Binding(
+            get: { viewModel.chartMode },
+            set: { mode in
+                withAnimation(reduceMotion ? .easeInOut : .snappy) {
+                    viewModel.setChartMode(mode)
+                }
+            }
+        )
+    }
+
+    // MARK: - Routes
+
+    private func route(for item: CategoryTotal, monthStart: Date) -> TransactionListRoute {
+        TransactionListRoute(
+            scope: .category(id: item.category?.id, monthStart: monthStart),
+            title: CategoryDisplayName.name(for: item.category, language: AppLanguage(locale: locale))
+        )
+    }
+
+    private func route(forDay day: Date) -> TransactionListRoute {
+        TransactionListRoute(
+            scope: .day(day),
+            title: day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale))
+        )
+    }
+
+    // MARK: - Text
+
+    private var monthName: String {
+        viewModel.month.formatted(.dateTime.month(.wide).locale(locale))
+    }
+}

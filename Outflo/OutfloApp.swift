@@ -20,6 +20,11 @@ struct OutfloApp: App {
         WindowGroup {
             RootView(container: AppContainer.shared, settingsStore: settingsStore)
                 .environment(settingsStore)
+                #if DEBUG
+                .task {
+                    await AppContainer.shared.seedSampleMonthIfRequested()
+                }
+                #endif
         }
     }
 }

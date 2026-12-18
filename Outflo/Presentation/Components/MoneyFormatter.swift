@@ -18,4 +18,10 @@ enum MoneyFormatter {
         let number = amount.formatted(.number.locale(language.formattingLocale).precision(.fractionLength(fractionDigits)))
         return currencyPrefix + number
     }
+
+    /// Returns `amount` as whole rupiah, for averages where cents are noise ("avg Rp122,178/day").
+    static func wholeString(_ amount: Decimal, language: AppLanguage) -> String {
+        let number = amount.formatted(.number.locale(language.formattingLocale).precision(.fractionLength(0)))
+        return currencyPrefix + number
+    }
 }

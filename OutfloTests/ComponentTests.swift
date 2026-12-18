@@ -25,6 +25,12 @@ import Testing
         #expect(MoneyFormatter.string(Decimal(string: "1250000.5") ?? 0, language: .indonesian) == "Rp1.250.000,5")
     }
 
+    @Test func wholeRupiahDropsFraction() {
+        let average = Decimal(string: "122177.78") ?? 0
+        #expect(MoneyFormatter.wholeString(average, language: .english) == "Rp122,178")
+        #expect(MoneyFormatter.wholeString(average, language: .indonesian) == "Rp122.178")
+    }
+
     @Test func knownCategoryTranslates() {
         #expect(CategoryDisplayName.name(for: bcaCategory("Groceries"), language: .indonesian) == "Belanja Harian")
         #expect(CategoryDisplayName.name(for: bcaCategory("Groceries"), language: .english) == "Groceries")

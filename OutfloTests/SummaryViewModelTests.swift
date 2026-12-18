@@ -1,0 +1,147 @@
+//
+//  SummaryViewModelTests.swift
+//  OutfloTests
+//
+//  Created by Wibi Darmawan on 18/12/26.
+//
+
+import Data
+import Domain
+import Foundation
+import SwiftData
+import Testing
+@testable import Outflo
+
+@MainActor
+@Suite struct SummaryViewModelTests {
+    // MARK: - Constants
+
+    private static let reloadAttempts = 50
+    private static let reloadPollInterval = Duration.milliseconds(20)
+
+    // MARK: - Fixtures
+
+    private let calendar: Calendar
+    private let now: Date
+    private let container: AppContainer
+    private let changeCenter = NotificationCenter()
+
+    init() throws {
+        var jakarta = Calendar(identifier: .gregorian)
+        jakarta.timeZone = try #require(TimeZone(identifier: "Asia/Jakarta"))
+        calendar = jakarta
+        let fixedNow = try #require(jakarta.date(from: DateComponents(year: 2026, month: 12, day: 18, hour: 12)))
+        now = fixedNow
+        let defaults = try #require(UserDefaults(suiteName: "test-\(UUID())"))
+        container = AppContainer(
+            store: try OutfloStore.makeContainer(inMemory: true),
+            defaults: defaults,
+            calendar: jakarta,
+            now: { fixedNow }
+        )
+    }
+
+    private func makeViewModel() -> SummaryViewModel {
+        let fixedNow = now
+        return SummaryViewModel(
+            getMonthlySummary: container.getMonthlySummary,
+            getIntakeStatus: container.getIntakeStatus,
+            settingsStore: container.makeSettingsStore(),
+            changes: StoreChangeSignal(center: changeCenter),
+            calendar: calendar,
+            now: { fixedNow }
+        )
+    }
+
+    private func logSpending(_ body: String, on date: Date) async throws {
+        let notification = IncomingNotification(title: IntakeRules.transactionTitle, body: body, date: date)
+        _ = try await container.logTransactionFromNotification(notification)
+    }
+
+    private func monthStart(of date: Date) throws -> Date {
+        try #require(calendar.dateInterval(of: .month, for: date)).start
+    }
+
+    // MARK: - Tests
+
+    @Test func neverReceivedWhenNoNotificationsEver() async {
+        let viewModel = makeViewModel()
+
+        await viewModel.load()
+
+        #expect(viewModel.state == .neverReceived)
+    }
+
+    @Test func emptyMonthWhenReceivedButNoSpending() async throws {
+        let lastMonth = try #require(calendar.date(byAdding: .month, value: -1, to: now))
+        try await logSpending("You spent IDR 50,000.00 at Transportation.", on: lastMonth)
+        let viewModel = makeViewModel()
+
+        await viewModel.load()
+
+        #expect(viewModel.state == .emptyMonth)
+    }
+
+    @Test func loadedWithSummary() async throws {
+        try await logSpending("You spent IDR 7,500.00 at Groceries.", on: now)
+        let viewModel = makeViewModel()
+
+        await viewModel.load()
+
+        guard case .loaded(let summary) = viewModel.state else {
+            Issue.record("Expected a loaded summary, got \(viewModel.state)")
+            return
+        }
+        #expect(summary.total == 7_500)
+        #expect(viewModel.pendingCount == 1)
+    }
+
+    @Test func chartModePersists() {
+        let viewModel = makeViewModel()
+
+        viewModel.setChartMode(.daily)
+
+        #expect(viewModel.chartMode == .daily)
+        #expect(container.makeSettingsStore().settings.summaryChartMode == .daily)
+    }
+
+    @Test func cannotGoPastCurrentMonth() async throws {
+        let viewModel = makeViewModel()
+        let currentMonth = try monthStart(of: now)
+        let previousMonth = try #require(calendar.date(byAdding: .month, value: -1, to: currentMonth))
+
+        await viewModel.nextMonth()
+        #expect(viewModel.month == currentMonth)
+        #expect(!viewModel.canGoToNextMonth)
+
+        await viewModel.previousMonth()
+        #expect(viewModel.month == previousMonth)
+        #expect(viewModel.canGoToNextMonth)
+
+        await viewModel.nextMonth()
+        #expect(viewModel.month == currentMonth)
+    }
+
+    @Test func reloadsOnStoreChange() async throws {
+        let viewModel = makeViewModel()
+        await viewModel.load()
+        #expect(viewModel.state == .neverReceived)
+        let observer = Task { await viewModel.observeStoreChanges() }
+        defer { observer.cancel() }
+
+        try await logSpending("You spent IDR 31,000.00 at Food & Beverage.", on: now)
+        for _ in 0..<Self.reloadAttempts {
+            changeCenter.post(name: ModelContext.didSave, object: nil)
+            try await Task.sleep(for: Self.reloadPollInterval)
+            if case .loaded = viewModel.state {
+                break
+            }
+        }
+
+        guard case .loaded(let summary) = viewModel.state else {
+            Issue.record("Expected a reload after the store changed, got \(viewModel.state)")
+            return
+        }
+        #expect(summary.total == 31_000)
+    }
+}

@@ -25,6 +25,29 @@ extension AppContainer {
         SettingsViewModel(settingsStore: settingsStore, getIntakeStatus: getIntakeStatus, storeFailed: storeFailed)
     }
 
+    /// The Summary tab's ViewModel.
+    func makeSummaryViewModel(settingsStore: AppSettingsStore) -> SummaryViewModel {
+        SummaryViewModel(
+            getMonthlySummary: getMonthlySummary,
+            getIntakeStatus: getIntakeStatus,
+            settingsStore: settingsStore,
+            changes: StoreChangeSignal(),
+            calendar: calendar,
+            now: now
+        )
+    }
+
+    /// The ViewModel of a list a Summary slice, bar or row opens.
+    func makeCategoryTransactionsViewModel(scope: TransactionScope) -> CategoryTransactionsViewModel {
+        CategoryTransactionsViewModel(
+            scope: scope,
+            getTransactions: getTransactions,
+            getCategories: getCategories,
+            changes: StoreChangeSignal(),
+            calendar: calendar
+        )
+    }
+
     /// The first-run walkthrough's ViewModel.
     func makeOnboardingViewModel(settingsStore: AppSettingsStore) -> OnboardingViewModel {
         OnboardingViewModel(settingsStore: settingsStore, requestBadgeAuthorization: { await BadgeUpdater().requestAuthorization() })

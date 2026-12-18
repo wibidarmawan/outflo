@@ -27,6 +27,8 @@ final class AppContainer {
     private(set) var storeFailed = false
     /// The clock used for new records and for notifications that arrive without a date.
     let now: @Sendable () -> Date
+    /// Decides month and day boundaries for every screen.
+    let calendar: Calendar
 
     let logTransactionFromNotification: LogTransactionFromNotification
     let getPendingTransactions: GetPendingTransactions
@@ -63,6 +65,7 @@ final class AppContainer {
         let intakeStatus = UserDefaultsIntakeStatusRepository(defaults: defaults)
 
         self.now = now
+        self.calendar = calendar
         logTransactionFromNotification = LogTransactionFromNotification(
             transactions: transactions,
             categories: categories,

@@ -8,20 +8,30 @@
 import Domain
 import SwiftUI
 
+/// The four tabs, in tab bar order.
+enum AppTab: Hashable {
+    case summary, review, transactions, settings
+}
+
 /// The four-tab shell; applies the chosen language and theme and shows onboarding on first run.
 struct RootView: View {
     // MARK: - Properties
 
+    private let container: AppContainer
     private let settingsStore: AppSettingsStore
+    @State private var selectedTab = AppTab.summary
     @State private var rootViewModel: RootViewModel
+    @State private var summaryViewModel: SummaryViewModel
     @State private var settingsViewModel: SettingsViewModel
     @State private var onboardingViewModel: OnboardingViewModel
     @Environment(\.scenePhase) private var scenePhase
 
     /// Creates the shell from the composition root.
     init(container: AppContainer, settingsStore: AppSettingsStore) {
+        self.container = container
         self.settingsStore = settingsStore
         _rootViewModel = State(initialValue: container.makeRootViewModel())
+        _summaryViewModel = State(initialValue: container.makeSummaryViewModel(settingsStore: settingsStore))
         _settingsViewModel = State(initialValue: container.makeSettingsViewModel(settingsStore: settingsStore))
         _onboardingViewModel = State(initialValue: container.makeOnboardingViewModel(settingsStore: settingsStore))
     }
@@ -29,18 +39,22 @@ struct RootView: View {
     // MARK: - Body
 
     var body: some View {
-        TabView {
-            Tab("tab.summary", systemImage: "chart.pie.fill") {
-                PlaceholderTabView(titleKey: "tab.summary", systemImage: "chart.pie.fill")
+        TabView(selection: $selectedTab) {
+            Tab("tab.summary", systemImage: "chart.pie.fill", value: AppTab.summary) {
+                SummaryView(
+                    viewModel: summaryViewModel,
+                    makeTransactionsViewModel: container.makeCategoryTransactionsViewModel(scope:),
+                    openReview: { selectedTab = .review }
+                )
             }
-            Tab("tab.review", systemImage: "checkmark.circle") {
+            Tab("tab.review", systemImage: "checkmark.circle", value: AppTab.review) {
                 PlaceholderTabView(titleKey: "tab.review", systemImage: "checkmark.circle")
             }
             .badge(rootViewModel.pendingCount)
-            Tab("tab.transactions", systemImage: "list.bullet") {
+            Tab("tab.transactions", systemImage: "list.bullet", value: AppTab.transactions) {
                 PlaceholderTabView(titleKey: "tab.transactions", systemImage: "list.bullet")
             }
-            Tab("tab.settings", systemImage: "gearshape") {
+            Tab("tab.settings", systemImage: "gearshape", value: AppTab.settings) {
                 SettingsView(viewModel: settingsViewModel)
             }
         }
