@@ -7,19 +7,19 @@
 
 import SwiftUI
 
-/// The Outflo app entry point; shows a placeholder until the root view lands in Phase 4.
+/// The Outflo app entry point; wires the shared container into the root view.
 @main
 struct OutfloApp: App {
-    // MARK: - Constants
+    // MARK: - Properties
 
-    /// The app's brand name, shown verbatim because it is not translated.
-    private static let placeholderTitle = "Outflo"
+    @State private var settingsStore = AppContainer.shared.makeSettingsStore()
 
     // MARK: - Body
 
     var body: some Scene {
         WindowGroup {
-            Text(verbatim: Self.placeholderTitle)
+            RootView(container: AppContainer.shared, settingsStore: settingsStore)
+                .environment(settingsStore)
         }
     }
 }
