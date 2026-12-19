@@ -6,27 +6,25 @@
 //
 
 import SwiftUI
-import SwiftData
 
+/// The Outflo app entry point; wires the shared container into the root view.
 @main
 struct OutfloApp: App {
-    var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            Item.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+    // MARK: - Properties
 
-        do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
-        } catch {
-            fatalError("Could not create ModelContainer: \(error)")
-        }
-    }()
+    @State private var settingsStore = AppContainer.shared.makeSettingsStore()
+
+    // MARK: - Body
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView(container: AppContainer.shared, settingsStore: settingsStore)
+                .environment(settingsStore)
+                #if DEBUG
+                .task {
+                    await AppContainer.shared.seedSampleMonthIfRequested()
+                }
+                #endif
         }
-        .modelContainer(sharedModelContainer)
     }
 }

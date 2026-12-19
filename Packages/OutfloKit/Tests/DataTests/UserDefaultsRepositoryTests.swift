@@ -1,0 +1,56 @@
+//
+//  UserDefaultsRepositoryTests.swift
+//  DataTests
+//
+//  Created by Wibi Darmawan on 18/12/26.
+//
+
+import Data
+import Domain
+import Foundation
+import Testing
+
+@Suite struct UserDefaultsRepositoryTests {
+    private func makeDefaults() throws -> UserDefaults {
+        try #require(UserDefaults(suiteName: "test-\(UUID())"))
+    }
+
+    @Test func firstLoadReturnsDefaults() throws {
+        let settings = UserDefaultsSettingsRepository(defaults: try makeDefaults()).load()
+
+        #expect(settings.language == .english)
+        #expect(settings.theme == .dark)
+        #expect(settings.summaryChartMode == .categories)
+        #expect(settings.hasCompletedOnboarding == false)
+    }
+
+    @Test func settingsPersist() throws {
+        let defaults = try makeDefaults()
+        let changed = AppSettings(language: .indonesian, theme: .system, summaryChartMode: .daily, hasCompletedOnboarding: true)
+
+        UserDefaultsSettingsRepository(defaults: defaults).save(changed)
+
+        #expect(UserDefaultsSettingsRepository(defaults: defaults).load() == changed)
+    }
+
+    @Test func intakeStatusCountsIgnored() async throws {
+        let defaults = try makeDefaults()
+        let repository = UserDefaultsIntakeStatusRepository(defaults: defaults)
+        let first = Date(timeIntervalSince1970: 1_800_000_000)
+        let last = first.addingTimeInterval(120)
+
+        try await repository.recordReceived(at: first, ignored: true)
+        try await repository.recordReceived(at: first.addingTimeInterval(60), ignored: false)
+        try await repository.recordReceived(at: last, ignored: true)
+
+        let status = try await UserDefaultsIntakeStatusRepository(defaults: defaults).status()
+        #expect(status.ignoredCount == 2)
+        #expect(status.lastReceivedAt == last)
+    }
+
+    @Test func freshIntakeStatusIsEmpty() async throws {
+        let status = try await UserDefaultsIntakeStatusRepository(defaults: try makeDefaults()).status()
+
+        #expect(status == IntakeStatus())
+    }
+}

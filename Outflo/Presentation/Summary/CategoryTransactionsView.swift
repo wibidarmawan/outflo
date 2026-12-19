@@ -1,0 +1,93 @@
+//
+//  CategoryTransactionsView.swift
+//  Outflo
+//
+//  Created by Wibi Darmawan on 18/12/26.
+//
+
+import Domain
+import SwiftUI
+
+/// The transactions behind one Summary slice, bar or category row.
+struct CategoryTransactionsView: View {
+    // MARK: - Properties
+
+    @State private var viewModel: CategoryTransactionsViewModel
+    @State private var formViewModel: TransactionFormViewModel?
+    private let title: String
+    private let scope: TransactionScope
+    private let makeFormViewModel: @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
+    @Environment(\.scenePhase) private var scenePhase
+
+    /// Creates the list.
+    /// - Parameters:
+    ///   - title: the category name or the day, shown inline in the navigation bar.
+    ///   - scope: what the list holds; the rows leave out what the title already says.
+    ///   - makeFormViewModel: builds the ViewModel of the edit sheet a tapped row opens.
+    init(
+        viewModel: CategoryTransactionsViewModel,
+        title: String,
+        scope: TransactionScope,
+        makeFormViewModel: @escaping @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
+    ) {
+        _viewModel = State(initialValue: viewModel)
+        self.title = title
+        self.scope = scope
+        self.makeFormViewModel = makeFormViewModel
+    }
+
+    // MARK: - Body
+
+    var body: some View {
+        List(viewModel.rows) { row in
+            Button {
+                formViewModel = makeFormViewModel(.edit(row.transaction))
+            } label: {
+                TransactionRow(transaction: row.transaction, category: row.category, dateFormat: dateFormat, headline: headline)
+            }
+            .foregroundStyle(.primary)
+        }
+        .listStyle(.insetGrouped)
+        .overlay {
+            if viewModel.hasLoaded && viewModel.rows.isEmpty {
+                ContentUnavailableView("transactions.empty", systemImage: "list.bullet")
+            }
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $formViewModel) { formViewModel in
+            TransactionFormView(viewModel: formViewModel)
+        }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else {
+                return
+            }
+            await viewModel.load()
+        }
+        .task {
+            await viewModel.observeStoreChanges()
+        }
+    }
+
+    // MARK: - Row style
+
+    /// A day list shows times only; a category list shows the day too.
+    private var dateFormat: Date.FormatStyle {
+        switch scope {
+        case .category:
+            TransactionRow.dayAndTime
+        case .day:
+            TransactionRow.timeOnly
+        }
+    }
+
+    /// A category list leads with the note, since every row has the same category.
+    private var headline: TransactionRow.Headline {
+        switch scope {
+        case .category:
+            .note
+        case .day:
+            .category
+        }
+    }
+}
