@@ -1,0 +1,112 @@
+//
+//  WalletDetailViewModelTests.swift
+//  OutfloTests
+//
+//  Created by Wibi Darmawan on 19/12/26.
+//
+
+import Data
+import Domain
+import Foundation
+import Testing
+@testable import Outflo
+
+@MainActor
+@Suite struct WalletDetailViewModelTests {
+    // MARK: - Fixtures
+
+    private let calendar: Calendar
+    private let now: Date
+    private let container: AppContainer
+
+    init() throws {
+        var jakarta = Calendar(identifier: .gregorian)
+        jakarta.timeZone = try #require(TimeZone(identifier: "Asia/Jakarta"))
+        calendar = jakarta
+        let fixedNow = try #require(jakarta.date(from: DateComponents(year: 2026, month: 12, day: 18, hour: 12)))
+        now = fixedNow
+        let defaults = try #require(UserDefaults(suiteName: "test-\(UUID())"))
+        container = AppContainer(
+            store: try OutfloStore.makeContainer(inMemory: true),
+            defaults: defaults,
+            calendar: jakarta,
+            now: { fixedNow }
+        )
+    }
+
+    private func makeViewModel(walletID: UUID) -> WalletDetailViewModel {
+        WalletDetailViewModel(
+            walletID: walletID,
+            language: .english,
+            getWalletBalances: container.getWalletBalances,
+            getWalletTransactions: container.getWalletTransactions,
+            getCategories: container.getCategories,
+            getWallets: container.getWallets,
+            adjustWalletBalance: container.adjustWalletBalance,
+            renameWallet: container.renameWallet,
+            deleteWallet: container.deleteWallet,
+            changes: StoreChangeSignal(center: NotificationCenter()),
+            calendar: calendar
+        )
+    }
+
+    // MARK: - Tests
+
+    @Test func detailAdjustCreatesAdjustmentAndUpdatesBalance() async throws {
+        let wallet = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 100_000)
+        let viewModel = makeViewModel(walletID: wallet.id)
+        await viewModel.load()
+        #expect(viewModel.balance?.balance == 100_000)
+
+        viewModel.adjustText = "80,000"
+        try await viewModel.adjust()
+
+        #expect(viewModel.balance?.balance == 80_000)
+        let rows = viewModel.sections.flatMap(\.rows)
+        #expect(rows.map(\.transaction.kind) == [.adjustment])
+        #expect(rows.first?.transaction.amount == -20_000)
+        #expect(viewModel.sections.first?.day == calendar.startOfDay(for: now))
+    }
+
+    @Test func detailCannotDeleteWithHistory() async throws {
+        let used = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 100_000)
+        let unused = try await container.addWallet(preset: nil, name: "Arisan", balance: 0)
+        _ = try await container.adjustWalletBalance(walletID: used.id, actualBalance: 90_000)
+        let usedViewModel = makeViewModel(walletID: used.id)
+        let unusedViewModel = makeViewModel(walletID: unused.id)
+
+        await usedViewModel.load()
+        await unusedViewModel.load()
+
+        #expect(!usedViewModel.canDelete)
+        #expect(unusedViewModel.canDelete)
+        try await unusedViewModel.delete()
+        #expect(try await container.getWallets().map(\.id) == [used.id])
+    }
+
+    @Test func detailShowsTransfersIntoWallet() async throws {
+        let bca = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 100_000)
+        let gopay = try #require(WalletPresets.preset(key: "gopay"))
+        let ewallet = try await container.addWallet(preset: gopay, name: "", balance: 0)
+        _ = try await container.addTransfer(fromWalletID: bca.id, toWalletID: ewallet.id, amount: 30_000, note: nil, date: now)
+        let viewModel = makeViewModel(walletID: ewallet.id)
+
+        await viewModel.load()
+
+        #expect(viewModel.balance?.balance == 30_000)
+        let rows = viewModel.sections.flatMap(\.rows)
+        #expect(rows.map(\.transaction.kind) == [.transfer])
+        #expect(rows.first?.transaction.destinationWalletID == ewallet.id)
+        #expect(viewModel.walletsByID[bca.id]?.name == "BCA")
+    }
+
+    @Test func detailRenameUpdatesBalanceWallet() async throws {
+        let wallet = try await container.addWallet(preset: nil, name: "Arisan", balance: 0)
+        let viewModel = makeViewModel(walletID: wallet.id)
+        await viewModel.load()
+
+        try await viewModel.rename(to: "Arisan Kantor")
+
+        #expect(viewModel.balance?.wallet.name == "Arisan Kantor")
+    }
+}
