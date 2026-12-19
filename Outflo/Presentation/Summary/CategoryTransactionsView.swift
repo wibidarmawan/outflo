@@ -40,12 +40,7 @@ struct CategoryTransactionsView: View {
 
     var body: some View {
         List(viewModel.rows) { row in
-            Button {
-                formViewModel = makeFormViewModel(.edit(row.transaction))
-            } label: {
-                TransactionRow(transaction: row.transaction, category: row.category, dateFormat: dateFormat, headline: headline)
-            }
-            .foregroundStyle(.primary)
+            listRow(row)
         }
         .listStyle(.insetGrouped)
         .overlay {
@@ -66,6 +61,30 @@ struct CategoryTransactionsView: View {
         }
         .task {
             await viewModel.observeStoreChanges()
+        }
+    }
+
+    // MARK: - Rows
+
+    /// Adjustments are not tappable; every other row opens the edit sheet.
+    @ViewBuilder
+    private func listRow(_ row: CategoryTransactionsViewModel.Row) -> some View {
+        let transactionRow = TransactionRow(
+            transaction: row.transaction,
+            category: row.category,
+            wallets: viewModel.walletsByID,
+            dateFormat: dateFormat,
+            headline: headline
+        )
+        if viewModel.canEdit(row.transaction) {
+            Button {
+                formViewModel = makeFormViewModel(.edit(row.transaction))
+            } label: {
+                transactionRow
+            }
+            .foregroundStyle(.primary)
+        } else {
+            transactionRow
         }
     }
 
