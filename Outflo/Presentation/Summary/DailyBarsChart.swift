@@ -96,7 +96,7 @@ struct DailyBarsChart: View {
                 proxy.selectXValue(at: tap.location.x)
             }
         }
-        .accessibilityLabel(Text("summary.chart.daily"))
+        .accessibilityLabel(Text(chartLabelKey))
         .accessibilityChildren {
             // One VoiceOver element per day with spending, laid out in day columns so each sits on its bar;
             // activating it opens that day's list like a tap does.
@@ -218,6 +218,14 @@ struct DailyBarsChart: View {
     }
 
     // MARK: - Text
+
+    /// What VoiceOver calls the chart, for the kind shown.
+    private var chartLabelKey: LocalizedStringKey {
+        switch summary.kind {
+        case .expense: "summary.chart.daily"
+        case .income: "summary.chart.daily.income"
+        }
+    }
 
     private func peakText(language: AppLanguage) -> String {
         MoneyFormatter.string(summary.peakDay?.total ?? 0, language: language)

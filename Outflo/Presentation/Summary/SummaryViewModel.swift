@@ -21,7 +21,7 @@ final class SummaryViewModel {
         case loading
         /// No myBCA notification has ever arrived and nothing is recorded: the setup card shows.
         case neverReceived
-        /// Notifications arrive, but nothing was spent in the month shown.
+        /// Notifications arrive, but the month shown has neither income nor expenses.
         case emptyMonth
         case loaded(MonthlySummary)
     }
@@ -77,6 +77,11 @@ final class SummaryViewModel {
 
     // MARK: - Derived
 
+    /// Whether the chart and category list show expenses or income; the owner's last pick.
+    var summaryKind: CategoryKind {
+        settingsStore.settings.summaryKind
+    }
+
     /// The chart the owner picked last.
     var chartMode: SummaryChartMode {
         settingsStore.settings.summaryChartMode
@@ -92,10 +97,11 @@ final class SummaryViewModel {
     /// Loads the summary of the month shown.
     func load() async {
         let requestedMonth = month
+        let requestedKind = summaryKind
         do {
-            let summary = try await getMonthlySummary(monthContaining: requestedMonth)
+            let summary = try await getMonthlySummary(monthContaining: requestedMonth, kind: requestedKind)
             let status = try await getIntakeStatus()
-            guard requestedMonth == month else {
+            guard requestedMonth == month, requestedKind == summaryKind else {
                 return
             }
             pendingCount = summary.pendingCount
@@ -129,6 +135,12 @@ final class SummaryViewModel {
         await load()
     }
 
+    /// Switches between expenses and income, remembers the choice and reloads.
+    func setSummaryKind(_ kind: CategoryKind) async {
+        settingsStore.update { $0.summaryKind = kind }
+        await load()
+    }
+
     /// Switches the chart and remembers the choice.
     func setChartMode(_ mode: SummaryChartMode) {
         settingsStore.update { $0.summaryChartMode = mode }
@@ -154,7 +166,7 @@ final class SummaryViewModel {
     }
 
     private static func state(for summary: MonthlySummary, lastReceivedAt: Date?) -> State {
-        guard summary.total == 0 else {
+        guard summary.incomeTotal == 0, summary.expenseTotal == 0 else {
             return .loaded(summary)
         }
         return lastReceivedAt == nil ? .neverReceived : .emptyMonth

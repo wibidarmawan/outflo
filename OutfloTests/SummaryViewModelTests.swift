@@ -108,6 +108,55 @@ import Testing
         #expect(container.makeSettingsStore().settings.summaryChartMode == .daily)
     }
 
+    @Test func summaryKindDefaultsToExpenseAndPersists() async throws {
+        try await logSpending("You received IDR 11,000,000.00 from SENDER.", on: now)
+        let viewModel = makeViewModel()
+        #expect(viewModel.summaryKind == .expense)
+
+        await viewModel.setSummaryKind(.income)
+
+        #expect(viewModel.summaryKind == .income)
+        #expect(container.makeSettingsStore().settings.summaryKind == .income)
+        guard case .loaded(let summary) = viewModel.state else {
+            Issue.record("Expected a loaded summary, got \(viewModel.state)")
+            return
+        }
+        #expect(summary.kind == .income)
+        #expect(summary.total == 11_000_000)
+    }
+
+    @Test func incomeOnlyMonthIsLoadedWithEmptyExpenseChart() async throws {
+        try await logSpending("You received IDR 11,000,000.00 from SENDER.", on: now)
+        let viewModel = makeViewModel()
+
+        await viewModel.load()
+
+        guard case .loaded(let summary) = viewModel.state else {
+            Issue.record("Expected a loaded summary, got \(viewModel.state)")
+            return
+        }
+        #expect(summary.kind == .expense)
+        #expect(summary.total == 0)
+        #expect(summary.categories.isEmpty)
+        #expect(summary.incomeTotal == 11_000_000)
+    }
+
+    @Test func netIsIncomeMinusExpenses() async throws {
+        try await logSpending("You received IDR 11,000,000.00 from SENDER.", on: now)
+        try await logSpending("You spent IDR 7,500.00 at Groceries.", on: now)
+        let viewModel = makeViewModel()
+
+        await viewModel.load()
+
+        guard case .loaded(let summary) = viewModel.state else {
+            Issue.record("Expected a loaded summary, got \(viewModel.state)")
+            return
+        }
+        #expect(summary.incomeTotal == 11_000_000)
+        #expect(summary.expenseTotal == 7_500)
+        #expect(summary.net == 10_992_500)
+    }
+
     @Test func cannotGoPastCurrentMonth() async throws {
         let viewModel = makeViewModel()
         let currentMonth = try monthStart(of: now)

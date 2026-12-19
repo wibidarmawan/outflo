@@ -15,7 +15,7 @@ struct TransactionListRoute: Hashable {
     let title: String
 }
 
-/// The Summary tab: month stepper, Categories/Daily chart, the "to review" row and the category list.
+/// The Summary tab: month stepper, income/expenses/net, Expenses/Income and Categories/Daily charts, the "to review" row and the category list.
 struct SummaryView: View {
     // MARK: - Constants
 
@@ -101,7 +101,7 @@ struct SummaryView: View {
 
     // MARK: - Sections
 
-    /// Month stepper, mode picker and the chart (or its stand-in) share one clear section, so no section gap splits them.
+    /// Month stepper, totals, both pickers and the chart (or its stand-in) share one clear section, so no section gap splits them.
     private var controlsSection: some View {
         Section {
             monthStepper
@@ -112,10 +112,11 @@ struct SummaryView: View {
             case .neverReceived:
                 EmptyView()
             case .emptyMonth:
-                Text("summary.empty \(monthName)")
-                    .foregroundStyle(.secondary)
+                emptyLine(for: viewModel.summaryKind)
                     .frame(maxWidth: .infinity, alignment: .center)
             case .loaded(let summary):
+                SummaryTotalsRow(summary: summary)
+                kindPicker
                 modePicker
                 chartArea(summary)
             }
@@ -160,7 +161,7 @@ struct SummaryView: View {
     private func categoriesSection(_ summary: MonthlySummary) -> some View {
         Section {
             ForEach(Array(summary.categories.enumerated()), id: \.offset) { _, item in
-                NavigationLink(value: route(for: item, monthStart: summary.monthStart)) {
+                NavigationLink(value: route(for: item, in: summary)) {
                     CategoryTotalRow(item: item)
                 }
             }
@@ -194,6 +195,15 @@ struct SummaryView: View {
         )
     }
 
+    private var kindPicker: some View {
+        Picker("summary.kind", selection: summaryKindBinding) {
+            Text("summary.kind.expense").tag(CategoryKind.expense)
+            Text("summary.kind.income").tag(CategoryKind.income)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+    }
+
     private var modePicker: some View {
         Picker("summary.chartMode", selection: chartModeBinding) {
             Text("summary.mode.categories").tag(SummaryChartMode.categories)
@@ -205,23 +215,45 @@ struct SummaryView: View {
 
     // MARK: - Chart
 
+    /// The chosen kind's chart, or its empty line when the month has nothing of that kind; the height never changes.
     private func chartArea(_ summary: MonthlySummary) -> some View {
         ZStack {
-            switch viewModel.chartMode {
-            case .categories:
-                CategoryDonutChart(summary: summary) { item in
-                    path.append(route(for: item, monthStart: summary.monthStart))
-                }
-                .transition(modeTransition)
-            case .daily:
-                DailyBarsChart(summary: summary) { day in
-                    path.append(route(forDay: day))
-                }
-                .transition(modeTransition)
+            if summary.total == 0 {
+                emptyLine(for: summary.kind)
+            } else {
+                chart(summary)
             }
         }
         .frame(height: Self.chartHeight)
         .dynamicTypeSize(...Self.chartMaximumTypeSize)
+    }
+
+    @ViewBuilder
+    private func chart(_ summary: MonthlySummary) -> some View {
+        switch viewModel.chartMode {
+        case .categories:
+            CategoryDonutChart(summary: summary) { item in
+                path.append(route(for: item, in: summary))
+            }
+            .transition(modeTransition)
+        case .daily:
+            DailyBarsChart(summary: summary) { day in
+                path.append(route(forDay: day, kind: summary.kind))
+            }
+            .transition(modeTransition)
+        }
+    }
+
+    @ViewBuilder
+    private func emptyLine(for kind: CategoryKind) -> some View {
+        switch kind {
+        case .expense:
+            Text("summary.empty \(monthName)")
+                .foregroundStyle(.secondary)
+        case .income:
+            Text("summary.empty.income \(monthName)")
+                .foregroundStyle(.secondary)
+        }
     }
 
     /// Scale and fade between the charts; a plain crossfade under Reduce Motion.
@@ -230,6 +262,15 @@ struct SummaryView: View {
     }
 
     // MARK: - Bindings
+
+    private var summaryKindBinding: Binding<CategoryKind> {
+        Binding(
+            get: { viewModel.summaryKind },
+            set: { kind in
+                Task { await viewModel.setSummaryKind(kind) }
+            }
+        )
+    }
 
     private var chartModeBinding: Binding<SummaryChartMode> {
         Binding(
@@ -244,16 +285,16 @@ struct SummaryView: View {
 
     // MARK: - Routes
 
-    private func route(for item: CategoryTotal, monthStart: Date) -> TransactionListRoute {
+    private func route(for item: CategoryTotal, in summary: MonthlySummary) -> TransactionListRoute {
         TransactionListRoute(
-            scope: .category(id: item.category?.id, monthStart: monthStart),
+            scope: .category(id: item.category?.id, monthStart: summary.monthStart, kind: summary.kind),
             title: CategoryDisplayName.name(for: item.category, language: AppLanguage(locale: locale))
         )
     }
 
-    private func route(forDay day: Date) -> TransactionListRoute {
+    private func route(forDay day: Date, kind: CategoryKind) -> TransactionListRoute {
         TransactionListRoute(
-            scope: .day(day),
+            scope: .day(day, kind: kind),
             title: day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale))
         )
     }
