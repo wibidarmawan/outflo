@@ -15,4 +15,10 @@ public enum DomainError: Error, Equatable, Sendable {
     case notFound
     /// myBCA categories come back with the next notification, so only the owner's own can be deleted.
     case cannotDeleteBCACategory
+    case duplicateWalletName
+    case walletInUse
+    case sameWallet
+    case missingWallet
+    case categoryKindMismatch
+    case cannotChangeAdjustment
 }
