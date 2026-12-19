@@ -889,6 +889,22 @@
         }
       }
     },
+    "Outflo couldn't open its data, so this myBCA notification wasn't saved. Restart Outflo, then add the transaction with +." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outflo couldn't open its data, so this myBCA notification wasn't saved. Restart Outflo, then add the transaction with +."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outflo gagal membuka datanya, jadi notifikasi myBCA ini tidak tersimpan. Buka ulang Outflo, lalu catat transaksinya lewat +."
+          }
+        }
+      }
+    },
     "review.addNote" : {
       "localizations" : {
         "en" : {

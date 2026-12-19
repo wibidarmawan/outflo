@@ -21,6 +21,8 @@ public struct LogTransactionFromNotification: Sendable {
     private let intakeStatus: any IntakeStatusRepository
     private let parser: any NotificationParsing
     private let now: @Sendable () -> Date
+    /// One notification at a time, so the duplicate check and category lookup see every earlier save.
+    private let queue = SerialQueue()
 
     /// Creates the use case.
     public init(
@@ -39,9 +41,11 @@ public struct LogTransactionFromNotification: Sendable {
 
     /// Stores, flags or ignores `notification`, and records that a notification arrived.
     public func callAsFunction(_ notification: IncomingNotification) async throws -> IntakeResult {
-        let result = try await intake(notification)
-        try await intakeStatus.recordReceived(at: now(), ignored: result == .ignoredNonTransaction)
-        return result
+        try await queue.run {
+            let result = try await intake(notification)
+            try await intakeStatus.recordReceived(at: now(), ignored: result == .ignoredNonTransaction)
+            return result
+        }
     }
 
     // MARK: - Steps

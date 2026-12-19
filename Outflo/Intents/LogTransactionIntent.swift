@@ -31,7 +31,7 @@ struct LogTransactionIntent: AppIntent {
     func perform() async throws -> some IntentResult {
         let container = AppContainer.shared
         let notification = IncomingNotification(title: title, body: body, date: date ?? container.now())
-        _ = try await container.logTransactionFromNotification(notification)
+        _ = try await container.logNotification(notification)
         await BadgeUpdater().refresh(pendingCount: try await container.getPendingCount())
         return .result()
     }

@@ -33,6 +33,8 @@ final class SummaryViewModel {
     private(set) var month: Date
     /// Transactions waiting in the Review queue, across all months.
     private(set) var pendingCount = 0
+    /// True when the data store failed to open and records are kept in memory only.
+    let storeFailed: Bool
 
     @ObservationIgnored private let getMonthlySummary: GetMonthlySummary
     @ObservationIgnored private let getIntakeStatus: GetIntakeStatus
@@ -47,6 +49,7 @@ final class SummaryViewModel {
     /// Creates the view model on the current month.
     /// - Parameters:
     ///   - changes: reloads the summary after every store save.
+    ///   - storeFailed: shows the in-memory store warning.
     ///   - calendar: decides where months start; the same calendar the use cases use.
     ///   - now: the clock; injected for tests.
     init(
@@ -54,6 +57,7 @@ final class SummaryViewModel {
         getIntakeStatus: GetIntakeStatus,
         settingsStore: AppSettingsStore,
         changes: StoreChangeSignal,
+        storeFailed: Bool = false,
         calendar: Calendar = .current,
         now: @escaping () -> Date = Date.init
     ) {
@@ -61,6 +65,7 @@ final class SummaryViewModel {
         self.getIntakeStatus = getIntakeStatus
         self.settingsStore = settingsStore
         self.changes = changes
+        self.storeFailed = storeFailed
         self.calendar = calendar
         self.now = now
         month = Self.monthStart(of: now(), in: calendar)

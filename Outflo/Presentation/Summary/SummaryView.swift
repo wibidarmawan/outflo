@@ -61,6 +61,7 @@ struct SummaryView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                storeFailedSection
                 controlsSection
                 content
             }
@@ -134,6 +135,16 @@ struct SummaryView: View {
         case .loaded(let summary):
             reviewSection
             categoriesSection(summary)
+        }
+    }
+
+    /// Records only last until the app closes; said here too, since Settings is easy to miss.
+    @ViewBuilder
+    private var storeFailedSection: some View {
+        if viewModel.storeFailed {
+            Section {
+                NeedsCheckLabel("settings.status.storeFailed")
+            }
         }
     }
 

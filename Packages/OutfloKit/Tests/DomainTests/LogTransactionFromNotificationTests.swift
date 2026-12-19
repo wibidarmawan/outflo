@@ -119,6 +119,32 @@ import Testing
         #expect(second.possibleDuplicate == false)
     }
 
+    @Test func concurrentDoubleTriggerStoresOnce() async throws {
+        let useCase = makeUseCase(foodParser)
+        let notification = financialDiary(foodBody, at: Self.fixedNow)
+
+        async let first = useCase(notification)
+        async let second = useCase(notification)
+        let results = try await [first, second]
+
+        #expect(await transactions.all().count == 1)
+        #expect(results.contains(.ignoredDuplicate))
+    }
+
+    @Test func concurrentNewCategoryIsCreatedOnce() async throws {
+        let otherBody = "You spent IDR 45,000.00 at Food & Beverage."
+        var parser = foodParser
+        parser.outcomes[otherBody] = .transaction(amount: 45_000, categoryName: "Food & Beverage")
+        let useCase = makeUseCase(parser)
+
+        async let first = useCase(financialDiary(foodBody, at: Self.fixedNow))
+        async let second = useCase(financialDiary(otherBody, at: Self.fixedNow.addingTimeInterval(1)))
+        _ = try await (first, second)
+
+        #expect(await categories.all().count == 1)
+        #expect(await transactions.all().count == 2)
+    }
+
     @Test func everyCallUpdatesLastReceived() async throws {
         let notification = IncomingNotification(title: "Promo", body: "Diskon 50%", date: Self.fixedNow.addingTimeInterval(-600))
         _ = try await makeUseCase(FakeParser())(notification)

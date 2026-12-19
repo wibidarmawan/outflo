@@ -18,7 +18,7 @@ struct NeedsCheckLabel: View {
     private let titleKey: LocalizedStringKey
 
     /// Creates the label.
-    /// - Parameter titleKey: "Needs a check" by default; "Possible duplicate" for duplicates.
+    /// - Parameter titleKey: "Needs a check" by default; "Possible duplicate" for duplicates, or another warning.
     init(_ titleKey: LocalizedStringKey = "review.needsCheck") {
         self.titleKey = titleKey
     }

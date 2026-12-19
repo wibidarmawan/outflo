@@ -57,12 +57,7 @@ struct SettingsView: View {
     private var automationSection: some View {
         Section {
             if viewModel.storeFailed {
-                Label {
-                    Text("settings.status.storeFailed")
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.yellow)
-                }
+                NeedsCheckLabel("settings.status.storeFailed")
             }
             statusRow
             NavigationLink("settings.shortcutGuide") {

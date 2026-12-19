@@ -32,6 +32,7 @@ extension AppContainer {
             getIntakeStatus: getIntakeStatus,
             settingsStore: settingsStore,
             changes: StoreChangeSignal(),
+            storeFailed: storeFailed,
             calendar: calendar,
             now: now
         )

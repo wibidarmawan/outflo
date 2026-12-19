@@ -23,8 +23,8 @@ final class AppContainer {
 
     // MARK: - Properties
 
-    /// True when the file store failed to open and data lives in memory only (shown in Settings).
-    private(set) var storeFailed = false
+    /// True when the file store failed to open and data lives in memory only (shown in Settings and Summary).
+    let storeFailed: Bool
     /// The clock used for new records and for notifications that arrive without a date.
     let now: @Sendable () -> Date
     /// Decides month and day boundaries for every screen.
@@ -52,11 +52,13 @@ final class AppContainer {
 
     /// Wires every use case to repositories on `store` and `defaults`.
     /// - Parameters:
+    ///   - storeFailed: true when `store` is the in-memory fallback.
     ///   - calendar: decides month and day boundaries (the device time zone by default).
     ///   - now: the clock; injected for tests.
     init(
         store: ModelContainer,
         defaults: UserDefaults,
+        storeFailed: Bool = false,
         calendar: Calendar = .current,
         now: @escaping @Sendable () -> Date = Date.init
     ) {
@@ -65,6 +67,7 @@ final class AppContainer {
         let settings = UserDefaultsSettingsRepository(defaults: defaults)
         let intakeStatus = UserDefaultsIntakeStatusRepository(defaults: defaults)
 
+        self.storeFailed = storeFailed
         self.now = now
         self.calendar = calendar
         logTransactionFromNotification = LogTransactionFromNotification(
@@ -92,6 +95,17 @@ final class AppContainer {
         getMonthlySummary = GetMonthlySummary(transactions: transactions, categories: categories, calendar: calendar, now: now)
     }
 
+    // MARK: - Intake
+
+    /// Logs a notification for the App Intent, refusing while only the in-memory store is open.
+    /// - Throws: `StoreUnavailableError` instead of keeping a record that would vanish with the process.
+    func logNotification(_ notification: IncomingNotification) async throws -> IntakeResult {
+        guard !storeFailed else {
+            throw StoreUnavailableError()
+        }
+        return try await logTransactionFromNotification(notification)
+    }
+
     // MARK: - Factory
 
     private static func makeShared() -> AppContainer {
@@ -101,9 +115,7 @@ final class AppContainer {
             logger.error("File store failed to open, using memory: \(error.localizedDescription, privacy: .public)")
         }
         do {
-            let container = AppContainer(store: try OutfloStore.makeContainer(inMemory: true), defaults: .standard)
-            container.storeFailed = true
-            return container
+            return AppContainer(store: try OutfloStore.makeContainer(inMemory: true), defaults: .standard, storeFailed: true)
         } catch {
             // An in-memory store only fails when the schema itself is broken, which the package tests catch.
             fatalError("Outflo cannot open any store: \(error.localizedDescription)")
