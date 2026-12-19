@@ -8,7 +8,7 @@
 import Domain
 import SwiftUI
 
-/// The sheet that adds, edits or reviews one transaction: amount, category, note, date.
+/// The sheet that adds, edits or reviews one transaction: kind, amount, category or wallets, note, date.
 struct TransactionFormView: View {
     // MARK: - Constants
 
@@ -34,9 +34,10 @@ struct TransactionFormView: View {
     var body: some View {
         NavigationStack {
             Form {
+                kindSection
                 amountSection
                 rawTextSection
-                categorySection
+                detailsSection
                 noteSection
                 dateSection
             }
@@ -55,6 +56,23 @@ struct TransactionFormView: View {
     }
 
     // MARK: - Sections
+
+    /// Expense / Income / Transfer above the grouped sections; no segment is selected while the kind is unknown.
+    private var kindSection: some View {
+        Section {
+            Picker(selection: $viewModel.kind) {
+                Text("form.kind.expense").tag(Optional(TransactionFormViewModel.FormKind.expense))
+                Text("form.kind.income").tag(Optional(TransactionFormViewModel.FormKind.income))
+                Text("form.kind.transfer").tag(Optional(TransactionFormViewModel.FormKind.transfer))
+            } label: {
+                EmptyView()
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+        }
+    }
 
     private var amountSection: some View {
         Section("form.amount") {
@@ -87,21 +105,57 @@ struct TransactionFormView: View {
         }
     }
 
-    private var categorySection: some View {
-        Section {
-            NavigationLink {
-                CategoryPickerView(viewModel: viewModel)
-            } label: {
-                LabeledContent("form.category") {
-                    if let category = viewModel.category {
-                        HStack(spacing: 8) {
-                            Text(CategoryDisplayName.name(for: category, language: AppLanguage(locale: locale)))
-                            CategoryIcon(category: category, size: 22)
-                                .accessibilityHidden(true)
-                        }
-                    } else {
-                        Text("form.category.none")
+    /// Category and wallet for an expense or income, From and To for a transfer, nothing until a kind is chosen.
+    @ViewBuilder
+    private var detailsSection: some View {
+        switch viewModel.kind {
+        case .expense, .income:
+            Section {
+                categoryRow
+                walletRow(titleKey: "form.wallet", selection: $viewModel.wallet, offersNoWallet: true)
+            }
+        case .transfer:
+            Section {
+                walletRow(titleKey: "form.wallet.from", selection: $viewModel.wallet, offersNoWallet: false)
+                walletRow(titleKey: "form.wallet.to", selection: $viewModel.destinationWallet, offersNoWallet: false)
+            }
+        case nil:
+            EmptyView()
+        }
+    }
+
+    private var categoryRow: some View {
+        NavigationLink {
+            CategoryPickerView(viewModel: viewModel)
+        } label: {
+            LabeledContent("form.category") {
+                if let category = viewModel.category {
+                    HStack(spacing: 8) {
+                        Text(CategoryDisplayName.name(for: category, language: AppLanguage(locale: locale)))
+                        CategoryIcon(category: category, size: 22)
+                            .accessibilityHidden(true)
                     }
+                } else {
+                    Text("form.category.none")
+                }
+            }
+        }
+    }
+
+    /// A row that pushes the wallet picker; an empty transfer side shows no value until one is chosen.
+    private func walletRow(titleKey: LocalizedStringKey, selection: Binding<Wallet?>, offersNoWallet: Bool) -> some View {
+        NavigationLink {
+            WalletPickerView(titleKey: titleKey, wallets: viewModel.wallets, offersNoWallet: offersNoWallet, selection: selection)
+        } label: {
+            LabeledContent(titleKey) {
+                if let wallet = selection.wrappedValue {
+                    HStack(spacing: 8) {
+                        Text(WalletDisplayName.name(for: wallet, language: AppLanguage(locale: locale)))
+                        WalletIcon(wallet: wallet, size: 22)
+                            .accessibilityHidden(true)
+                    }
+                } else if offersNoWallet {
+                    Text("wallet.none")
                 }
             }
         }
@@ -152,6 +206,8 @@ struct TransactionFormView: View {
                 try await viewModel.save()
             }
             dismiss()
+        } catch DomainError.sameWallet {
+            errorMessageKey = "form.error.sameWallet"
         } catch {
             errorMessageKey = "form.error.save"
         }

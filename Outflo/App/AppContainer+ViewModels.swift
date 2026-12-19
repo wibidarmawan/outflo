@@ -44,6 +44,7 @@ extension AppContainer {
             scope: scope,
             getTransactions: getTransactions,
             getCategories: getCategories,
+            getWallets: getWallets,
             changes: StoreChangeSignal(),
             calendar: calendar
         )
@@ -57,6 +58,7 @@ extension AppContainer {
             confirmAllPendingTransactions: confirmAllPendingTransactions,
             deleteTransaction: deleteTransaction,
             getCategories: getCategories,
+            getWallets: getWallets,
             updateBadge: { count in await BadgeUpdater().refresh(pendingCount: count) },
             getPendingCount: getPendingCount,
             changes: StoreChangeSignal()
@@ -69,6 +71,7 @@ extension AppContainer {
             getTransactions: getTransactions,
             deleteTransaction: deleteTransaction,
             getCategories: getCategories,
+            getWallets: getWallets,
             changes: StoreChangeSignal(),
             calendar: calendar,
             now: now
@@ -83,13 +86,50 @@ extension AppContainer {
             language: language,
             updateTransaction: updateTransaction,
             addManualTransaction: addManualTransaction,
+            addTransfer: addTransfer,
             confirmTransaction: confirmTransaction,
             getCategories: getCategories,
+            getWallets: getWallets,
             addCategory: addCategory,
             deleteCategory: deleteCategory,
             countCategoryTransactions: countCategoryTransactions,
             now: now
         )
+    }
+
+    /// The Wallets tab's ViewModel.
+    func makeWalletsViewModel() -> WalletsViewModel {
+        WalletsViewModel(getWalletBalances: getWalletBalances, changes: StoreChangeSignal())
+    }
+
+    /// The ViewModel of one wallet's screen.
+    /// - Parameter language: decides the adjusted balance's separators.
+    func makeWalletDetailViewModel(walletID: UUID, language: AppLanguage) -> WalletDetailViewModel {
+        WalletDetailViewModel(
+            walletID: walletID,
+            language: language,
+            getWalletBalances: getWalletBalances,
+            getWalletTransactions: getWalletTransactions,
+            getCategories: getCategories,
+            getWallets: getWallets,
+            adjustWalletBalance: adjustWalletBalance,
+            renameWallet: renameWallet,
+            deleteWallet: deleteWallet,
+            changes: StoreChangeSignal(),
+            calendar: calendar
+        )
+    }
+
+    /// The Add Wallet sheet's ViewModel.
+    /// - Parameter language: decides the balance's separators.
+    func makeAddWalletViewModel(language: AppLanguage) -> AddWalletViewModel {
+        AddWalletViewModel(language: language, addWallet: addWallet)
+    }
+
+    /// The one-time What's New wallet step's ViewModel.
+    /// - Parameter language: decides the balance's separators.
+    func makeWhatsNewViewModel(settingsStore: AppSettingsStore, language: AppLanguage) -> WhatsNewViewModel {
+        WhatsNewViewModel(language: language, settingsStore: settingsStore, migrateToWallets: migrateToWallets, storeFailed: storeFailed)
     }
 
     /// The first-run walkthrough's ViewModel.

@@ -1,0 +1,71 @@
+//
+//  AmountInput.swift
+//  Outflo
+//
+//  Created by Wibi Darmawan on 19/12/26.
+//
+
+import Domain
+import Foundation
+
+/// Reads and writes a typed rupiah amount in the chosen language's number format ("31,000" / "31.000").
+enum AmountInput {
+    // MARK: - Constants
+
+    private static let currencyPrefix = "Rp"
+    private static let posixLocale = Locale(identifier: "en_US_POSIX")
+    private static let fractionDigits = 0...2
+    /// Digits between grouping separators ("1,000,000").
+    private static let digitsPerGroup = 3
+
+    // MARK: - Parsing
+
+    /// Reads "31,000" / "7,500.50" in English and "31.000" / "7.500,50" in Indonesian; an optional "Rp" is ignored.
+    /// - Returns: The amount, or nil when `text` is not a number in `language`'s format.
+    static func parse(_ text: String, language: AppLanguage) -> Decimal? {
+        let locale = language.formattingLocale
+        let groupingSeparator = locale.groupingSeparator ?? ","
+        let decimalSeparator = locale.decimalSeparator ?? "."
+        var cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if cleaned.hasPrefix(currencyPrefix) {
+            cleaned = String(cleaned.dropFirst(currencyPrefix.count)).trimmingCharacters(in: .whitespaces)
+        }
+        let parts = cleaned.components(separatedBy: decimalSeparator)
+        guard parts.count <= 2, let integerPart = parts.first,
+              let wholeDigits = groupedDigits(integerPart, separator: groupingSeparator) else {
+            return nil
+        }
+        let fraction = parts.count == 2 ? parts[1] : ""
+        guard fraction.allSatisfy(isASCIIDigit) else {
+            return nil
+        }
+        return Decimal(string: fraction.isEmpty ? wholeDigits : wholeDigits + "." + fraction, locale: posixLocale)
+    }
+
+    // MARK: - Formatting
+
+    /// `amount` as the owner would type it, without "Rp", for prefilling a field.
+    static func text(for amount: Decimal, language: AppLanguage) -> String {
+        amount.formatted(.number.locale(language.formattingLocale).precision(.fractionLength(fractionDigits)))
+    }
+
+    // MARK: - Helpers
+
+    /// The digits of `text` when its grouping is valid ("1,000,000" in English): groups after the first have exactly 3 digits.
+    /// A misplaced separator ("1,5" in English, "1.5" in Indonesian) returns nil instead of silently reading 15.
+    private static func groupedDigits(_ text: String, separator: String) -> String? {
+        let groups = text.components(separatedBy: separator)
+        guard let first = groups.first, !first.isEmpty, groups.allSatisfy({ $0.allSatisfy(isASCIIDigit) }) else {
+            return nil
+        }
+        let laterGroupsAreThousands = groups.dropFirst().allSatisfy { $0.count == digitsPerGroup }
+        guard groups.count == 1 || (first.count <= digitsPerGroup && laterGroupsAreThousands) else {
+            return nil
+        }
+        return groups.joined()
+    }
+
+    private static func isASCIIDigit(_ character: Character) -> Bool {
+        character.isASCII && character.isNumber
+    }
+}

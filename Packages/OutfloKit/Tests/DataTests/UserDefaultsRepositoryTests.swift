@@ -24,9 +24,20 @@ import Testing
         #expect(settings.hasCompletedOnboarding == false)
     }
 
-    @Test func settingsPersist() throws {
+    @Test func settingsDefaultsAndRoundTrip() throws {
         let defaults = try makeDefaults()
-        let changed = AppSettings(language: .indonesian, theme: .system, summaryChartMode: .daily, hasCompletedOnboarding: true)
+        let fresh = UserDefaultsSettingsRepository(defaults: defaults).load()
+        #expect(fresh.summaryKind == .expense)
+        #expect(fresh.hasCompletedWalletSetup == false)
+
+        let changed = AppSettings(
+            language: .indonesian,
+            theme: .system,
+            summaryChartMode: .daily,
+            hasCompletedOnboarding: true,
+            summaryKind: .income,
+            hasCompletedWalletSetup: true
+        )
 
         UserDefaultsSettingsRepository(defaults: defaults).save(changed)
 

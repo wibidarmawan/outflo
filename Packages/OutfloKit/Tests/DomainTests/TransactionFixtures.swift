@@ -19,7 +19,11 @@ enum TransactionFixtures {
         note: String? = nil,
         status: TransactionStatus = .pending,
         parseResult: ParseResult = .ok,
-        possibleDuplicate: Bool = false
+        possibleDuplicate: Bool = false,
+        kind: TransactionKind? = .expense,
+        walletID: UUID? = nil,
+        destinationWalletID: UUID? = nil,
+        source: TransactionSource = .notification
     ) -> Transaction {
         Transaction(
             amount: amount,
@@ -27,11 +31,14 @@ enum TransactionFixtures {
             categoryID: categoryID,
             note: note,
             status: status,
-            source: .notification,
+            source: source,
             parseResult: parseResult,
             rawText: "text",
             possibleDuplicate: possibleDuplicate,
-            createdAt: referenceDate
+            createdAt: referenceDate,
+            kind: kind,
+            walletID: walletID,
+            destinationWalletID: destinationWalletID
         )
     }
 

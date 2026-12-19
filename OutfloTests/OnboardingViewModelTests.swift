@@ -56,4 +56,14 @@ import Testing
 
         #expect(viewModel.isFinished)
     }
+
+    @Test func onboardingFinishSkipsWhatsNew() async {
+        let viewModel = makeViewModel()
+        #expect(makeStore().settings.hasCompletedWalletSetup == false)
+
+        await viewModel.requestBadgePermission()
+
+        #expect(viewModel.isFinished)
+        #expect(makeStore().settings.hasCompletedWalletSetup)
+    }
 }

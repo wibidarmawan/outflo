@@ -71,7 +71,7 @@ struct CategoryDonutChart: View {
             }
             onSelect(item)
         }
-        .accessibilityLabel(Text("summary.chart.categories"))
+        .accessibilityLabel(Text(chartLabelKey))
         .accessibilityChildren {
             // One VoiceOver element per slice, which opens its list like a tap does.
             ForEach(Array(summary.categories.enumerated()), id: \.offset) { _, item in
@@ -101,12 +101,28 @@ struct CategoryDonutChart: View {
         .multilineTextAlignment(.center)
         .accessibilityElement(children: .combine)
         .accessibilityLabel { label in
-            Text("summary.spent")
+            Text(totalLabelKey)
             label
         }
     }
 
     // MARK: - Helpers
+
+    /// What VoiceOver calls the chart, for the kind shown.
+    private var chartLabelKey: LocalizedStringKey {
+        switch summary.kind {
+        case .expense: "summary.chart.categories"
+        case .income: "summary.chart.categories.income"
+        }
+    }
+
+    /// What VoiceOver hears before the center total, for the kind shown.
+    private var totalLabelKey: LocalizedStringKey {
+        switch summary.kind {
+        case .expense: "summary.spent"
+        case .income: "summary.received"
+        }
+    }
 
     /// The slice whose angular range holds `angle`, measured in the same units as the totals.
     private func category(at angle: Double) -> CategoryTotal? {

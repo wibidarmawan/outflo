@@ -11,6 +11,8 @@ import Foundation
 public enum IntakeRules {
     /// The title myBCA uses for spending notifications.
     public static let transactionTitle = "Financial Diary"
+    /// The notification app name that belongs to the BCA wallet.
+    public static let bcaAppName = "myBCA"
     /// Same text within this many seconds is flagged as a possible duplicate.
     public static let duplicateWindow: TimeInterval = 60
     /// Matches an amount marker: "IDR" or "Rp", an optional space, then a digit.

@@ -61,7 +61,11 @@ final class OnboardingViewModel {
         finish()
     }
 
+    /// A new user has no data to move, so the What's New wallet step is done too.
     private func finish() {
-        settingsStore.update { $0.hasCompletedOnboarding = true }
+        settingsStore.update { settings in
+            settings.hasCompletedOnboarding = true
+            settings.hasCompletedWalletSetup = true
+        }
     }
 }

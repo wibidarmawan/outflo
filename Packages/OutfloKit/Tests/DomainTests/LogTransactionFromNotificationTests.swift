@@ -13,14 +13,21 @@ import Testing
     private static let fixedNow = Date(timeIntervalSince1970: 1_800_000_000)
     private let transactions = FakeTransactionRepository()
     private let categories = FakeCategoryRepository()
+    private let wallets = FakeWalletRepository()
     private let intakeStatus = FakeIntakeStatusRepository()
 
     private let foodBody = "You spent IDR 31,000.00 at Food & Beverage."
 
-    private func makeUseCase(_ parser: FakeParser) -> LogTransactionFromNotification {
+    private func makeUseCase(
+        _ parser: FakeParser,
+        transactions: (any TransactionRepository)? = nil,
+        categories: (any CategoryRepository)? = nil,
+        wallets: (any WalletRepository)? = nil
+    ) -> LogTransactionFromNotification {
         LogTransactionFromNotification(
-            transactions: transactions,
-            categories: categories,
+            transactions: transactions ?? self.transactions,
+            categories: categories ?? self.categories,
+            wallets: wallets ?? self.wallets,
             intakeStatus: intakeStatus,
             parser: parser,
             now: { Self.fixedNow }
@@ -40,7 +47,7 @@ import Testing
     }
 
     private var foodParser: FakeParser {
-        FakeParser(outcomes: [foodBody: .transaction(amount: 31_000, categoryName: "Food & Beverage")])
+        FakeParser(outcomes: [foodBody: .transaction(kind: .expense, amount: 31_000, label: "Food & Beverage")])
     }
 
     @Test func storesRecognizedTransaction() async throws {
@@ -153,7 +160,7 @@ import Testing
     @Test func concurrentNewCategoryIsCreatedOnce() async throws {
         let otherBody = "You spent IDR 45,000.00 at Food & Beverage."
         var parser = foodParser
-        parser.outcomes[otherBody] = .transaction(amount: 45_000, categoryName: "Food & Beverage")
+        parser.outcomes[otherBody] = .transaction(kind: .expense, amount: 45_000, label: "Food & Beverage")
         let useCase = makeUseCase(parser)
 
         async let first = useCase(financialDiary(foodBody, at: Self.fixedNow))
@@ -162,6 +169,148 @@ import Testing
 
         #expect(await categories.all().count == 1)
         #expect(await transactions.all().count == 2)
+    }
+
+    // MARK: - Income and wallets
+
+    private let incomeBody = "You received IDR 11,000,000.00 from **PAY **BIT."
+
+    private func bcaWallet() -> Wallet {
+        Wallet(name: "BCA", type: .bank, colorKey: .blue, symbolName: "building.columns", openingBalance: 0,
+               balanceStartDate: Self.fixedNow, sourceAppNames: [IntakeRules.bcaAppName])
+    }
+
+    private func goPayWallet() -> Wallet {
+        Wallet(name: "GoPay", type: .ewallet, colorKey: .green, symbolName: "iphone", openingBalance: 0,
+               balanceStartDate: Self.fixedNow, sourceAppNames: ["GoPay"])
+    }
+
+    private var incomeParser: FakeParser {
+        FakeParser(outcomes: [incomeBody: .transaction(kind: .income, amount: 11_000_000, label: "**PAY **BIT")])
+    }
+
+    @Test func storesIncomeWithSenderLabel() async throws {
+        let transaction = try stored(try await makeUseCase(incomeParser)(financialDiary(incomeBody, at: Self.fixedNow)))
+
+        #expect(transaction.kind == .income)
+        #expect(transaction.amount == 11_000_000)
+        #expect(transaction.label == "**PAY **BIT")
+        #expect(transaction.parseResult == .ok)
+    }
+
+    @Test func incomeGetsNoCategory() async throws {
+        let existing = Domain.Category(name: "Groceries", origin: .user, colorKey: .pink, symbolName: CategoryCatalog.defaultSymbolName)
+        await categories.save(existing)
+        let before = await categories.all()
+
+        let transaction = try stored(try await makeUseCase(incomeParser)(financialDiary(incomeBody, at: Self.fixedNow)))
+
+        #expect(transaction.categoryID == nil)
+        #expect(await categories.all() == before)
+    }
+
+    @Test func spendingKeepsMyBCACategoryAsLabel() async throws {
+        let transaction = try stored(try await makeUseCase(foodParser)(financialDiary(foodBody, at: Self.fixedNow)))
+
+        #expect(transaction.kind == .expense)
+        #expect(transaction.label == "Food & Beverage")
+    }
+
+    @Test func financialDiaryGoesToBCAWallet() async throws {
+        let bca = bcaWallet()
+        await wallets.save(bca)
+        await wallets.save(goPayWallet())
+        let unrecognizedBody = "Kamu belanja sesuatu yang aneh"
+        var parser = incomeParser
+        parser.outcomes[foodBody] = .transaction(kind: .expense, amount: 31_000, label: "Food & Beverage")
+        parser.bodiesWithAmount = ["Anda belanja Rp 50.000"]
+        let useCase = makeUseCase(parser)
+
+        let spending = try stored(try await useCase(financialDiary(foodBody, at: Self.fixedNow)))
+        let income = try stored(try await useCase(financialDiary(incomeBody, at: Self.fixedNow.addingTimeInterval(1))))
+        let unrecognized = try stored(try await useCase(financialDiary(unrecognizedBody, at: Self.fixedNow.addingTimeInterval(2))))
+        let otherTitle = IncomingNotification(title: "Catatan Keuangan", body: "Anda belanja Rp 50.000", date: Self.fixedNow.addingTimeInterval(3))
+        let other = try stored(try await useCase(otherTitle))
+
+        #expect(spending.walletID == bca.id)
+        #expect(income.walletID == bca.id)
+        #expect(unrecognized.walletID == bca.id)
+        #expect(other.walletID == nil)
+    }
+
+    @Test func noBCAWalletLeavesWalletEmpty() async throws {
+        await wallets.save(goPayWallet())
+        let transaction = try stored(try await makeUseCase(foodParser)(financialDiary(foodBody, at: Self.fixedNow)))
+
+        #expect(transaction.walletID == nil)
+    }
+
+    @Test func failedWalletLookupStillStoresTheNotification() async throws {
+        let useCase = makeUseCase(foodParser, wallets: FailingWalletRepository())
+
+        let transaction = try stored(try await useCase(financialDiary(foodBody, at: Self.fixedNow)))
+
+        #expect(transaction.walletID == nil)
+        #expect(transaction.amount == 31_000)
+        #expect(await transactions.all() == [transaction])
+    }
+
+    @Test func failedDuplicateLookupStillStoresFlagged() async throws {
+        let useCase = makeUseCase(foodParser, transactions: RangeFailingTransactionRepository(base: transactions))
+
+        let result = try await useCase(financialDiary(foodBody, at: Self.fixedNow))
+
+        let transaction = try stored(result)
+        #expect(transaction.possibleDuplicate)
+        #expect(transaction.amount == 31_000)
+        #expect(await transactions.all() == [transaction])
+    }
+
+    @Test func failedCategoryLookupStoresUncategorized() async throws {
+        let useCase = makeUseCase(foodParser, categories: FailingCategoryRepository())
+
+        let transaction = try stored(try await useCase(financialDiary(foodBody, at: Self.fixedNow)))
+
+        #expect(transaction.categoryID == nil)
+        #expect(transaction.kind == .expense)
+        #expect(transaction.amount == 31_000)
+        #expect(transaction.label == "Food & Beverage")
+        #expect(transaction.parseResult == .ok)
+        #expect(await transactions.all() == [transaction])
+    }
+
+    @Test func failedCategorySaveStoresUncategorized() async throws {
+        let useCase = makeUseCase(foodParser, categories: FailingCategoryRepository(failsReads: false))
+
+        let transaction = try stored(try await useCase(financialDiary(foodBody, at: Self.fixedNow)))
+
+        #expect(transaction.categoryID == nil)
+        #expect(transaction.parseResult == .ok)
+        #expect(await transactions.all() == [transaction])
+    }
+
+    @Test func unrecognizedHasNoKind() async throws {
+        let transaction = try stored(try await makeUseCase(FakeParser())(financialDiary("aneh", at: Self.fixedNow)))
+
+        #expect(transaction.kind == nil)
+        #expect(transaction.amount == nil)
+        #expect(transaction.label == nil)
+    }
+
+    @Test func spendingMatchesOnlyExpenseCategories() async throws {
+        let incomeCategory = Domain.Category(
+            name: "Groceries", origin: .user, colorKey: .pink, symbolName: CategoryCatalog.defaultSymbolName, kind: .income
+        )
+        await categories.save(incomeCategory)
+        let body = "You spent IDR 10,900.00 at Groceries."
+        let parser = FakeParser(outcomes: [body: .transaction(kind: .expense, amount: 10_900, label: "Groceries")])
+
+        let transaction = try stored(try await makeUseCase(parser)(financialDiary(body, at: Self.fixedNow)))
+
+        let created = try #require(await categories.all().first { $0.id != incomeCategory.id })
+        #expect(created.name == "Groceries")
+        #expect(created.kind == .expense)
+        #expect(transaction.categoryID == created.id)
     }
 
     @Test func everyCallUpdatesLastReceived() async throws {

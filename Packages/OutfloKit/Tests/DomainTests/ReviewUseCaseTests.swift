@@ -11,6 +11,20 @@ import Testing
 
 @Suite struct ReviewUseCaseTests {
     private typealias Fixtures = TransactionFixtures
+    private let groceries = Domain.Category(name: "Groceries", origin: .bca, colorKey: .green, symbolName: "cart.fill")
+    private let salary = Domain.Category(name: "Gaji", origin: .user, colorKey: .teal, symbolName: "banknote", kind: .income)
+
+    private func addManual(_ repository: FakeTransactionRepository) -> AddManualTransaction {
+        AddManualTransaction(
+            transactions: repository,
+            categories: FakeCategoryRepository([groceries, salary]),
+            now: { Fixtures.referenceDate }
+        )
+    }
+
+    private func update(_ repository: FakeTransactionRepository) -> UpdateTransaction {
+        UpdateTransaction(transactions: repository, categories: FakeCategoryRepository([groceries, salary]))
+    }
 
     @Test func pendingOrderPutsUnrecognizedFirst() async throws {
         let older = Fixtures.make(date: Fixtures.referenceDate.addingTimeInterval(-100))
@@ -24,6 +38,18 @@ import Testing
 
         #expect(pending.map(\.id) == [unrecognized.id, duplicate.id, newer.id, older.id])
         #expect(try await GetPendingCount(transactions: repository)() == 4)
+    }
+
+    @Test func pendingOrderPutsUnknownKindAfterUnrecognized() async throws {
+        let newest = Fixtures.make(date: Fixtures.referenceDate)
+        let duplicate = Fixtures.make(date: Fixtures.referenceDate.addingTimeInterval(-100), possibleDuplicate: true)
+        let unknownKind = Fixtures.make(date: Fixtures.referenceDate.addingTimeInterval(-200), kind: nil)
+        let unrecognized = Fixtures.make(amount: nil, date: Fixtures.referenceDate.addingTimeInterval(-300), parseResult: .unrecognized, kind: nil)
+        let repository = FakeTransactionRepository([newest, duplicate, unknownKind, unrecognized])
+
+        let pending = try await GetPendingTransactions(transactions: repository)()
+
+        #expect(pending.map(\.id) == [unrecognized.id, unknownKind.id, duplicate.id, newest.id])
     }
 
     @Test func confirmRejectsMissingAmount() async throws {
@@ -57,6 +83,7 @@ import Testing
         #expect(Fixtures.make(parseResult: .unrecognized).canBeConfirmed)
         #expect(!Fixtures.make(parseResult: .unrecognized).canBeConfirmedInBulk)
         #expect(!Fixtures.make(status: .confirmed).canBeConfirmedInBulk)
+        #expect(!Fixtures.make(kind: nil).canBeConfirmedInBulk)
     }
 
     @Test func confirmAllWritesOnce() async throws {
@@ -75,36 +102,143 @@ import Testing
         edited.amount = 25_000
         edited.status = .pending
 
-        try await UpdateTransaction(transactions: repository)(edited)
+        try await update(repository)(edited)
 
         let saved = try #require(await repository.transaction(id: confirmed.id))
         #expect(saved.amount == 25_000)
         #expect(saved.status == .confirmed)
     }
 
+    @Test func updateRejectsAdjustmentChange() async throws {
+        let adjustment = Fixtures.make(amount: -5_000, status: .confirmed, kind: .adjustment, walletID: UUID())
+        let expense = Fixtures.make()
+        let repository = FakeTransactionRepository([adjustment, expense])
+        var adjustmentAsExpense = adjustment
+        adjustmentAsExpense.kind = .expense
+        var expenseAsAdjustment = expense
+        expenseAsAdjustment.kind = .adjustment
+
+        await #expect(throws: DomainError.cannotChangeAdjustment) {
+            try await update(repository)(adjustmentAsExpense)
+        }
+        await #expect(throws: DomainError.cannotChangeAdjustment) {
+            try await update(repository)(expenseAsAdjustment)
+        }
+        #expect(await repository.all() == [adjustment, expense])
+
+        var editedAdjustment = adjustment
+        editedAdjustment.amount = -7_000
+        try await update(repository)(editedAdjustment)
+        #expect(await repository.transaction(id: adjustment.id)?.amount == -7_000)
+        editedAdjustment.amount = 0
+        await #expect(throws: DomainError.invalidAmount) {
+            try await update(repository)(editedAdjustment)
+        }
+    }
+
+    @Test func updateRejectsTransferWithoutTwoWallets() async throws {
+        let walletID = UUID()
+        let expense = Fixtures.make(walletID: walletID)
+        let repository = FakeTransactionRepository([expense])
+        var withoutDestination = expense.convertingKind(to: .transfer)
+        withoutDestination.walletID = walletID
+        var sameWallets = withoutDestination
+        sameWallets.destinationWalletID = walletID
+        var withCategory = withoutDestination
+        withCategory.destinationWalletID = UUID()
+        withCategory.categoryID = groceries.id
+
+        await #expect(throws: DomainError.missingWallet) {
+            try await update(repository)(withoutDestination)
+        }
+        await #expect(throws: DomainError.sameWallet) {
+            try await update(repository)(sameWallets)
+        }
+        await #expect(throws: DomainError.categoryKindMismatch) {
+            try await update(repository)(withCategory)
+        }
+        #expect(await repository.all() == [expense])
+
+        var valid = withoutDestination
+        valid.destinationWalletID = UUID()
+        try await update(repository)(valid)
+        #expect(await repository.transaction(id: expense.id)?.kind == .transfer)
+    }
+
+    @Test func updateRejectsCategoryKindMismatch() async throws {
+        let expense = Fixtures.make(categoryID: groceries.id)
+        let repository = FakeTransactionRepository([expense])
+        var withIncomeCategory = expense
+        withIncomeCategory.categoryID = salary.id
+        var asIncome = expense.convertingKind(to: .income)
+        asIncome.categoryID = groceries.id
+
+        await #expect(throws: DomainError.categoryKindMismatch) {
+            try await update(repository)(withIncomeCategory)
+        }
+        await #expect(throws: DomainError.categoryKindMismatch) {
+            try await update(repository)(asIncome)
+        }
+        #expect(await repository.all() == [expense])
+
+        var uncategorizedIncome = expense.convertingKind(to: .income)
+        try await update(repository)(uncategorizedIncome)
+        uncategorizedIncome.categoryID = salary.id
+        try await update(repository)(uncategorizedIncome)
+        #expect(await repository.transaction(id: expense.id)?.categoryID == salary.id)
+    }
+
     @Test func manualTransactionIsConfirmed() async throws {
         let repository = FakeTransactionRepository()
-        let categoryID = UUID()
-        let addManual = AddManualTransaction(transactions: repository, now: { Fixtures.referenceDate })
 
-        let transaction = try await addManual(amount: 15_000, categoryID: categoryID, note: "Warung", date: Fixtures.referenceDate)
+        let transaction = try await addManual(repository)(
+            kind: .expense, amount: 15_000, categoryID: groceries.id, walletID: nil, note: "Warung", date: Fixtures.referenceDate
+        )
 
         #expect(transaction.status == .confirmed)
+        #expect(transaction.kind == .expense)
         #expect(transaction.source == .manual)
         #expect(transaction.parseResult == .ok)
-        #expect(transaction.categoryID == categoryID)
+        #expect(transaction.categoryID == groceries.id)
         #expect(transaction.rawText == nil)
         #expect(await repository.all() == [transaction])
     }
 
     @Test func manualRejectsZeroAmount() async throws {
         let repository = FakeTransactionRepository()
-        let addManual = AddManualTransaction(transactions: repository, now: { Fixtures.referenceDate })
 
         await #expect(throws: DomainError.invalidAmount) {
-            try await addManual(amount: 0, categoryID: UUID(), note: nil, date: Fixtures.referenceDate)
+            try await addManual(repository)(kind: .expense, amount: 0, categoryID: groceries.id, walletID: nil, note: nil, date: Fixtures.referenceDate)
         }
         #expect(await repository.all().isEmpty)
+    }
+
+    @Test func manualRejectsCategoryOfOtherKind() async throws {
+        let repository = FakeTransactionRepository()
+
+        await #expect(throws: DomainError.categoryKindMismatch) {
+            try await addManual(repository)(kind: .income, amount: 10_000, categoryID: groceries.id, walletID: nil, note: nil, date: Fixtures.referenceDate)
+        }
+        await #expect(throws: DomainError.notFound) {
+            try await addManual(repository)(kind: .expense, amount: 10_000, categoryID: UUID(), walletID: nil, note: nil, date: Fixtures.referenceDate)
+        }
+        #expect(await repository.all().isEmpty)
+    }
+
+    @Test func manualIncomeStoresKindAndWallet() async throws {
+        let repository = FakeTransactionRepository()
+        let walletID = UUID()
+
+        let income = try await addManual(repository)(
+            kind: .income, amount: 7_500_000, categoryID: salary.id, walletID: walletID, note: nil, date: Fixtures.referenceDate
+        )
+
+        #expect(income.kind == .income)
+        #expect(income.walletID == walletID)
+        #expect(income.destinationWalletID == nil)
+        #expect(income.categoryID == salary.id)
+        #expect(income.isCounted)
+        #expect(await repository.all() == [income])
     }
 
     @Test func transactionsForMonthOnly() async throws {

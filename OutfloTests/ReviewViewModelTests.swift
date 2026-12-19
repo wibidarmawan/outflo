@@ -43,6 +43,7 @@ import Testing
             confirmAllPendingTransactions: container.confirmAllPendingTransactions,
             deleteTransaction: container.deleteTransaction,
             getCategories: container.getCategories,
+            getWallets: container.getWallets,
             updateBadge: { count in recorder.counts.append(count) },
             getPendingCount: container.getPendingCount,
             changes: StoreChangeSignal(center: NotificationCenter())
@@ -59,7 +60,7 @@ import Testing
 
     @Test func loadsPendingInOrder() async throws {
         try await logNotification("You spent IDR 50,000.00 at Transportation.", hoursAgo: 3)
-        try await logNotification("You received IDR 500,000.00 from someone.", hoursAgo: 5)
+        try await logNotification("You paid IDR 500,000.00 to someone.", hoursAgo: 5)
         try await logNotification("You spent IDR 31,000.00 at Food & Beverage.", hoursAgo: 1)
         let viewModel = makeViewModel()
 
@@ -85,7 +86,7 @@ import Testing
 
     @Test func confirmAllLeavesUnrecognized() async throws {
         try await logNotification("You spent IDR 50,000.00 at Transportation.", hoursAgo: 3)
-        try await logNotification("You received IDR 500,000.00 from someone.", hoursAgo: 5)
+        try await logNotification("You paid IDR 500,000.00 to someone.", hoursAgo: 5)
         try await logNotification("You spent IDR 31,000.00 at Food & Beverage.", hoursAgo: 1)
         let viewModel = makeViewModel()
         await viewModel.load()
@@ -113,7 +114,7 @@ import Testing
     }
 
     @Test func unrecognizedCannotBeQuickConfirmed() async throws {
-        try await logNotification("You received IDR 500,000.00 from someone.", hoursAgo: 5)
+        try await logNotification("You paid IDR 500,000.00 to someone.", hoursAgo: 5)
         let viewModel = makeViewModel()
         await viewModel.load()
         let row = try #require(viewModel.rows.first)
@@ -122,6 +123,36 @@ import Testing
         await viewModel.confirm(row.id)
 
         #expect(viewModel.rows.count == 1)
+    }
+
+    @Test func reviewCannotQuickConfirmUnknownKind() async throws {
+        try await logNotification("You paid IDR 500,000.00 to someone.", hoursAgo: 5)
+        var unknownKind = try #require(try await container.getPendingTransactions().first)
+        unknownKind.amount = 500_000
+        try await container.updateTransaction(unknownKind)
+        let viewModel = makeViewModel()
+        await viewModel.load()
+        let row = try #require(viewModel.rows.first)
+        #expect(row.amount == 500_000)
+        #expect(row.kind == nil)
+
+        #expect(!viewModel.canQuickConfirm(row))
+        #expect(viewModel.confirmableCount == 0)
+        await viewModel.confirm(row.id)
+
+        #expect(viewModel.rows.map(\.id) == [row.id])
+    }
+
+    @Test func reviewExposesWalletNames() async throws {
+        let bca = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 100_000)
+        try await logNotification("You spent IDR 50,000.00 at Transportation.", hoursAgo: 3)
+        let viewModel = makeViewModel()
+
+        await viewModel.load()
+
+        #expect(viewModel.rows.first?.walletID == bca.id)
+        #expect(viewModel.walletsByID[bca.id]?.name == "BCA")
+        #expect(viewModel.canEdit(try #require(viewModel.rows.first)))
     }
 }
 

@@ -16,6 +16,18 @@ import Testing
         Domain.Category(name: name, origin: .bca, colorKey: .green, symbolName: "cart.fill")
     }
 
+    private func wallet(from preset: WalletPreset) -> Wallet {
+        Wallet(
+            name: preset.name,
+            type: preset.type,
+            presetKey: preset.key,
+            colorKey: preset.colorKey,
+            symbolName: preset.symbolName,
+            openingBalance: 0,
+            balanceStartDate: Date(timeIntervalSince1970: 1_800_000_000)
+        )
+    }
+
     @Test func rupiahEnglish() {
         #expect(MoneyFormatter.string(31_000, language: .english) == "Rp31,000")
     }
@@ -31,6 +43,18 @@ import Testing
         #expect(MoneyFormatter.wholeString(average, language: .indonesian) == "Rp122.178")
     }
 
+    @Test func signedBalancePutsMinusBeforeRupiah() {
+        #expect(MoneyFormatter.signedString(-5_000, language: .english) == "\u{2212}Rp5,000")
+        #expect(MoneyFormatter.signedString(5_000, language: .indonesian) == "Rp5.000")
+        #expect(MoneyFormatter.signedString(0, language: .english) == "Rp0")
+    }
+
+    @Test func netShowsPlusOrMinus() {
+        #expect(MoneyFormatter.netString(10_992_500, language: .english) == "+Rp10,992,500")
+        #expect(MoneyFormatter.netString(-5_000, language: .indonesian) == "\u{2212}Rp5.000")
+        #expect(MoneyFormatter.netString(0, language: .english) == "Rp0")
+    }
+
     @Test func knownCategoryTranslates() {
         #expect(CategoryDisplayName.name(for: bcaCategory("Groceries"), language: .indonesian) == "Belanja Harian")
         #expect(CategoryDisplayName.name(for: bcaCategory("Groceries"), language: .english) == "Groceries")
@@ -40,6 +64,42 @@ import Testing
         let userCategory = Domain.Category(name: "Hobi", origin: .user, colorKey: .pink, symbolName: "tag.fill")
         #expect(CategoryDisplayName.name(for: userCategory, language: .indonesian) == "Hobi")
         #expect(CategoryDisplayName.name(for: nil, language: .indonesian) == "Tanpa Kategori")
+    }
+
+    @Test func amountInputParsesAndFormats() {
+        let posix = Locale(identifier: "en_US_POSIX")
+        #expect(AmountInput.parse("31,000", language: .english) == 31_000)
+        #expect(AmountInput.parse("Rp7,500.50", language: .english) == Decimal(string: "7500.50", locale: posix))
+        #expect(AmountInput.parse("1,500", language: .english) == 1_500)
+        #expect(AmountInput.parse("1,000,000", language: .english) == 1_000_000)
+        #expect(AmountInput.parse("1,5", language: .english) == nil)
+        #expect(AmountInput.parse("10,00", language: .english) == nil)
+
+        #expect(AmountInput.parse("31.000", language: .indonesian) == 31_000)
+        #expect(AmountInput.parse("7.500,50", language: .indonesian) == Decimal(string: "7500.50", locale: posix))
+        #expect(AmountInput.parse("Rp 1.000.000", language: .indonesian) == 1_000_000)
+        #expect(AmountInput.parse("1,5", language: .indonesian) == Decimal(string: "1.5", locale: posix))
+        #expect(AmountInput.parse("1.5", language: .indonesian) == nil)
+        #expect(AmountInput.parse("31a000", language: .indonesian) == nil)
+
+        #expect(AmountInput.text(for: 31_000, language: .indonesian) == "31.000")
+        #expect(AmountInput.text(for: 31_000, language: .english) == "31,000")
+    }
+
+    @Test func walletDisplayNameTranslatesCash() throws {
+        let cash = wallet(from: try #require(WalletPresets.preset(key: "cash")))
+        #expect(WalletDisplayName.name(for: cash, language: .english) == "Cash")
+        #expect(WalletDisplayName.name(for: cash, language: .indonesian) == "Tunai")
+        #expect(WalletDisplayName.name(for: nil, language: .english) == "No wallet")
+        #expect(WalletDisplayName.name(for: nil, language: .indonesian) == "Tanpa wallet")
+        #expect(WalletDisplayName.name(for: wallet(from: WalletPresets.bca), language: .indonesian) == "BCA")
+        var renamedCash = cash
+        renamedCash.name = "Dompet"
+        #expect(WalletDisplayName.name(for: renamedCash, language: .english) == "Dompet")
+        #expect(WalletDisplayName.name(for: renamedCash, language: .indonesian) == "Dompet")
+        let cashPreset = try #require(WalletPresets.preset(key: "cash"))
+        #expect(WalletDisplayName.name(forPreset: cashPreset, language: .indonesian) == "Tunai")
+        #expect(WalletDisplayName.name(forPreset: WalletPresets.bca, language: .indonesian) == "BCA")
     }
 
     @Test func localizerUsesChosenLanguage() {

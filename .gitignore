@@ -18,3 +18,6 @@ PRODUCT.md
 docs/
 .impeccable/review/
 .impeccable/design.json
+
+# Obsidian vault settings
+.obsidian/

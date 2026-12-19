@@ -8,12 +8,12 @@
 import Domain
 import SwiftUI
 
-/// The four tabs, in tab bar order.
+/// The five tabs, in tab bar order.
 enum AppTab: Hashable {
-    case summary, review, transactions, settings
+    case summary, review, transactions, wallets, settings
 }
 
-/// The four-tab shell; applies the chosen language and theme and shows onboarding on first run.
+/// The five-tab shell; applies the chosen language and theme, shows onboarding on first run and the wallet step once.
 struct RootView: View {
     // MARK: - Properties
 
@@ -24,8 +24,10 @@ struct RootView: View {
     @State private var summaryViewModel: SummaryViewModel
     @State private var reviewViewModel: ReviewViewModel
     @State private var transactionsViewModel: TransactionsViewModel
+    @State private var walletsViewModel: WalletsViewModel
     @State private var settingsViewModel: SettingsViewModel
     @State private var onboardingViewModel: OnboardingViewModel
+    @State private var whatsNewViewModel: WhatsNewViewModel
     @Environment(\.scenePhase) private var scenePhase
 
     /// Creates the shell from the composition root.
@@ -36,8 +38,12 @@ struct RootView: View {
         _summaryViewModel = State(initialValue: container.makeSummaryViewModel(settingsStore: settingsStore))
         _reviewViewModel = State(initialValue: container.makeReviewViewModel())
         _transactionsViewModel = State(initialValue: container.makeTransactionsViewModel())
+        _walletsViewModel = State(initialValue: container.makeWalletsViewModel())
         _settingsViewModel = State(initialValue: container.makeSettingsViewModel(settingsStore: settingsStore))
         _onboardingViewModel = State(initialValue: container.makeOnboardingViewModel(settingsStore: settingsStore))
+        _whatsNewViewModel = State(
+            initialValue: container.makeWhatsNewViewModel(settingsStore: settingsStore, language: settingsStore.settings.language)
+        )
     }
 
     // MARK: - Body
@@ -59,12 +65,24 @@ struct RootView: View {
             Tab("tab.transactions", systemImage: "list.bullet", value: AppTab.transactions) {
                 TransactionsView(viewModel: transactionsViewModel, makeFormViewModel: makeFormViewModel)
             }
+            Tab("tab.wallets", systemImage: "wallet.bifold", value: AppTab.wallets) {
+                WalletsView(
+                    viewModel: walletsViewModel,
+                    makeAddWalletViewModel: makeAddWalletViewModel,
+                    makeDetailViewModel: makeWalletDetailViewModel,
+                    makeFormViewModel: makeFormViewModel
+                )
+            }
             Tab("tab.settings", systemImage: "gearshape", value: AppTab.settings) {
                 SettingsView(viewModel: settingsViewModel)
             }
         }
         .fullScreenCover(isPresented: isShowingOnboarding) {
             OnboardingView(viewModel: onboardingViewModel)
+                .appearance(settingsStore.settings)
+        }
+        .fullScreenCover(isPresented: isShowingWhatsNew) {
+            WhatsNewView(viewModel: whatsNewViewModel)
                 .appearance(settingsStore.settings)
         }
         .appearance(settingsStore.settings)
@@ -86,11 +104,29 @@ struct RootView: View {
         container.makeTransactionFormViewModel(mode: mode, language: settingsStore.settings.language)
     }
 
+    /// Builds the Add Wallet sheet's ViewModel in the language chosen now.
+    private func makeAddWalletViewModel() -> AddWalletViewModel {
+        container.makeAddWalletViewModel(language: settingsStore.settings.language)
+    }
+
+    /// Builds a wallet screen's ViewModel in the language chosen now.
+    private func makeWalletDetailViewModel(walletID: UUID) -> WalletDetailViewModel {
+        container.makeWalletDetailViewModel(walletID: walletID, language: settingsStore.settings.language)
+    }
+
     // MARK: - Bindings
 
     private var isShowingOnboarding: Binding<Bool> {
         Binding(
             get: { !settingsStore.settings.hasCompletedOnboarding },
+            set: { _ in }
+        )
+    }
+
+    /// Read-only, like onboarding: the cover closes only once the wallet step has finished.
+    private var isShowingWhatsNew: Binding<Bool> {
+        Binding(
+            get: { whatsNewViewModel.isNeeded },
             set: { _ in }
         )
     }

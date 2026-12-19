@@ -33,6 +33,8 @@ final class TransactionsViewModel {
     private(set) var sections: [DaySection] = []
     /// False until the first load finishes, so the empty state does not flash.
     private(set) var hasLoaded = false
+    /// Every wallet by id, for the rows' wallet names and transfer titles.
+    private(set) var walletsByID: [UUID: Wallet] = [:]
     /// Categories by id, to draw each row's icon and name.
     @ObservationIgnored private var categoriesByID: [UUID: Domain.Category] = [:]
     /// The current month at the last refresh, to notice when a new month begins.
@@ -41,6 +43,7 @@ final class TransactionsViewModel {
     @ObservationIgnored private let getTransactions: GetTransactions
     @ObservationIgnored private let deleteTransaction: DeleteTransaction
     @ObservationIgnored private let getCategories: GetCategories
+    @ObservationIgnored private let getWallets: GetWallets
     @ObservationIgnored private let changes: StoreChangeSignal
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let now: @Sendable () -> Date
@@ -56,6 +59,7 @@ final class TransactionsViewModel {
         getTransactions: GetTransactions,
         deleteTransaction: DeleteTransaction,
         getCategories: GetCategories,
+        getWallets: GetWallets,
         changes: StoreChangeSignal,
         calendar: Calendar = .current,
         now: @escaping @Sendable () -> Date
@@ -63,6 +67,7 @@ final class TransactionsViewModel {
         self.getTransactions = getTransactions
         self.deleteTransaction = deleteTransaction
         self.getCategories = getCategories
+        self.getWallets = getWallets
         self.changes = changes
         self.calendar = calendar
         self.now = now
@@ -83,11 +88,17 @@ final class TransactionsViewModel {
         transaction.categoryID.flatMap { categoriesByID[$0] }
     }
 
+    /// False for an adjustment, which can only be deleted; every other row opens the edit sheet.
+    func canEdit(_ transaction: Transaction) -> Bool {
+        transaction.canBeEdited
+    }
+
     // MARK: - Actions
 
     /// Loads the month shown.
     func load() async {
         let requestedMonth = month
+        await loadWallets()
         do {
             let categories = try await getCategories()
             let transactions = try await getTransactions(monthContaining: requestedMonth)
@@ -145,6 +156,17 @@ final class TransactionsViewModel {
     }
 
     // MARK: - Helpers
+
+    /// Loads every wallet for the rows' wallet names; on failure the rows show without them.
+    private func loadWallets() async {
+        do {
+            let wallets = try await getWallets()
+            walletsByID = Dictionary(wallets.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        } catch {
+            walletsByID = [:]
+            Self.logger.error("Wallets failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
 
     /// A new month began while the app stayed open: a screen on the old current month moves on; a browsed month stays.
     private func followCurrentMonth() {

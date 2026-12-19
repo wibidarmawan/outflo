@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// Lists the Review queue: unrecognized first, then possible duplicates, then newest first.
+/// Lists the Review queue: unrecognized first, then unknown kind, then possible duplicates, then newest first.
 public struct GetPendingTransactions: Sendable {
     private let transactions: any TransactionRepository
 
@@ -28,6 +28,11 @@ public struct GetPendingTransactions: Sendable {
         let rhsUnrecognized = rhs.parseResult == .unrecognized
         if lhsUnrecognized != rhsUnrecognized {
             return lhsUnrecognized
+        }
+        let lhsUnknownKind = lhs.kind == nil
+        let rhsUnknownKind = rhs.kind == nil
+        if lhsUnknownKind != rhsUnknownKind {
+            return lhsUnknownKind
         }
         if lhs.possibleDuplicate != rhs.possibleDuplicate {
             return lhs.possibleDuplicate

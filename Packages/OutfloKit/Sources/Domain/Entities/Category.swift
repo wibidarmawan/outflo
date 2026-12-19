@@ -16,14 +16,28 @@ public struct Category: Equatable, Identifiable, Sendable {
     /// The color assigned when the category was created; it never changes.
     public let colorKey: CategoryColorKey
     public let symbolName: String
+    /// Whether the category is for expenses or for income.
+    public let kind: CategoryKind
+    /// The key of the preset this category was created from; nil for the owner's own.
+    public let presetKey: String?
 
     /// Creates a category.
-    public init(id: UUID = UUID(), name: String, origin: CategoryOrigin, colorKey: CategoryColorKey, symbolName: String) {
+    public init(
+        id: UUID = UUID(),
+        name: String,
+        origin: CategoryOrigin,
+        colorKey: CategoryColorKey,
+        symbolName: String,
+        kind: CategoryKind = .expense,
+        presetKey: String? = nil
+    ) {
         self.id = id
         self.name = name
         self.origin = origin
         self.colorKey = colorKey
         self.symbolName = symbolName
+        self.kind = kind
+        self.presetKey = presetKey
     }
 }
 
@@ -36,9 +50,14 @@ public extension Category {
     }
 }
 
-/// Whether a category came from myBCA or from the owner.
+/// Whether a category came from myBCA, from the built-in presets or from the owner.
 public enum CategoryOrigin: String, Sendable {
-    case bca, user
+    case bca, user, preset
+}
+
+/// Whether a category groups expenses or income.
+public enum CategoryKind: String, CaseIterable, Sendable {
+    case expense, income
 }
 
 /// The palette color a category is drawn with; the raw value is stored, so cases are never renamed.

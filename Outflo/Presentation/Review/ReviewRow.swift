@@ -8,12 +8,15 @@
 import Domain
 import SwiftUI
 
-/// One Review queue row: category with the amount, the note (or "+ Add note") and the date; unrecognized rows show the raw text.
+/// One Review queue row: category (or transfer) with the amount, the note (or "+ Add note"), the date and the wallet;
+/// unrecognized rows show the raw text.
 struct ReviewRow: View {
     // MARK: - Properties
 
     let transaction: Domain.Transaction
     let category: Domain.Category?
+    /// Every wallet by id, for the wallet name and a transfer's title; empty hides them.
+    let wallets: [UUID: Wallet]
     @Environment(\.locale) private var locale
     /// At accessibility text sizes the amount moves under the text instead of squeezing it.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -63,10 +66,10 @@ struct ReviewRow: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
         return layout {
-            CategoryIcon(category: category)
+            leadingIcon
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(CategoryDisplayName.name(for: category, language: language))
+                title
                     .lineLimit(1)
                 noteText
                 dateText
@@ -75,11 +78,32 @@ struct ReviewRow: View {
             if !isStacked {
                 Spacer(minLength: 8)
             }
-            Text(MoneyFormatter.string(transaction.amount ?? 0, language: language))
+            Text(verbatim: TransactionRow.amountString(transaction.amount ?? 0, kind: transaction.kind, language: language))
                 .fontWeight(.medium)
                 .monospacedDigit()
         }
         .padding(.vertical, 2)
+    }
+
+    @ViewBuilder
+    private var leadingIcon: some View {
+        if let symbolName = TransactionRow.kindSymbolName(for: transaction.kind) {
+            KindIcon(symbolName: symbolName)
+        } else {
+            CategoryIcon(category: category)
+        }
+    }
+
+    @ViewBuilder
+    private var title: some View {
+        switch transaction.kind {
+        case .transfer:
+            Text(verbatim: TransactionRow.transferTitle(for: transaction, wallets: wallets, language: language))
+        case .adjustment:
+            Text("transactions.adjustment")
+        case .expense, .income, nil:
+            Text(CategoryDisplayName.name(for: category, language: language))
+        }
     }
 
     @ViewBuilder
@@ -109,11 +133,17 @@ struct ReviewRow: View {
         }
     }
 
-    /// Every Review row is pending, so the date goes without the pending marker.
+    /// Every Review row is pending, so the date goes without the pending marker; the wallet follows it.
     private var dateText: some View {
-        Text(transaction.date, format: TransactionRow.dayAndTime)
-            .font(.footnote)
-            .foregroundStyle(.secondary)
+        HStack(spacing: 4) {
+            Text(transaction.date, format: TransactionRow.dayAndTime)
+            if let walletName = TransactionRow.dateLineWalletName(for: transaction, wallets: wallets, language: language) {
+                Text(verbatim: TransactionRow.walletSeparator + walletName)
+                    .lineLimit(1)
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
     }
 
     // MARK: - Helpers

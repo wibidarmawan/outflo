@@ -88,6 +88,73 @@ actor FakeCategoryRepository: CategoryRepository {
     }
 }
 
+/// In-memory wallet store.
+actor FakeWalletRepository: WalletRepository {
+    private var stored: [Wallet]
+
+    init(_ wallets: [Wallet] = []) {
+        stored = wallets
+    }
+
+    func all() -> [Wallet] { stored }
+
+    func wallet(id: UUID) -> Wallet? {
+        stored.first { $0.id == id }
+    }
+
+    func save(_ wallet: Wallet) {
+        if let index = stored.firstIndex(where: { $0.id == wallet.id }) {
+            stored[index] = wallet
+        } else {
+            stored.append(wallet)
+        }
+    }
+
+    func delete(id: UUID) {
+        stored.removeAll { $0.id == id }
+    }
+}
+
+/// A wallet store whose every call fails, as when the store can't be read.
+struct FailingWalletRepository: WalletRepository {
+    struct ReadFailure: Error {}
+
+    func all() throws -> [Wallet] { throw ReadFailure() }
+    func wallet(id: UUID) throws -> Wallet? { throw ReadFailure() }
+    func save(_ wallet: Wallet) throws { throw ReadFailure() }
+    func delete(id: UUID) throws { throw ReadFailure() }
+}
+
+/// A category store that fails as when the store can't be read or written; reads can be left working.
+struct FailingCategoryRepository: CategoryRepository {
+    struct Failure: Error {}
+
+    var failsReads = true
+
+    func all() throws -> [Domain.Category] {
+        guard !failsReads else { throw Failure() }
+        return []
+    }
+
+    func save(_ category: Domain.Category) throws { throw Failure() }
+    func delete(id: UUID) throws { throw Failure() }
+}
+
+/// A transaction store whose range query throws while every other call goes to `base`.
+struct RangeFailingTransactionRepository: TransactionRepository {
+    struct Failure: Error {}
+
+    let base: FakeTransactionRepository
+
+    func all() async -> [Transaction] { await base.all() }
+    func transactions(from: Date, to: Date) throws -> [Transaction] { throw Failure() }
+    func transaction(id: UUID) async -> Transaction? { await base.transaction(id: id) }
+    func save(_ transaction: Transaction) async { await base.save(transaction) }
+    func saveAll(_ transactions: [Transaction]) async { await base.saveAll(transactions) }
+    func delete(id: UUID) async { await base.delete(id: id) }
+    func uncategorize(categoryID: UUID) async { await base.uncategorize(categoryID: categoryID) }
+}
+
 /// In-memory intake status.
 actor FakeIntakeStatusRepository: IntakeStatusRepository {
     private var current = IntakeStatus()

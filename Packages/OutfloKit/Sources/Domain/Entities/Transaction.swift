@@ -25,6 +25,20 @@ public struct Transaction: Equatable, Identifiable, Sendable {
     /// True when the same text arrived within the duplicate window.
     public var possibleDuplicate: Bool
     public let createdAt: Date
+    /// What the money did; nil only for a notification whose kind could not be read.
+    public var kind: TransactionKind?
+    /// The wallet the money moved in or out of; the source wallet of a transfer.
+    public var walletID: UUID?
+    /// The receiving wallet of a transfer; nil for every other kind.
+    public var destinationWalletID: UUID?
+    /// A short merchant or sender label, e.g. who sent the money.
+    public var label: String?
+    /// True while the category was picked by the app, not the owner.
+    public var categoryGuessed: Bool
+    /// True when the notification looks like a promo rather than a payment.
+    public var possiblePromo: Bool
+    /// The other side's original notification text, set when two notifications are merged.
+    public var counterpartRawText: String?
 
     /// Creates a transaction.
     public init(
@@ -38,7 +52,14 @@ public struct Transaction: Equatable, Identifiable, Sendable {
         parseResult: ParseResult,
         rawText: String? = nil,
         possibleDuplicate: Bool = false,
-        createdAt: Date
+        createdAt: Date,
+        kind: TransactionKind? = .expense,
+        walletID: UUID? = nil,
+        destinationWalletID: UUID? = nil,
+        label: String? = nil,
+        categoryGuessed: Bool = false,
+        possiblePromo: Bool = false,
+        counterpartRawText: String? = nil
     ) {
         self.id = id
         self.amount = amount
@@ -51,20 +72,95 @@ public struct Transaction: Equatable, Identifiable, Sendable {
         self.rawText = rawText
         self.possibleDuplicate = possibleDuplicate
         self.createdAt = createdAt
+        self.kind = kind
+        self.walletID = walletID
+        self.destinationWalletID = destinationWalletID
+        self.label = label
+        self.categoryGuessed = categoryGuessed
+        self.possiblePromo = possiblePromo
+        self.counterpartRawText = counterpartRawText
     }
 }
 
 // MARK: - Review rules
 
 public extension Transaction {
-    /// True when it has an amount, so Confirm (a tap, a swipe or the form) may mark it confirmed.
+    /// True when it has an amount and a kind, so Confirm (a tap, a swipe or the form) may mark it confirmed.
     var canBeConfirmed: Bool {
-        amount != nil
+        amount != nil && kind != nil
     }
 
     /// True for a pending, recognized transaction with an amount: what Confirm All confirms (spec 7.6).
     var canBeConfirmedInBulk: Bool {
         status == .pending && parseResult == .ok && canBeConfirmed
+    }
+
+    /// False for an adjustment, which can only be deleted (spec 6.6); every other kind opens the form.
+    var canBeEdited: Bool {
+        kind != .adjustment
+    }
+}
+
+// MARK: - Counting and balance rules
+
+public extension Transaction {
+    /// True when it counts toward Summary and balances: it has an amount and a kind, and is recognized or confirmed.
+    var isCounted: Bool {
+        amount != nil && kind != nil && (parseResult == .ok || status == .confirmed)
+    }
+
+    /// How this transaction changes the balance of the wallet `walletID`; 0 when it is not counted or not involved.
+    /// - Parameter walletID: The wallet whose balance is being computed.
+    func balanceEffect(on walletID: UUID) -> Decimal {
+        guard isCounted, let amount, let kind else { return 0 }
+        switch kind {
+        case .expense: return self.walletID == walletID ? -amount : 0
+        case .income, .adjustment: return self.walletID == walletID ? amount : 0
+        case .transfer:
+            if self.walletID == walletID { return -amount }
+            return destinationWalletID == walletID ? amount : 0
+        }
+    }
+}
+
+// MARK: - Converting kinds
+
+public extension Transaction {
+    /// This transaction as `newKind`, moving wallets and clearing the category as the new kind requires.
+    ///
+    /// Returns `self` when the kind is unchanged or either side is an adjustment.
+    /// - Parameter newKind: The kind to convert to.
+    func convertingKind(to newKind: TransactionKind) -> Transaction {
+        guard kind != newKind, kind != .adjustment, newKind != .adjustment else { return self }
+        var converted = self
+        converted.kind = newKind
+        converted.categoryID = nil
+        converted.categoryGuessed = false
+        switch (kind, newKind) {
+        case (.transfer, .income):
+            converted.walletID = destinationWalletID
+            converted.destinationWalletID = nil
+        case (.income, .transfer):
+            converted.walletID = nil
+            converted.destinationWalletID = walletID
+        default:
+            converted.destinationWalletID = nil
+        }
+        return converted
+    }
+}
+
+/// What a transaction does to money.
+public enum TransactionKind: String, Sendable {
+    case expense, income, transfer, adjustment
+
+    /// The kind of category this kind of transaction uses; nil for transfers and adjustments.
+    public var categoryKind: CategoryKind? {
+        switch self {
+        case .expense: .expense
+        case .income: .income
+        case .transfer, .adjustment: nil
+        }
     }
 }
 
@@ -75,7 +171,7 @@ public enum TransactionStatus: String, Sendable {
 
 /// Where a transaction came from.
 public enum TransactionSource: String, Sendable {
-    case notification, manual
+    case notification, manual, scan
 }
 
 /// Whether the notification text matched the known format.

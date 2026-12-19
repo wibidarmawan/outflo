@@ -47,6 +47,15 @@ final class AppContainer {
     let saveSettings: SaveSettings
     let getIntakeStatus: GetIntakeStatus
     let getMonthlySummary: GetMonthlySummary
+    let addWallet: AddWallet
+    let renameWallet: RenameWallet
+    let deleteWallet: DeleteWallet
+    let getWallets: GetWallets
+    let getWalletBalances: GetWalletBalances
+    let getWalletTransactions: GetWalletTransactions
+    let adjustWalletBalance: AdjustWalletBalance
+    let addTransfer: AddTransfer
+    let migrateToWallets: MigrateToWallets
 
     // MARK: - Init
 
@@ -64,6 +73,7 @@ final class AppContainer {
     ) {
         let transactions = SwiftDataTransactionRepository(modelContainer: store)
         let categories = SwiftDataCategoryRepository(modelContainer: store)
+        let wallets = SwiftDataWalletRepository(modelContainer: store)
         let settings = UserDefaultsSettingsRepository(defaults: defaults)
         let intakeStatus = UserDefaultsIntakeStatusRepository(defaults: defaults)
 
@@ -73,6 +83,7 @@ final class AppContainer {
         logTransactionFromNotification = LogTransactionFromNotification(
             transactions: transactions,
             categories: categories,
+            wallets: wallets,
             intakeStatus: intakeStatus,
             parser: BCANotificationParser(),
             now: now
@@ -81,9 +92,9 @@ final class AppContainer {
         getPendingCount = GetPendingCount(transactions: transactions)
         confirmTransaction = ConfirmTransaction(transactions: transactions)
         confirmAllPendingTransactions = ConfirmAllPendingTransactions(transactions: transactions)
-        updateTransaction = UpdateTransaction(transactions: transactions)
+        updateTransaction = UpdateTransaction(transactions: transactions, categories: categories)
         deleteTransaction = DeleteTransaction(transactions: transactions)
-        addManualTransaction = AddManualTransaction(transactions: transactions, now: now)
+        addManualTransaction = AddManualTransaction(transactions: transactions, categories: categories, now: now)
         getTransactions = GetTransactions(transactions: transactions, calendar: calendar)
         getCategories = GetCategories(categories: categories)
         addCategory = AddCategory(categories: categories)
@@ -93,6 +104,15 @@ final class AppContainer {
         saveSettings = SaveSettings(settings: settings)
         getIntakeStatus = GetIntakeStatus(intakeStatus: intakeStatus)
         getMonthlySummary = GetMonthlySummary(transactions: transactions, categories: categories, calendar: calendar, now: now)
+        addWallet = AddWallet(wallets: wallets, now: now)
+        renameWallet = RenameWallet(wallets: wallets)
+        deleteWallet = DeleteWallet(wallets: wallets, transactions: transactions)
+        getWallets = GetWallets(wallets: wallets)
+        getWalletBalances = GetWalletBalances(wallets: wallets, transactions: transactions)
+        getWalletTransactions = GetWalletTransactions(transactions: transactions)
+        adjustWalletBalance = AdjustWalletBalance(wallets: wallets, transactions: transactions, now: now)
+        addTransfer = AddTransfer(transactions: transactions, wallets: wallets, now: now)
+        migrateToWallets = MigrateToWallets(wallets: wallets, transactions: transactions, now: now)
     }
 
     // MARK: - Intake

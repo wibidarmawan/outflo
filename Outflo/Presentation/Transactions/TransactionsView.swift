@@ -95,19 +95,35 @@ struct TransactionsView: View {
 
     // MARK: - Rows
 
+    /// Adjustments are not tappable; every other row opens the edit sheet. Every row swipes to delete.
     private func row(_ transaction: Domain.Transaction) -> some View {
-        Button {
-            formViewModel = makeFormViewModel(.edit(transaction))
-        } label: {
-            TransactionRow(transaction: transaction, category: viewModel.category(for: transaction), dateFormat: TransactionRow.timeOnly)
-        }
-        .foregroundStyle(.primary)
-        .swipeActions(edge: .trailing) {
-            // Not role .destructive: that role hides the row before the owner answers the dialog.
-            Button("review.delete", systemImage: "trash") {
-                pendingDeletion = transaction
+        tappableRow(transaction)
+            .swipeActions(edge: .trailing) {
+                // Not role .destructive: that role hides the row before the owner answers the dialog.
+                Button("review.delete", systemImage: "trash") {
+                    pendingDeletion = transaction
+                }
+                .tint(.red)
             }
-            .tint(.red)
+    }
+
+    @ViewBuilder
+    private func tappableRow(_ transaction: Domain.Transaction) -> some View {
+        let transactionRow = TransactionRow(
+            transaction: transaction,
+            category: viewModel.category(for: transaction),
+            wallets: viewModel.walletsByID,
+            dateFormat: TransactionRow.timeOnly
+        )
+        if viewModel.canEdit(transaction) {
+            Button {
+                formViewModel = makeFormViewModel(.edit(transaction))
+            } label: {
+                transactionRow
+            }
+            .foregroundStyle(.primary)
+        } else {
+            transactionRow
         }
     }
 

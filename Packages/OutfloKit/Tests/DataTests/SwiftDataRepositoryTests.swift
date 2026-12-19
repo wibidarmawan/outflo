@@ -5,9 +5,10 @@
 //  Created by Wibi Darmawan on 18/12/26.
 //
 
-import Data
+@testable import Data
 import Domain
 import Foundation
+import SwiftData
 import Testing
 
 @Suite struct SwiftDataRepositoryTests {
@@ -126,11 +127,178 @@ import Testing
         #expect(try await categories.all().isEmpty)
     }
 
+    // MARK: - Kinds and wallets
+
+    @Test func transactionRoundTripsNewFields() async throws {
+        let (transactions, _) = try makeRepositories()
+        let transfer = Transaction(
+            amount: 500_000,
+            date: Self.referenceDate,
+            status: .confirmed,
+            source: .scan,
+            parseResult: .ok,
+            rawText: "raw",
+            createdAt: Self.referenceDate,
+            kind: .transfer,
+            walletID: UUID(),
+            destinationWalletID: UUID(),
+            label: "Budi",
+            categoryGuessed: true,
+            possiblePromo: true,
+            counterpartRawText: "other side"
+        )
+        let unknownKind = Transaction(
+            amount: nil,
+            date: Self.referenceDate,
+            status: .pending,
+            source: .notification,
+            parseResult: .unrecognized,
+            createdAt: Self.referenceDate,
+            kind: nil
+        )
+
+        try await transactions.save(transfer)
+        try await transactions.save(unknownKind)
+
+        #expect(try await transactions.transaction(id: transfer.id) == transfer)
+        #expect(try await transactions.transaction(id: unknownKind.id) == unknownKind)
+    }
+
+    @Test func updateCopiesNewFields() async throws {
+        let (transactions, _) = try makeRepositories()
+        var original = transaction()
+        try await transactions.save(original)
+        original.kind = .income
+        original.walletID = UUID()
+        original.label = "Salary"
+        original.categoryGuessed = true
+        original.possiblePromo = true
+        original.counterpartRawText = "pair"
+
+        try await transactions.save(original)
+
+        #expect(try await transactions.all() == [original])
+    }
+
+    @Test func categoryRoundTripsKindAndPresetKey() async throws {
+        let (_, categories) = try makeRepositories()
+        let salary = Domain.Category(
+            name: "Salary", origin: .preset, colorKey: .green, symbolName: "banknote", kind: .income, presetKey: "salary"
+        )
+
+        try await categories.save(salary)
+
+        #expect(try await categories.all() == [salary])
+    }
+
+    @Test func legacyDefaultsMapToExpense() throws {
+        let container = try OutfloStore.makeContainer(inMemory: true)
+        let context = ModelContext(container)
+        let legacyTransaction = TransactionModel(transaction())
+        let legacyCategory = CategoryModel(
+            Domain.Category(name: "Food", origin: .user, colorKey: .orange, symbolName: "fork.knife", kind: .income)
+        )
+        let bogusTransaction = TransactionModel(transaction())
+        context.insert(legacyTransaction)
+        context.insert(legacyCategory)
+        context.insert(bogusTransaction)
+        // A migrated row carries the declared column defaults.
+        legacyTransaction.kind = "expense"
+        legacyCategory.kind = "expense"
+        bogusTransaction.kind = "bogus"
+        try context.save()
+
+        #expect(legacyTransaction.entity.kind == .expense)
+        #expect(legacyTransaction.entity.walletID == nil)
+        #expect(legacyTransaction.entity.categoryGuessed == false)
+        #expect(legacyCategory.entity.kind == .expense)
+        #expect(bogusTransaction.entity.kind == nil)
+    }
+
+    @Test func oldStoreMigratesToExpenseWithoutWallet() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "outflo-migration-\(UUID())")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storeURL = directory.appending(path: "Outflo.store")
+        let transactionID = UUID()
+        let amount = Decimal(42_000)
+
+        do {
+            let legacySchema = Schema([LegacyStore.TransactionModel.self, LegacyStore.CategoryModel.self])
+            let legacy = try ModelContainer(for: legacySchema, configurations: [ModelConfiguration(schema: legacySchema, url: storeURL)])
+            let context = ModelContext(legacy)
+            context.insert(LegacyStore.TransactionModel(id: transactionID, amount: amount, date: Self.referenceDate))
+            context.insert(LegacyStore.CategoryModel(id: UUID(), name: "Food"))
+            try context.save()
+        }
+
+        let schema = Schema([TransactionModel.self, CategoryModel.self, WalletModel.self])
+        let migrated = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: storeURL)])
+        let context = ModelContext(migrated)
+        let transactions = try context.fetch(FetchDescriptor<TransactionModel>()).map(\.entity)
+        let categories = try context.fetch(FetchDescriptor<CategoryModel>()).map(\.entity)
+
+        let transaction = try #require(transactions.first)
+        #expect(transactions.count == 1)
+        #expect(transaction.id == transactionID)
+        #expect(transaction.amount == amount)
+        #expect(transaction.note == "Indomaret")
+        #expect(transaction.kind == .expense)
+        #expect(transaction.walletID == nil)
+        #expect(transaction.categoryGuessed == false)
+        #expect(categories.map(\.kind) == [.expense])
+        #expect(categories.map(\.name) == ["Food"])
+    }
+
+    @Test func walletRepositoryCRUD() async throws {
+        let container = try OutfloStore.makeContainer(inMemory: true)
+        let wallets = SwiftDataWalletRepository(modelContainer: container)
+        var bca = Wallet(
+            name: "BCA",
+            type: .bank,
+            presetKey: "bca",
+            colorKey: .blue,
+            symbolName: "building.columns.fill",
+            openingBalance: Decimal(string: "1250000.50") ?? 0,
+            balanceStartDate: Self.referenceDate,
+            sourceAppNames: ["myBCA", "BCA mobile"]
+        )
+
+        try await wallets.save(bca)
+        #expect(try await wallets.wallet(id: bca.id) == bca)
+
+        bca.name = "BCA Main"
+        try await wallets.save(bca)
+        #expect(try await wallets.all() == [bca])
+
+        try await wallets.delete(id: UUID())
+        #expect(try await wallets.all().count == 1)
+
+        try await wallets.delete(id: bca.id)
+        #expect(try await wallets.all().isEmpty)
+        #expect(try await wallets.wallet(id: bca.id) == nil)
+    }
+
+    @Test func walletUnknownRawValuesFallBack() throws {
+        let model = WalletModel(
+            Wallet(name: "X", type: .cash, colorKey: .pink, symbolName: "s", openingBalance: 0, balanceStartDate: Self.referenceDate)
+        )
+        model.type = "bogus"
+        model.colorKey = "bogus"
+
+        #expect(model.entity.type == .other)
+        #expect(model.entity.colorKey == CategoryCatalog.rotation[0])
+    }
+
     @Test func concurrentIntakeStoresBoth() async throws {
-        let (transactions, categories) = try makeRepositories()
+        let container = try OutfloStore.makeContainer(inMemory: true)
+        let transactions = SwiftDataTransactionRepository(modelContainer: container)
+        let categories = SwiftDataCategoryRepository(modelContainer: container)
+        let wallets = SwiftDataWalletRepository(modelContainer: container)
         let intake = LogTransactionFromNotification(
             transactions: transactions,
             categories: categories,
+            wallets: wallets,
             intakeStatus: InMemoryIntakeStatusRepository(),
             parser: BCANotificationParser(),
             now: { Self.referenceDate }
@@ -165,6 +333,53 @@ private actor InMemoryIntakeStatusRepository: IntakeStatusRepository {
         current.lastReceivedAt = date
         if ignored {
             current.ignoredCount += 1
+        }
+    }
+}
+
+/// The store's models as they were before income and wallets, so a test can write an old store.
+private enum LegacyStore {
+    @Model
+    final class TransactionModel {
+        @Attribute(.unique) var id: UUID
+        var amount: Decimal?
+        var date: Date
+        var categoryID: UUID?
+        @Attribute(originalName: "place") var note: String?
+        var status: String
+        var source: String
+        var parseResult: String
+        var rawText: String?
+        var possibleDuplicate: Bool
+        var createdAt: Date
+
+        init(id: UUID, amount: Decimal?, date: Date) {
+            self.id = id
+            self.amount = amount
+            self.date = date
+            note = "Indomaret"
+            status = "confirmed"
+            source = "notification"
+            parseResult = "ok"
+            possibleDuplicate = false
+            createdAt = date
+        }
+    }
+
+    @Model
+    final class CategoryModel {
+        @Attribute(.unique) var id: UUID
+        var name: String
+        var origin: String
+        var colorKey: String
+        var symbolName: String
+
+        init(id: UUID, name: String) {
+            self.id = id
+            self.name = name
+            origin = "user"
+            colorKey = "orange"
+            symbolName = "tag.fill"
         }
     }
 }

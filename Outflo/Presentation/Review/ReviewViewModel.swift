@@ -20,6 +20,8 @@ final class ReviewViewModel {
     private(set) var rows: [Transaction] = []
     /// False until the first load finishes, so the empty state does not flash.
     private(set) var hasLoaded = false
+    /// Every wallet by id, for the rows' wallet names and transfer titles.
+    private(set) var walletsByID: [UUID: Wallet] = [:]
     /// Categories by id, to draw each row's icon and name.
     @ObservationIgnored private var categoriesByID: [UUID: Domain.Category] = [:]
 
@@ -28,6 +30,7 @@ final class ReviewViewModel {
     @ObservationIgnored private let confirmAllPendingTransactions: ConfirmAllPendingTransactions
     @ObservationIgnored private let deleteTransaction: DeleteTransaction
     @ObservationIgnored private let getCategories: GetCategories
+    @ObservationIgnored private let getWallets: GetWallets
     @ObservationIgnored private let updateBadge: @MainActor (Int) async -> Void
     @ObservationIgnored private let getPendingCount: GetPendingCount
     @ObservationIgnored private let changes: StoreChangeSignal
@@ -43,6 +46,7 @@ final class ReviewViewModel {
         confirmAllPendingTransactions: ConfirmAllPendingTransactions,
         deleteTransaction: DeleteTransaction,
         getCategories: GetCategories,
+        getWallets: GetWallets,
         updateBadge: @escaping @MainActor (Int) async -> Void,
         getPendingCount: GetPendingCount,
         changes: StoreChangeSignal
@@ -52,6 +56,7 @@ final class ReviewViewModel {
         self.confirmAllPendingTransactions = confirmAllPendingTransactions
         self.deleteTransaction = deleteTransaction
         self.getCategories = getCategories
+        self.getWallets = getWallets
         self.updateBadge = updateBadge
         self.getPendingCount = getPendingCount
         self.changes = changes
@@ -74,10 +79,16 @@ final class ReviewViewModel {
         transaction.canBeConfirmed
     }
 
+    /// False for an adjustment, which can only be deleted; every other row opens the form.
+    func canEdit(_ transaction: Transaction) -> Bool {
+        transaction.canBeEdited
+    }
+
     // MARK: - Actions
 
     /// Loads the queue.
     func load() async {
+        await loadWallets()
         do {
             let categories = try await getCategories()
             categoriesByID = Dictionary(categories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -117,6 +128,17 @@ final class ReviewViewModel {
     }
 
     // MARK: - Helpers
+
+    /// Loads every wallet for the rows' wallet names; on failure the rows show without them.
+    private func loadWallets() async {
+        do {
+            let wallets = try await getWallets()
+            walletsByID = Dictionary(wallets.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        } catch {
+            walletsByID = [:]
+            Self.logger.error("Wallets failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
 
     /// Runs `change`, then reloads the queue and the badge whether or not it succeeded.
     private func perform(_ name: String, _ change: () async throws -> Void) async {

@@ -84,28 +84,39 @@ struct ReviewView: View {
 
     // MARK: - Rows
 
+    /// Adjustments are not tappable; every other row opens the review sheet. A row without an amount or a kind has no quick confirm.
     private func row(_ transaction: Domain.Transaction) -> some View {
-        Button {
-            formViewModel = makeFormViewModel(.review(transaction))
-        } label: {
-            ReviewRow(transaction: transaction, category: viewModel.category(for: transaction))
-        }
-        .foregroundStyle(.primary)
-        .swipeActions(edge: .leading) {
-            if viewModel.canQuickConfirm(transaction) {
-                Button("review.confirm", systemImage: "checkmark") {
-                    Task { await viewModel.confirm(transaction.id) }
+        tappableRow(transaction)
+            .swipeActions(edge: .leading) {
+                if viewModel.canQuickConfirm(transaction) {
+                    Button("review.confirm", systemImage: "checkmark") {
+                        Task { await viewModel.confirm(transaction.id) }
+                    }
+                    // Gray, not green: system green belongs to Groceries.
+                    .tint(.gray)
                 }
-                // Gray, not green: system green belongs to Groceries.
-                .tint(.gray)
             }
-        }
-        .swipeActions(edge: .trailing) {
-            // Not role .destructive: that role hides the row before the owner answers the dialog.
-            Button("review.delete", systemImage: "trash") {
-                pendingDeletion = transaction
+            .swipeActions(edge: .trailing) {
+                // Not role .destructive: that role hides the row before the owner answers the dialog.
+                Button("review.delete", systemImage: "trash") {
+                    pendingDeletion = transaction
+                }
+                .tint(.red)
             }
-            .tint(.red)
+    }
+
+    @ViewBuilder
+    private func tappableRow(_ transaction: Domain.Transaction) -> some View {
+        let reviewRow = ReviewRow(transaction: transaction, category: viewModel.category(for: transaction), wallets: viewModel.walletsByID)
+        if viewModel.canEdit(transaction) {
+            Button {
+                formViewModel = makeFormViewModel(.review(transaction))
+            } label: {
+                reviewRow
+            }
+            .foregroundStyle(.primary)
+        } else {
+            reviewRow
         }
     }
 

@@ -26,13 +26,34 @@ final class TransactionFormViewModel: Identifiable {
         case review(Transaction)
     }
 
-    // MARK: - Constants
+    /// What the owner records; adjustments never open the form.
+    enum FormKind: Hashable {
+        case expense, income, transfer
 
-    private static let currencyPrefix = "Rp"
-    private static let posixLocale = Locale(identifier: "en_US_POSIX")
-    private static let fractionDigits = 0...2
-    /// Digits between grouping separators ("1,000,000").
-    private static let digitsPerGroup = 3
+        /// The kind the transaction is stored as.
+        var transactionKind: TransactionKind {
+            switch self {
+            case .expense: .expense
+            case .income: .income
+            case .transfer: .transfer
+            }
+        }
+
+        /// The kind of category it uses; nil for a transfer.
+        var categoryKind: CategoryKind? {
+            transactionKind.categoryKind
+        }
+
+        /// The form kind of a stored transaction; nil for an unknown kind or an adjustment.
+        init?(_ kind: TransactionKind?) {
+            switch kind {
+            case .expense: self = .expense
+            case .income: self = .income
+            case .transfer: self = .transfer
+            case .adjustment, nil: return nil
+            }
+        }
+    }
 
     // MARK: - State
 
@@ -40,22 +61,37 @@ final class TransactionFormViewModel: Identifiable {
     let mode: Mode
     /// The amount as typed, in the chosen language's number format.
     var amountText = ""
+    /// What the transaction does; nil only for a stored row whose kind couldn't be read, until the owner picks one.
+    var kind: FormKind? {
+        didSet { applyKindChange(from: oldValue) }
+    }
     /// The chosen category; nil keeps a reviewed or edited transaction uncategorized.
     var category: Domain.Category?
     /// A free-text note; blank is stored as no note.
     var note = ""
     /// When the transaction happened.
     var date: Date
-    /// Every category, by name, for the picker.
+    /// The wallet the money moved in or out of; the source ("From") of a transfer.
+    var wallet: Wallet?
+    /// The receiving wallet ("To") of a transfer.
+    var destinationWallet: Wallet?
+    /// Every category, by name.
     private(set) var categories: [Domain.Category] = []
+    /// Every wallet, in display order, for the wallet picker.
+    private(set) var wallets: [Wallet] = []
+
+    /// False until the wallets load; saving then keeps the stored wallets instead of the empty pickers.
+    @ObservationIgnored private var walletsLoaded = false
 
     /// Categories deleted while the form was open, so saving never writes one back.
     @ObservationIgnored private var deletedCategoryIDs: Set<UUID> = []
     @ObservationIgnored private let language: AppLanguage
     @ObservationIgnored private let updateTransaction: UpdateTransaction
     @ObservationIgnored private let addManualTransaction: AddManualTransaction
+    @ObservationIgnored private let addTransfer: AddTransfer
     @ObservationIgnored private let confirmTransaction: ConfirmTransaction
     @ObservationIgnored private let getCategories: GetCategories
+    @ObservationIgnored private let getWallets: GetWallets
     @ObservationIgnored private let addCategory: AddCategory
     /// Named apart from `deleteCategory(_:)`, which wraps it.
     @ObservationIgnored private let categoryDeletion: DeleteCategory
@@ -73,8 +109,10 @@ final class TransactionFormViewModel: Identifiable {
         language: AppLanguage,
         updateTransaction: UpdateTransaction,
         addManualTransaction: AddManualTransaction,
+        addTransfer: AddTransfer,
         confirmTransaction: ConfirmTransaction,
         getCategories: GetCategories,
+        getWallets: GetWallets,
         addCategory: AddCategory,
         deleteCategory: DeleteCategory,
         countCategoryTransactions: CountCategoryTransactions,
@@ -84,19 +122,23 @@ final class TransactionFormViewModel: Identifiable {
         self.language = language
         self.updateTransaction = updateTransaction
         self.addManualTransaction = addManualTransaction
+        self.addTransfer = addTransfer
         self.confirmTransaction = confirmTransaction
         self.getCategories = getCategories
+        self.getWallets = getWallets
         self.addCategory = addCategory
         categoryDeletion = deleteCategory
         self.countCategoryTransactions = countCategoryTransactions
         date = now()
         guard let transaction = existingTransaction else {
+            kind = .expense
             return
         }
+        kind = FormKind(transaction.kind)
         date = transaction.date
         note = transaction.note ?? ""
         if let amount = transaction.amount {
-            amountText = amount.formatted(.number.locale(language.formattingLocale).precision(.fractionLength(Self.fractionDigits)))
+            amountText = AmountInput.text(for: amount, language: language)
         }
     }
 
@@ -112,36 +154,70 @@ final class TransactionFormViewModel: Identifiable {
 
     /// The typed amount, or nil when it is not a number in the chosen language's format.
     var amount: Decimal? {
-        Self.parseAmount(amountText, language: language)
+        AmountInput.parse(amountText, language: language)
     }
 
-    /// True when the amount is above zero and, for a new transaction, a category is chosen.
+    /// The categories of the chosen kind; empty for a transfer or an unchosen kind.
+    var visibleCategories: [Domain.Category] {
+        guard let categoryKind = kind?.categoryKind else {
+            return []
+        }
+        return categories.filter { $0.kind == categoryKind }
+    }
+
+    /// True when the amount is above zero, a kind is chosen, and its rows are complete:
+    /// a category for a new expense or income, two different wallets for a transfer.
     var canSave: Bool {
-        guard let amount, amount > 0 else {
+        guard let amount, amount > 0, let kind else {
             return false
         }
-        return mode != .add || category != nil
+        switch kind {
+        case .expense, .income:
+            return mode != .add || category != nil
+        case .transfer:
+            guard let wallet, let destinationWallet else {
+                return false
+            }
+            return wallet.id != destinationWallet.id
+        }
     }
 
     // MARK: - Actions
 
-    /// Loads the categories and selects the transaction's own.
+    /// Loads the categories and wallets and selects the transaction's own.
     func load() async {
         do {
             categories = try await getCategories()
         } catch {
             Self.logger.error("Categories failed: \(error.localizedDescription, privacy: .public)")
         }
-        guard category == nil, let categoryID = existingTransaction?.categoryID else {
+        do {
+            wallets = try await getWallets()
+            walletsLoaded = true
+        } catch {
+            Self.logger.error("Wallets failed: \(error.localizedDescription, privacy: .public)")
+        }
+        guard let transaction = existingTransaction else {
             return
         }
-        category = categories.first { $0.id == categoryID }
+        if category == nil, let categoryID = transaction.categoryID {
+            category = categories.first { $0.id == categoryID }
+        }
+        if wallet == nil, let walletID = transaction.walletID {
+            wallet = wallets.first { $0.id == walletID }
+        }
+        if destinationWallet == nil, let destinationWalletID = transaction.destinationWalletID {
+            destinationWallet = wallets.first { $0.id == destinationWalletID }
+        }
     }
 
-    /// Creates a category named `name`, adds it to the picker and selects it.
-    /// - Throws: `DomainError.duplicateCategoryName` when the name is taken.
+    /// Creates a category of the chosen kind named `name`, adds it to the picker and selects it.
+    /// - Throws: `DomainError.duplicateCategoryName` when the name is taken, `.categoryKindMismatch` for a transfer.
     func createCategory(named name: String) async throws {
-        let created = try await addCategory(name: name)
+        guard let categoryKind = kind?.categoryKind else {
+            throw DomainError.categoryKindMismatch
+        }
+        let created = try await addCategory(name: name, kind: categoryKind)
         categories.append(created)
         categories.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         category = created
@@ -173,23 +249,27 @@ final class TransactionFormViewModel: Identifiable {
         }
     }
 
-    /// Stores the form: a new manual transaction, or the edited one with its status unchanged.
-    /// - Throws: `DomainError.invalidAmount` when the amount is missing or not above zero.
+    /// Stores the form: a new manual transaction or transfer, or the edited one with its status unchanged.
+    /// - Throws: `DomainError.invalidAmount` when the form can't be saved (no amount, kind, category or wallets).
     func save() async throws {
-        guard let amount, canSave else {
+        guard let amount, let kind, canSave else {
             throw DomainError.invalidAmount
         }
-        guard var transaction = existingTransaction else {
-            guard let category else {
-                throw DomainError.invalidAmount
-            }
-            _ = try await addManualTransaction(amount: amount, categoryID: category.id, note: trimmedNote, date: date)
+        guard let existing = existingTransaction else {
+            try await add(kind, amount: amount)
             return
         }
+        var transaction = existing.convertingKind(to: kind.transactionKind)
         transaction.amount = amount
-        transaction.categoryID = category?.id ?? transaction.categoryID.flatMap { deletedCategoryIDs.contains($0) ? nil : $0 }
         transaction.note = trimmedNote
         transaction.date = date
+        if kind != .transfer {
+            transaction.categoryID = category?.id ?? transaction.categoryID.flatMap { deletedCategoryIDs.contains($0) ? nil : $0 }
+        }
+        if walletsLoaded {
+            transaction.walletID = wallet?.id
+            transaction.destinationWalletID = kind == .transfer ? destinationWallet?.id : nil
+        }
         try await updateTransaction(transaction)
     }
 
@@ -204,47 +284,46 @@ final class TransactionFormViewModel: Identifiable {
 
     // MARK: - Helpers
 
+    private func add(_ kind: FormKind, amount: Decimal) async throws {
+        switch kind {
+        case .expense, .income:
+            guard let category, let categoryKind = kind.categoryKind else {
+                throw DomainError.invalidAmount
+            }
+            _ = try await addManualTransaction(
+                kind: categoryKind,
+                amount: amount,
+                categoryID: category.id,
+                walletID: wallet?.id,
+                note: trimmedNote,
+                date: date
+            )
+        case .transfer:
+            guard let wallet, let destinationWallet else {
+                throw DomainError.missingWallet
+            }
+            _ = try await addTransfer(fromWalletID: wallet.id, toWalletID: destinationWallet.id, amount: amount, note: trimmedNote, date: date)
+        }
+    }
+
+    /// Clears a category of the other kind and, for a stored row, shows the wallets Domain's conversion gives it.
+    private func applyKindChange(from oldKind: FormKind?) {
+        guard kind != oldKind, let kind else {
+            return
+        }
+        if let category, category.kind != kind.categoryKind {
+            self.category = nil
+        }
+        guard let existingTransaction else {
+            return
+        }
+        let converted = existingTransaction.convertingKind(to: kind.transactionKind)
+        wallet = wallets.first { $0.id == converted.walletID }
+        destinationWallet = wallets.first { $0.id == converted.destinationWalletID }
+    }
+
     private var trimmedNote: String? {
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
-    }
-
-    /// Reads "31,000" / "7,500.50" in English and "31.000" / "7.500,50" in Indonesian; an optional "Rp" is ignored.
-    private static func parseAmount(_ text: String, language: AppLanguage) -> Decimal? {
-        let locale = language.formattingLocale
-        let groupingSeparator = locale.groupingSeparator ?? ","
-        let decimalSeparator = locale.decimalSeparator ?? "."
-        var cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if cleaned.hasPrefix(currencyPrefix) {
-            cleaned = String(cleaned.dropFirst(currencyPrefix.count)).trimmingCharacters(in: .whitespaces)
-        }
-        let parts = cleaned.components(separatedBy: decimalSeparator)
-        guard parts.count <= 2, let integerPart = parts.first,
-              let wholeDigits = groupedDigits(integerPart, separator: groupingSeparator) else {
-            return nil
-        }
-        let fraction = parts.count == 2 ? parts[1] : ""
-        guard fraction.allSatisfy(isASCIIDigit) else {
-            return nil
-        }
-        return Decimal(string: fraction.isEmpty ? wholeDigits : wholeDigits + "." + fraction, locale: posixLocale)
-    }
-
-    /// The digits of `text` when its grouping is valid ("1,000,000" in English): groups after the first have exactly 3 digits.
-    /// A misplaced separator ("1,5" in English, "1.5" in Indonesian) returns nil instead of silently reading 15.
-    private static func groupedDigits(_ text: String, separator: String) -> String? {
-        let groups = text.components(separatedBy: separator)
-        guard let first = groups.first, !first.isEmpty, groups.allSatisfy({ $0.allSatisfy(isASCIIDigit) }) else {
-            return nil
-        }
-        let laterGroupsAreThousands = groups.dropFirst().allSatisfy { $0.count == digitsPerGroup }
-        guard groups.count == 1 || (first.count <= digitsPerGroup && laterGroupsAreThousands) else {
-            return nil
-        }
-        return groups.joined()
-    }
-
-    private static func isASCIIDigit(_ character: Character) -> Bool {
-        character.isASCII && character.isNumber
     }
 }

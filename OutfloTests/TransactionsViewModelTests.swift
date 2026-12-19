@@ -38,11 +38,12 @@ import Testing
         makeViewModel(clock: TestClock(now))
     }
 
-    private func makeViewModel(clock: TestClock) -> TransactionsViewModel {
+    private func makeViewModel(clock: TestClock, getWallets: GetWallets? = nil) -> TransactionsViewModel {
         TransactionsViewModel(
             getTransactions: container.getTransactions,
             deleteTransaction: container.deleteTransaction,
             getCategories: container.getCategories,
+            getWallets: getWallets ?? container.getWallets,
             changes: StoreChangeSignal(center: NotificationCenter()),
             calendar: calendar,
             now: { clock.now }
@@ -61,7 +62,7 @@ import Testing
         try await logSpending("You spent IDR 50,000.00 at Transportation.", hoursAgo: 26)
         try await logSpending("You spent IDR 7,500.00 at Groceries.", hoursAgo: 2)
         try await logSpending("You spent IDR 31,000.00 at Food & Beverage.", hoursAgo: 1)
-        try await logSpending("You received IDR 500,000.00 from someone.", hoursAgo: 3)
+        try await logSpending("You paid IDR 500,000.00 to someone.", hoursAgo: 3)
         let viewModel = makeViewModel()
 
         await viewModel.load()
@@ -112,5 +113,43 @@ import Testing
         #expect(viewModel.month < currentMonth)
         #expect(viewModel.canGoToNextMonth)
         #expect(viewModel.sections.isEmpty)
+    }
+
+    @Test func transactionsAdjustmentIsNotEditable() async throws {
+        let bca = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 100_000)
+        _ = try await container.adjustWalletBalance(walletID: bca.id, actualBalance: 90_000)
+        try await logSpending("You spent IDR 31,000.00 at Food & Beverage.", hoursAgo: 1)
+        let viewModel = makeViewModel()
+
+        await viewModel.load()
+
+        let rows = viewModel.sections.flatMap(\.transactions)
+        let adjustment = try #require(rows.first { $0.kind == .adjustment })
+        let expense = try #require(rows.first { $0.kind == .expense })
+        #expect(!viewModel.canEdit(adjustment))
+        #expect(viewModel.canEdit(expense))
+    }
+
+    @Test func transactionsExposeWalletNames() async throws {
+        let bca = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 100_000)
+        try await logSpending("You spent IDR 31,000.00 at Food & Beverage.", hoursAgo: 1)
+        let viewModel = makeViewModel()
+
+        await viewModel.load()
+
+        #expect(viewModel.sections.first?.transactions.first?.walletID == bca.id)
+        #expect(viewModel.walletsByID[bca.id]?.name == "BCA")
+    }
+
+    @Test func transactionsShowWithoutWalletsWhenWalletsFail() async throws {
+        _ = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 100_000)
+        try await logSpending("You spent IDR 31,000.00 at Food & Beverage.", hoursAgo: 1)
+        let viewModel = makeViewModel(clock: TestClock(now), getWallets: GetWallets(wallets: FailingWalletRepository()))
+
+        await viewModel.load()
+
+        #expect(viewModel.sections.first?.transactions.map(\.amount) == [31_000])
+        #expect(viewModel.walletsByID.isEmpty)
+        #expect(viewModel.hasLoaded)
     }
 }

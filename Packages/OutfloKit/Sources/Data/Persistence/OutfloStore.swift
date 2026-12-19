@@ -13,10 +13,10 @@ public enum OutfloStore {
     /// The store's name; keeps it apart from the spike's default store.
     private static let storeName = "Outflo"
 
-    /// Creates the container holding transactions and categories.
+    /// Creates the container holding transactions, categories and wallets.
     /// - Parameter inMemory: true for tests and the fallback when the file store cannot open.
     public static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
-        let schema = Schema([TransactionModel.self, CategoryModel.self])
+        let schema = Schema([TransactionModel.self, CategoryModel.self, WalletModel.self])
         let configuration = ModelConfiguration(storeName, schema: schema, isStoredInMemoryOnly: inMemory)
         return try ModelContainer(for: schema, configurations: [configuration])
     }

@@ -23,11 +23,12 @@ public struct IncomingNotification: Equatable, Sendable {
 
 /// What the parser read from a notification body.
 public enum NotificationParseOutcome: Equatable, Sendable {
-    case transaction(amount: Decimal, categoryName: String)
+    /// `label` is the myBCA category for spending and the sender for income.
+    case transaction(kind: CategoryKind, amount: Decimal, label: String)
     case unrecognized
 }
 
-/// Reads amounts and categories out of notification text.
+/// Reads amounts, kinds and labels out of notification text.
 public protocol NotificationParsing: Sendable {
     /// Parses a "Financial Diary" body.
     func parse(body: String) -> NotificationParseOutcome
