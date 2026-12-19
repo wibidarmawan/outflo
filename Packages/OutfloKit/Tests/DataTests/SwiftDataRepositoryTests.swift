@@ -23,7 +23,7 @@ import Testing
             amount: amount,
             date: date,
             categoryID: UUID(),
-            place: "Indomaret",
+            note: "Indomaret",
             status: .pending,
             source: .notification,
             parseResult: amount == nil ? .unrecognized : .ok,
@@ -38,7 +38,7 @@ import Testing
         let withAmount = transaction(amount: Decimal(string: "7500.5"))
         var withoutAmount = transaction(amount: nil)
         withoutAmount.categoryID = nil
-        withoutAmount.place = nil
+        withoutAmount.note = nil
 
         try await transactions.save(withAmount)
         try await transactions.save(withoutAmount)
@@ -95,6 +95,31 @@ import Testing
         #expect(try await categories.category(named: "Groceries") == groceries)
         #expect(try await categories.category(named: "Utilities") == nil)
         #expect(try await categories.all() == [groceries])
+    }
+
+    @Test func uncategorizeClearsOnlyThatCategory() async throws {
+        let (transactions, _) = try makeRepositories()
+        let categoryID = UUID()
+        var inCategory = transaction()
+        inCategory.categoryID = categoryID
+        let elsewhere = transaction()
+        try await transactions.save(inCategory)
+        try await transactions.save(elsewhere)
+
+        try await transactions.uncategorize(categoryID: categoryID)
+
+        #expect(try await transactions.transaction(id: inCategory.id)?.categoryID == nil)
+        #expect(try await transactions.transaction(id: elsewhere.id)?.categoryID == elsewhere.categoryID)
+    }
+
+    @Test func categoryDeleteRemoves() async throws {
+        let (_, categories) = try makeRepositories()
+        let hobby = Domain.Category(name: "Hobby", origin: .user, colorKey: .pink, symbolName: "tag.fill")
+        try await categories.save(hobby)
+
+        try await categories.delete(id: hobby.id)
+
+        #expect(try await categories.all().isEmpty)
     }
 
     @Test func concurrentIntakeStoresBoth() async throws {

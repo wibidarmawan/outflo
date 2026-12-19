@@ -1,665 +1,1161 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "Amount": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Amount"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Amount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amount"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nominal"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nominal"
           }
         }
       }
     },
-    "Body": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Body"
+    "Body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Isi"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isi"
           }
         }
       }
     },
-    "category.bca.businessExpense": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Business Expense"
+    "category.bca.businessExpense" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Business Expense"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pengeluaran Bisnis"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengeluaran Bisnis"
           }
         }
       }
     },
-    "category.bca.foodAndBeverage": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Food & Beverage"
+    "category.bca.foodAndBeverage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Food & Beverage"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Makanan & Minuman"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makanan & Minuman"
           }
         }
       }
     },
-    "category.bca.groceries": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Groceries"
+    "category.bca.groceries" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groceries"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Belanja Harian"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belanja Harian"
           }
         }
       }
     },
-    "category.bca.transportation": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transportation"
+    "category.bca.transportation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transportation"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transportasi"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transportasi"
           }
         }
       }
     },
-    "category.bca.utilities": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utilities"
+    "category.bca.utilities" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilities"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tagihan"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tagihan"
           }
         }
       }
     },
-    "category.uncategorized": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uncategorized"
+    "category.uncategorized" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uncategorized"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tanpa Kategori"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tanpa Kategori"
           }
         }
       }
     },
-    "Date": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Date"
+    "Date" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tanggal"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tanggal"
           }
         }
       }
     },
-    "Day": {
-      "comment": "The name of the x-axis value for the daily bar chart.",
-      "isCommentAutoGenerated": true,
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Day"
+    "Day" : {
+      "comment" : "The name of the x-axis value for the daily bar chart.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hari"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hari"
           }
         }
       }
     },
-    "guide.openShortcuts": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open Shortcuts"
+    "form.add" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buka Shortcuts"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambah"
           }
         }
       }
     },
-    "guide.step1": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open Shortcuts, go to Automation, and tap +."
+    "form.amount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amount"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buka Shortcuts, masuk ke Automation, lalu ketuk +."
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nominal"
           }
         }
       }
     },
-    "guide.step2": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose Notification and set App to myBCA. Leave the title and body filters empty: Outflo sorts the notifications itself."
+    "form.amount.placeholder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pilih Notification dan atur App ke myBCA. Biarkan filter judul dan isi kosong, karena Outflo yang memilah notifikasinya."
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "0"
           }
         }
       }
     },
-    "guide.step3": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add Outflo's Log Transaction action. Set Title, Body and Date to the notification's Title, Body and Date."
+    "form.cancel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tambahkan aksi Catat Transaksi dari Outflo (Log Transaction jika iPhone berbahasa Inggris). Isi Judul, Isi dan Tanggal dengan Title, Body dan Date dari notifikasi."
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batal"
           }
         }
       }
     },
-    "guide.step4": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If Run Immediately is offered, turn it on."
+    "form.category" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Category"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jika ada pilihan Run Immediately, aktifkan."
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategori"
           }
         }
       }
     },
-    "guide.step5": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep the myBCA app in English."
+    "form.category.add" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Category"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pastikan bahasa aplikasi myBCA adalah English."
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambah Kategori"
           }
         }
       }
     },
-    "guide.step6": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Make a small transaction, then check Automation in Settings."
+    "form.category.delete" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lakukan transaksi kecil, lalu cek Otomasi di Pengaturan."
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus"
           }
         }
       }
     },
-    "language.english": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "English"
+    "form.category.delete.message %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld transactions will become Uncategorized."
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "English"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld transaksi akan menjadi Tanpa Kategori."
           }
         }
       }
     },
-    "language.indonesian": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bahasa Indonesia"
+    "form.category.delete.title %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete “%@”?"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bahasa Indonesia"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus “%@”?"
           }
         }
       }
     },
-    "Log Transaction": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Log Transaction"
+    "form.category.duplicate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A category with this name already exists."
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Catat Transaksi"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategori dengan nama ini sudah ada."
           }
         }
       }
     },
-    "onboarding.automation.body": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Outflo records nothing until Shortcuts passes it your myBCA notifications. It takes about a minute."
+    "form.category.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Outflo belum mencatat apa pun sampai Shortcuts meneruskan notifikasi myBCA. Hanya butuh sekitar satu menit."
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nama"
           }
         }
       }
     },
-    "onboarding.automation.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set up the automation"
+    "form.category.none" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pasang otomasinya"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada"
           }
         }
       }
     },
-    "onboarding.badge.allow": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allow Badge"
+    "form.confirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Izinkan Badge"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfirmasi"
           }
         }
       }
     },
-    "onboarding.badge.body": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Outflo's icon badge shows how many transactions are waiting for review. Outflo never sends you notifications."
+    "form.date" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Badge di ikon Outflo menunjukkan berapa transaksi yang menunggu dikonfirmasi. Outflo tidak pernah mengirim notifikasi."
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waktu"
           }
         }
       }
     },
-    "onboarding.badge.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Know what's waiting"
+    "form.error.save" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save. Please try again."
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tahu apa yang menunggu"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gagal menyimpan. Coba lagi."
           }
         }
       }
     },
-    "onboarding.continue": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Continue"
+    "form.note" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lanjut"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catatan"
           }
         }
       }
     },
-    "onboarding.howItWorks.body": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When myBCA tells you about a purchase, Outflo records it. Tidy it up whenever you like."
+    "form.note.placeholder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note (optional)"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saat myBCA memberi tahu sebuah pembelian, Outflo mencatatnya. Rapikan kapan saja kamu mau."
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catatan (opsional)"
           }
         }
       }
     },
-    "onboarding.howItWorks.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spending that records itself"
+    "form.ok" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pengeluaran yang tercatat sendiri"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
           }
         }
       }
     },
-    "onboarding.sample.app": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "myBCA"
+    "form.save" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "myBCA"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simpan"
           }
         }
       }
     },
-    "onboarding.sample.body": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You spent IDR 31,000.00 at Food & Beverage."
+    "form.title.add" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Transaction"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You spent IDR 31,000.00 at Food & Beverage."
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transaksi Baru"
           }
         }
       }
     },
-    "onboarding.sample.recorded": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recorded automatically"
+    "form.title.edit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Transaction"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tercatat otomatis"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ubah Transaksi"
           }
         }
       }
     },
-    "onboarding.sample.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Financial Diary"
+    "form.title.review" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review Transaction"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Financial Diary"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Periksa Transaksi"
           }
         }
       }
     },
-    "onboarding.skip": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skip"
+    "guide.openShortcuts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Shortcuts"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lewati"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka Shortcuts"
           }
         }
       }
     },
-    "placeholder.nextBuild": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This tab arrives in the next build."
+    "guide.step1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Shortcuts, go to Automation, and tap +."
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tab ini hadir di versi berikutnya."
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka Shortcuts, masuk ke Automation, lalu ketuk +."
           }
         }
       }
     },
-    "settings.language": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Language"
+    "guide.step2" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Notification and set App to myBCA. Leave the title and body filters empty: Outflo sorts the notifications itself."
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bahasa"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih Notification dan atur App ke myBCA. Biarkan filter judul dan isi kosong, karena Outflo yang memilah notifikasinya."
           }
         }
       }
     },
-    "settings.language.footer": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Shortcuts action name follows your iPhone's language."
+    "guide.step3" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Outflo's Log Transaction action. Set Title, Body and Date to the notification's Title, Body and Date."
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nama aksi di Shortcuts mengikuti bahasa iPhone."
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambahkan aksi Catat Transaksi dari Outflo (Log Transaction jika iPhone berbahasa Inggris). Isi Judul, Isi dan Tanggal dengan Title, Body dan Date dari notifikasi."
           }
         }
       }
     },
-    "settings.section.automation": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automation"
+    "guide.step4" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If Run Immediately is offered, turn it on."
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otomasi"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jika ada pilihan Run Immediately, aktifkan."
           }
         }
       }
     },
-    "settings.section.preferences": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preferences"
+    "guide.step5" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the myBCA app in English."
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preferensi"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pastikan bahasa aplikasi myBCA adalah English."
           }
         }
       }
     },
-    "settings.shortcutGuide": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shortcut Guide"
+    "guide.step6" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make a small transaction, then check Automation in Settings."
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Panduan Shortcut"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lakukan transaksi kecil, lalu cek Otomasi di Pengaturan."
           }
         }
       }
     },
-    "settings.status.ignored %lld": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld non-transaction notification ignored"
+    "language.english" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "English"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "English"
+          }
+        }
+      }
+    },
+    "language.indonesian" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bahasa Indonesia"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bahasa Indonesia"
+          }
+        }
+      }
+    },
+    "Log Transaction" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log Transaction"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catat Transaksi"
+          }
+        }
+      }
+    },
+    "onboarding.automation.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outflo records nothing until Shortcuts passes it your myBCA notifications. It takes about a minute."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outflo belum mencatat apa pun sampai Shortcuts meneruskan notifikasi myBCA. Hanya butuh sekitar satu menit."
+          }
+        }
+      }
+    },
+    "onboarding.automation.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up the automation"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasang otomasinya"
+          }
+        }
+      }
+    },
+    "onboarding.badge.allow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Badge"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan Badge"
+          }
+        }
+      }
+    },
+    "onboarding.badge.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outflo's icon badge shows how many transactions are waiting for review. Outflo never sends you notifications."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Badge di ikon Outflo menunjukkan berapa transaksi yang menunggu dikonfirmasi. Outflo tidak pernah mengirim notifikasi."
+          }
+        }
+      }
+    },
+    "onboarding.badge.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Know what's waiting"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tahu apa yang menunggu"
+          }
+        }
+      }
+    },
+    "onboarding.continue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanjut"
+          }
+        }
+      }
+    },
+    "onboarding.howItWorks.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When myBCA tells you about a purchase, Outflo records it. Tidy it up whenever you like."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saat myBCA memberi tahu sebuah pembelian, Outflo mencatatnya. Rapikan kapan saja kamu mau."
+          }
+        }
+      }
+    },
+    "onboarding.howItWorks.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spending that records itself"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengeluaran yang tercatat sendiri"
+          }
+        }
+      }
+    },
+    "onboarding.sample.app" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "myBCA"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "myBCA"
+          }
+        }
+      }
+    },
+    "onboarding.sample.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You spent IDR 31,000.00 at Food & Beverage."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You spent IDR 31,000.00 at Food & Beverage."
+          }
+        }
+      }
+    },
+    "onboarding.sample.recorded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recorded automatically"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tercatat otomatis"
+          }
+        }
+      }
+    },
+    "onboarding.sample.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Financial Diary"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Financial Diary"
+          }
+        }
+      }
+    },
+    "onboarding.skip" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lewati"
+          }
+        }
+      }
+    },
+    "review.addNote" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add note"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambah catatan"
+          }
+        }
+      }
+    },
+    "review.confirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfirmasi"
+          }
+        }
+      }
+    },
+    "review.confirmAll" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm All"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfirmasi Semua"
+          }
+        }
+      }
+    },
+    "review.delete" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus"
+          }
+        }
+      }
+    },
+    "review.delete.message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This can't be undone."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tindakan ini tidak bisa dibatalkan."
+          }
+        }
+      }
+    },
+    "review.delete.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this transaction?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus transaksi ini?"
+          }
+        }
+      }
+    },
+    "review.empty.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every transaction is confirmed."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semua transaksi sudah dikonfirmasi."
+          }
+        }
+      }
+    },
+    "review.empty.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All Tidy"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semua Sudah Rapi"
+          }
+        }
+      }
+    },
+    "review.needsCheck" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs a check"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format tidak dikenal"
+          }
+        }
+      }
+    },
+    "review.possibleDuplicate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Possible duplicate"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kemungkinan duplikat"
+          }
+        }
+      }
+    },
+    "settings.language" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bahasa"
+          }
+        }
+      }
+    },
+    "settings.language.footer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Shortcuts action name follows your iPhone's language."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nama aksi di Shortcuts mengikuti bahasa iPhone."
+          }
+        }
+      }
+    },
+    "settings.section.automation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automation"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otomasi"
+          }
+        }
+      }
+    },
+    "settings.section.preferences" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preferences"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preferensi"
+          }
+        }
+      }
+    },
+    "settings.shortcutGuide" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shortcut Guide"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panduan Shortcut"
+          }
+        }
+      }
+    },
+    "settings.status.ignored %lld" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld non-transaction notification ignored"
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld non-transaction notifications ignored"
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld non-transaction notifications ignored"
                 }
               }
             }
           }
         },
-        "id": {
-          "variations": {
-            "plural": {
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld notifikasi non-transaksi diabaikan"
+        "id" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld notifikasi non-transaksi diabaikan"
                 }
               }
             }
@@ -667,369 +1163,369 @@
         }
       }
     },
-    "settings.status.lastReceived": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last myBCA notification"
+    "settings.status.lastReceived" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last myBCA notification"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notifikasi myBCA terakhir"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifikasi myBCA terakhir"
           }
         }
       }
     },
-    "settings.status.none": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No myBCA notifications yet"
+    "settings.status.none" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No myBCA notifications yet"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Belum ada notifikasi myBCA masuk"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada notifikasi myBCA masuk"
           }
         }
       }
     },
-    "settings.status.noneFooter": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set up the automation with the Shortcut Guide, then make a small transaction."
+    "settings.status.noneFooter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up the automation with the Shortcut Guide, then make a small transaction."
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pasang otomasinya lewat Panduan Shortcut, lalu lakukan transaksi kecil."
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasang otomasinya lewat Panduan Shortcut, lalu lakukan transaksi kecil."
           }
         }
       }
     },
-    "settings.status.storeFailed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Outflo couldn't open its data, so new records last only until the app closes. Restart Outflo."
+    "settings.status.storeFailed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outflo couldn't open its data, so new records last only until the app closes. Restart Outflo."
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Outflo gagal membuka datanya, jadi catatan baru hanya bertahan sampai aplikasi ditutup. Buka ulang Outflo."
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outflo gagal membuka datanya, jadi catatan baru hanya bertahan sampai aplikasi ditutup. Buka ulang Outflo."
           }
         }
       }
     },
-    "settings.theme": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Theme"
+    "settings.theme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theme"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tema"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema"
           }
         }
       }
     },
-    "Stores a myBCA notification in Outflo.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stores a myBCA notification in Outflo."
+    "Stores a myBCA notification in Outflo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stores a myBCA notification in Outflo."
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Menyimpan notifikasi myBCA ke Outflo."
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menyimpan notifikasi myBCA ke Outflo."
           }
         }
       }
     },
-    "summary.add": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add Transaction"
+    "summary.add" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Transaction"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tambah Transaksi"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambah Transaksi"
           }
         }
       }
     },
-    "summary.averagePerDay %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "avg %@/day"
+    "summary.averagePerDay %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "avg %@/day"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "rata-rata %@/hari"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rata-rata %@/hari"
           }
         }
       }
     },
-    "summary.chart.categories": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spending by category"
+    "summary.chart.categories" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spending by category"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pengeluaran per kategori"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengeluaran per kategori"
           }
         }
       }
     },
-    "summary.chart.daily": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spending by day"
+    "summary.chart.daily" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spending by day"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pengeluaran per hari"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengeluaran per hari"
           }
         }
       }
     },
-    "summary.chartMode": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chart"
+    "summary.chartMode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chart"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grafik"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grafik"
           }
         }
       }
     },
-    "summary.daily.stats %@ %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "avg %1$@ a day · peak %2$@"
+    "summary.daily.stats %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "avg %1$@ a day · peak %2$@"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "rata-rata %1$@ per hari · tertinggi %2$@"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rata-rata %1$@ per hari · tertinggi %2$@"
           }
         }
       }
     },
-    "summary.empty %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No spending in %@"
+    "summary.empty %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No spending in %@"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Belum ada pengeluaran di %@"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada pengeluaran di %@"
           }
         }
       }
     },
-    "summary.mode.categories": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Categories"
+    "summary.mode.categories" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Categories"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kategori"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategori"
           }
         }
       }
     },
-    "summary.mode.daily": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Daily"
+    "summary.mode.daily" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Harian"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harian"
           }
         }
       }
     },
-    "summary.never.body": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set up the Shortcuts automation and Outflo records every purchase for you."
+    "summary.never.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up the Shortcuts automation and Outflo records every purchase for you."
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pasang otomasi Shortcuts, lalu Outflo mencatat setiap pembelian untukmu."
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasang otomasi Shortcuts, lalu Outflo mencatat setiap pembelian untukmu."
           }
         }
       }
     },
-    "summary.never.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No myBCA notifications yet"
+    "summary.never.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No myBCA notifications yet"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Belum ada notifikasi myBCA yang masuk"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada notifikasi myBCA yang masuk"
           }
         }
       }
     },
-    "summary.nextMonth": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next Month"
+    "summary.nextMonth" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Month"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bulan Berikutnya"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bulan Berikutnya"
           }
         }
       }
     },
-    "summary.previousMonth": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Previous Month"
+    "summary.previousMonth" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous Month"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bulan Sebelumnya"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bulan Sebelumnya"
           }
         }
       }
     },
-    "summary.spent": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spent"
+    "summary.spent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spent"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terpakai"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terpakai"
           }
         }
       }
     },
-    "summary.today": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Today"
+    "summary.today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hari ini"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hari ini"
           }
         }
       }
     },
-    "summary.toReview %lld": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld transaction to review"
+    "summary.toReview %lld" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld transaction to review"
                 }
               },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld transactions to review"
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld transactions to review"
                 }
               }
             }
           }
         },
-        "id": {
-          "variations": {
-            "plural": {
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld transaksi perlu dikonfirmasi"
+        "id" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld transaksi perlu dikonfirmasi"
                 }
               }
             }
@@ -1037,216 +1533,216 @@
         }
       }
     },
-    "summary.toReview.hint": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opens the Review tab."
+    "summary.toReview.hint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the Review tab."
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Membuka tab Konfirmasi."
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membuka tab Konfirmasi."
           }
         }
       }
     },
-    "tab.review": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Review"
+    "tab.review" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Konfirmasi"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfirmasi"
           }
         }
       }
     },
-    "tab.settings": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Settings"
+    "tab.settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pengaturan"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pengaturan"
           }
         }
       }
     },
-    "tab.summary": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Summary"
+    "tab.summary" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summary"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ringkasan"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ringkasan"
           }
         }
       }
     },
-    "tab.transactions": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transactions"
+    "tab.transactions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transactions"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transaksi"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transaksi"
           }
         }
       }
     },
-    "theme.dark": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dark"
+    "theme.dark" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gelap"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gelap"
           }
         }
       }
     },
-    "theme.light": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Light"
+    "theme.light" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Terang"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terang"
           }
         }
       }
     },
-    "theme.system": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "System"
+    "theme.system" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sistem"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sistem"
           }
         }
       }
     },
-    "Title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Title"
+    "Title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Judul"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Judul"
           }
         }
       }
     },
-    "Total": {
-      "comment": "The name of the value used to calculate the donut chart's slice angles.",
-      "isCommentAutoGenerated": true,
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Total"
+    "Total" : {
+      "comment" : "The name of the value used to calculate the donut chart's slice angles.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jumlah"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jumlah"
           }
         }
       }
     },
-    "transactions.empty": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No Transactions"
+    "transactions.empty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Transactions"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tidak Ada Transaksi"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak Ada Transaksi"
           }
         }
       }
     },
-    "transactions.pending": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Waiting for review"
+    "transactions.pending" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for review"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Menunggu konfirmasi"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menunggu konfirmasi"
           }
         }
       }
     },
-    "Zero": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zero"
+    "Zero" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zero"
           }
         },
-        "id": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nol"
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nol"
           }
         }
       }
     }
   },
-  "version": "1.1"
+  "version" : "1.1"
 }

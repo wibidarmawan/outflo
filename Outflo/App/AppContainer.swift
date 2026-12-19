@@ -39,9 +39,10 @@ final class AppContainer {
     let deleteTransaction: DeleteTransaction
     let addManualTransaction: AddManualTransaction
     let getTransactions: GetTransactions
-    let getPlaceSuggestions: GetPlaceSuggestions
     let getCategories: GetCategories
     let addCategory: AddCategory
+    let deleteCategory: DeleteCategory
+    let countCategoryTransactions: CountCategoryTransactions
     let loadSettings: LoadSettings
     let saveSettings: SaveSettings
     let getIntakeStatus: GetIntakeStatus
@@ -81,9 +82,10 @@ final class AppContainer {
         deleteTransaction = DeleteTransaction(transactions: transactions)
         addManualTransaction = AddManualTransaction(transactions: transactions, now: now)
         getTransactions = GetTransactions(transactions: transactions, calendar: calendar)
-        getPlaceSuggestions = GetPlaceSuggestions(transactions: transactions)
         getCategories = GetCategories(categories: categories)
         addCategory = AddCategory(categories: categories)
+        deleteCategory = DeleteCategory(categories: categories, transactions: transactions)
+        countCategoryTransactions = CountCategoryTransactions(transactions: transactions)
         loadSettings = LoadSettings(settings: settings)
         saveSettings = SaveSettings(settings: settings)
         getIntakeStatus = GetIntakeStatus(intakeStatus: intakeStatus)

@@ -11,6 +11,8 @@ import Foundation
 /// In-memory transaction store.
 actor FakeTransactionRepository: TransactionRepository {
     private var stored: [Transaction]
+    /// How many times `save` ran, to check bulk changes use one write.
+    private(set) var saveCount = 0
 
     init(_ transactions: [Transaction] = []) {
         stored = transactions
@@ -27,6 +29,7 @@ actor FakeTransactionRepository: TransactionRepository {
     }
 
     func save(_ transaction: Transaction) {
+        saveCount += 1
         if let index = stored.firstIndex(where: { $0.id == transaction.id }) {
             stored[index] = transaction
         } else {
@@ -36,6 +39,16 @@ actor FakeTransactionRepository: TransactionRepository {
 
     func delete(id: UUID) {
         stored.removeAll { $0.id == id }
+    }
+
+    func uncategorize(categoryID: UUID) {
+        stored = stored.map { transaction in
+            var updated = transaction
+            if updated.categoryID == categoryID {
+                updated.categoryID = nil
+            }
+            return updated
+        }
     }
 }
 
@@ -59,6 +72,10 @@ actor FakeCategoryRepository: CategoryRepository {
         } else {
             stored.append(category)
         }
+    }
+
+    func delete(id: UUID) {
+        stored.removeAll { $0.id == id }
     }
 }
 

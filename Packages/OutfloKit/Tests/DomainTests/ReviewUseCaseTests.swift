@@ -70,7 +70,7 @@ import Testing
         let categoryID = UUID()
         let addManual = AddManualTransaction(transactions: repository, now: { Fixtures.referenceDate })
 
-        let transaction = try await addManual(amount: 15_000, categoryID: categoryID, place: "Warung", date: Fixtures.referenceDate)
+        let transaction = try await addManual(amount: 15_000, categoryID: categoryID, note: "Warung", date: Fixtures.referenceDate)
 
         #expect(transaction.status == .confirmed)
         #expect(transaction.source == .manual)
@@ -85,21 +85,9 @@ import Testing
         let addManual = AddManualTransaction(transactions: repository, now: { Fixtures.referenceDate })
 
         await #expect(throws: DomainError.invalidAmount) {
-            try await addManual(amount: 0, categoryID: UUID(), place: nil, date: Fixtures.referenceDate)
+            try await addManual(amount: 0, categoryID: UUID(), note: nil, date: Fixtures.referenceDate)
         }
         #expect(await repository.all().isEmpty)
-    }
-
-    @Test func placeSuggestionsByFrequency() async throws {
-        let categoryID = UUID()
-        let places = Array(repeating: "Indomaret", count: 3) + ["Alfamart"] + Array(repeating: "  ", count: 2)
-        let sameCategory = places.map { Fixtures.make(categoryID: categoryID, place: $0) }
-        let otherCategory = Fixtures.make(categoryID: UUID(), place: "Starbucks")
-        let repository = FakeTransactionRepository(sameCategory + [otherCategory])
-
-        let suggestions = try await GetPlaceSuggestions(transactions: repository)(categoryID: categoryID)
-
-        #expect(suggestions == ["Indomaret", "Alfamart"])
     }
 
     @Test func transactionsForMonthOnly() async throws {

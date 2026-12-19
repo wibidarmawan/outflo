@@ -15,7 +15,8 @@ public struct Transaction: Equatable, Identifiable, Sendable {
     /// When the transaction happened (the notification date for notifications).
     public var date: Date
     public var categoryID: UUID?
-    public var place: String?
+    /// A free-text note from the owner, e.g. what the money was for.
+    public var note: String?
     public var status: TransactionStatus
     public let source: TransactionSource
     public var parseResult: ParseResult
@@ -31,7 +32,7 @@ public struct Transaction: Equatable, Identifiable, Sendable {
         amount: Decimal?,
         date: Date,
         categoryID: UUID? = nil,
-        place: String? = nil,
+        note: String? = nil,
         status: TransactionStatus,
         source: TransactionSource,
         parseResult: ParseResult,
@@ -43,7 +44,7 @@ public struct Transaction: Equatable, Identifiable, Sendable {
         self.amount = amount
         self.date = date
         self.categoryID = categoryID
-        self.place = place
+        self.note = note
         self.status = status
         self.source = source
         self.parseResult = parseResult

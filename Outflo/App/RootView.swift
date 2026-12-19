@@ -22,6 +22,8 @@ struct RootView: View {
     @State private var selectedTab = AppTab.summary
     @State private var rootViewModel: RootViewModel
     @State private var summaryViewModel: SummaryViewModel
+    @State private var reviewViewModel: ReviewViewModel
+    @State private var transactionsViewModel: TransactionsViewModel
     @State private var settingsViewModel: SettingsViewModel
     @State private var onboardingViewModel: OnboardingViewModel
     @Environment(\.scenePhase) private var scenePhase
@@ -32,6 +34,8 @@ struct RootView: View {
         self.settingsStore = settingsStore
         _rootViewModel = State(initialValue: container.makeRootViewModel())
         _summaryViewModel = State(initialValue: container.makeSummaryViewModel(settingsStore: settingsStore))
+        _reviewViewModel = State(initialValue: container.makeReviewViewModel())
+        _transactionsViewModel = State(initialValue: container.makeTransactionsViewModel())
         _settingsViewModel = State(initialValue: container.makeSettingsViewModel(settingsStore: settingsStore))
         _onboardingViewModel = State(initialValue: container.makeOnboardingViewModel(settingsStore: settingsStore))
     }
@@ -44,15 +48,16 @@ struct RootView: View {
                 SummaryView(
                     viewModel: summaryViewModel,
                     makeTransactionsViewModel: container.makeCategoryTransactionsViewModel(scope:),
+                    makeFormViewModel: makeFormViewModel,
                     openReview: { selectedTab = .review }
                 )
             }
             Tab("tab.review", systemImage: "checkmark.circle", value: AppTab.review) {
-                PlaceholderTabView(titleKey: "tab.review", systemImage: "checkmark.circle")
+                ReviewView(viewModel: reviewViewModel, makeFormViewModel: makeFormViewModel)
             }
             .badge(rootViewModel.pendingCount)
             Tab("tab.transactions", systemImage: "list.bullet", value: AppTab.transactions) {
-                PlaceholderTabView(titleKey: "tab.transactions", systemImage: "list.bullet")
+                TransactionsView(viewModel: transactionsViewModel, makeFormViewModel: makeFormViewModel)
             }
             Tab("tab.settings", systemImage: "gearshape", value: AppTab.settings) {
                 SettingsView(viewModel: settingsViewModel)
@@ -72,6 +77,13 @@ struct RootView: View {
             }
             await rootViewModel.refresh()
         }
+    }
+
+    // MARK: - Factories
+
+    /// Builds a form sheet's ViewModel in the language chosen now.
+    private func makeFormViewModel(mode: TransactionFormViewModel.Mode) -> TransactionFormViewModel {
+        container.makeTransactionFormViewModel(mode: mode, language: settingsStore.settings.language)
     }
 
     // MARK: - Bindings

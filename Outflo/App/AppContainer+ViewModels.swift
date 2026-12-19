@@ -48,6 +48,49 @@ extension AppContainer {
         )
     }
 
+    /// The Review tab's ViewModel; it sets the icon badge after every change.
+    func makeReviewViewModel() -> ReviewViewModel {
+        ReviewViewModel(
+            getPendingTransactions: getPendingTransactions,
+            confirmTransaction: confirmTransaction,
+            confirmAllPendingTransactions: confirmAllPendingTransactions,
+            deleteTransaction: deleteTransaction,
+            getCategories: getCategories,
+            updateBadge: { count in await BadgeUpdater().refresh(pendingCount: count) },
+            getPendingCount: getPendingCount,
+            changes: StoreChangeSignal()
+        )
+    }
+
+    /// The Transactions tab's ViewModel.
+    func makeTransactionsViewModel() -> TransactionsViewModel {
+        TransactionsViewModel(
+            getTransactions: getTransactions,
+            deleteTransaction: deleteTransaction,
+            getCategories: getCategories,
+            changes: StoreChangeSignal(),
+            calendar: calendar,
+            now: now
+        )
+    }
+
+    /// The ViewModel of the add, edit or review sheet.
+    /// - Parameter language: decides the amount's separators.
+    func makeTransactionFormViewModel(mode: TransactionFormViewModel.Mode, language: AppLanguage) -> TransactionFormViewModel {
+        TransactionFormViewModel(
+            mode: mode,
+            language: language,
+            updateTransaction: updateTransaction,
+            addManualTransaction: addManualTransaction,
+            confirmTransaction: confirmTransaction,
+            getCategories: getCategories,
+            addCategory: addCategory,
+            deleteCategory: deleteCategory,
+            countCategoryTransactions: countCategoryTransactions,
+            now: now
+        )
+    }
+
     /// The first-run walkthrough's ViewModel.
     func makeOnboardingViewModel(settingsStore: AppSettingsStore) -> OnboardingViewModel {
         OnboardingViewModel(settingsStore: settingsStore, requestBadgeAuthorization: { await BadgeUpdater().requestAuthorization() })

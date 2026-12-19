@@ -13,4 +13,6 @@ public enum DomainError: Error, Equatable, Sendable {
     case invalidAmount
     case duplicateCategoryName
     case notFound
+    /// myBCA categories come back with the next notification, so only the owner's own can be deleted.
+    case cannotDeleteBCACategory
 }

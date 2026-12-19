@@ -31,6 +31,14 @@ public actor SwiftDataCategoryRepository: CategoryRepository {
         try modelContext.save()
     }
 
+    public func delete(id: UUID) throws {
+        guard let existing = try model(id: id) else {
+            return
+        }
+        modelContext.delete(existing)
+        try modelContext.save()
+    }
+
     private func model(id: UUID) throws -> CategoryModel? {
         var descriptor = FetchDescriptor<CategoryModel>(predicate: #Predicate { $0.id == id })
         descriptor.fetchLimit = 1

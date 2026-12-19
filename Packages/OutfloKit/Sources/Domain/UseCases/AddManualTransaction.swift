@@ -20,7 +20,7 @@ public struct AddManualTransaction: Sendable {
 
     /// Stores a confirmed manual transaction.
     /// - Throws: `DomainError.invalidAmount` when `amount` is zero or negative.
-    public func callAsFunction(amount: Decimal, categoryID: UUID, place: String?, date: Date) async throws -> Transaction {
+    public func callAsFunction(amount: Decimal, categoryID: UUID, note: String?, date: Date) async throws -> Transaction {
         guard amount > 0 else {
             throw DomainError.invalidAmount
         }
@@ -28,7 +28,7 @@ public struct AddManualTransaction: Sendable {
             amount: amount,
             date: date,
             categoryID: categoryID,
-            place: place,
+            note: note,
             status: .confirmed,
             source: .manual,
             parseResult: .ok,

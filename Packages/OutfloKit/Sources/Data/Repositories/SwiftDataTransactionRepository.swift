@@ -42,6 +42,18 @@ public actor SwiftDataTransactionRepository: TransactionRepository {
         try modelContext.save()
     }
 
+    public func uncategorize(categoryID: UUID) throws {
+        let descriptor = FetchDescriptor<TransactionModel>(predicate: #Predicate { $0.categoryID == categoryID })
+        let models = try modelContext.fetch(descriptor)
+        guard !models.isEmpty else {
+            return
+        }
+        for model in models {
+            model.categoryID = nil
+        }
+        try modelContext.save()
+    }
+
     private func model(id: UUID) throws -> TransactionModel? {
         var descriptor = FetchDescriptor<TransactionModel>(predicate: #Predicate { $0.id == id })
         descriptor.fetchLimit = 1

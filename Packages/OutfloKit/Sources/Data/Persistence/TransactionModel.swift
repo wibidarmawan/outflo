@@ -16,7 +16,8 @@ final class TransactionModel {
     var amount: Decimal?
     var date: Date
     var categoryID: UUID?
-    var place: String?
+    /// Stored as "place" before notes replaced places; `originalName` migrates those values.
+    @Attribute(originalName: "place") var note: String?
     var status: String
     var source: String
     var parseResult: String
@@ -30,7 +31,7 @@ final class TransactionModel {
         amount = entity.amount
         date = entity.date
         categoryID = entity.categoryID
-        place = entity.place
+        note = entity.note
         status = entity.status.rawValue
         source = entity.source.rawValue
         parseResult = entity.parseResult.rawValue
@@ -44,7 +45,7 @@ final class TransactionModel {
         amount = entity.amount
         date = entity.date
         categoryID = entity.categoryID
-        place = entity.place
+        note = entity.note
         status = entity.status.rawValue
         parseResult = entity.parseResult.rawValue
         possibleDuplicate = entity.possibleDuplicate
@@ -57,7 +58,7 @@ final class TransactionModel {
             amount: amount,
             date: date,
             categoryID: categoryID,
-            place: place,
+            note: note,
             status: TransactionStatus(rawValue: status) ?? .pending,
             source: TransactionSource(rawValue: source) ?? .notification,
             parseResult: ParseResult(rawValue: parseResult) ?? .unrecognized,

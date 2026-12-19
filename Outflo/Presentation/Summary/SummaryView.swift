@@ -31,7 +31,9 @@ struct SummaryView: View {
 
     @State private var viewModel: SummaryViewModel
     @State private var path: [TransactionListRoute] = []
+    @State private var addFormViewModel: TransactionFormViewModel?
     private let makeTransactionsViewModel: @MainActor (TransactionScope) -> CategoryTransactionsViewModel
+    private let makeFormViewModel: @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
     private let openReview: @MainActor () -> Void
     @Environment(\.locale) private var locale
     @Environment(\.scenePhase) private var scenePhase
@@ -40,14 +42,17 @@ struct SummaryView: View {
     /// Creates the Summary tab.
     /// - Parameters:
     ///   - makeTransactionsViewModel: builds the ViewModel of a pushed transaction list.
+    ///   - makeFormViewModel: builds the ViewModel of the "+" sheet.
     ///   - openReview: switches to the Review tab.
     init(
         viewModel: SummaryViewModel,
         makeTransactionsViewModel: @escaping @MainActor (TransactionScope) -> CategoryTransactionsViewModel,
+        makeFormViewModel: @escaping @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel,
         openReview: @escaping @MainActor () -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.makeTransactionsViewModel = makeTransactionsViewModel
+        self.makeFormViewModel = makeFormViewModel
         self.openReview = openReview
     }
 
@@ -65,14 +70,17 @@ struct SummaryView: View {
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    // The transaction form arrives in Phase 6; until then the button is shown but disabled.
-                    Button("summary.add", systemImage: "plus") {}
-                        .disabled(true)
+                    Button("summary.add", systemImage: "plus") {
+                        addFormViewModel = makeFormViewModel(.add)
+                    }
                 }
             }
             .navigationDestination(for: TransactionListRoute.self) { route in
                 CategoryTransactionsView(viewModel: makeTransactionsViewModel(route.scope), title: route.title)
             }
+        }
+        .sheet(item: $addFormViewModel) { formViewModel in
+            TransactionFormView(viewModel: formViewModel)
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else {
@@ -162,22 +170,12 @@ struct SummaryView: View {
     // MARK: - Controls
 
     private var monthStepper: some View {
-        HStack {
-            Button("summary.previousMonth", systemImage: "chevron.left") {
-                Task { await viewModel.previousMonth() }
-            }
-            Spacer()
-            Text(viewModel.month, format: .dateTime.month(.wide).year())
-                .font(.headline)
-            Spacer()
-            Button("summary.nextMonth", systemImage: "chevron.right") {
-                Task { await viewModel.nextMonth() }
-            }
-            .disabled(!viewModel.canGoToNextMonth)
-        }
-        .labelStyle(.iconOnly)
-        .buttonStyle(.borderless)
-        .fontWeight(.semibold)
+        MonthStepper(
+            month: viewModel.month,
+            canGoToNextMonth: viewModel.canGoToNextMonth,
+            previousMonth: viewModel.previousMonth,
+            nextMonth: viewModel.nextMonth
+        )
     }
 
     private var modePicker: some View {

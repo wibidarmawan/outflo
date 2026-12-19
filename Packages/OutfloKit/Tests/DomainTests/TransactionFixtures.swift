@@ -16,7 +16,7 @@ enum TransactionFixtures {
         amount: Decimal? = 10_000,
         date: Date = referenceDate,
         categoryID: UUID? = nil,
-        place: String? = nil,
+        note: String? = nil,
         status: TransactionStatus = .pending,
         parseResult: ParseResult = .ok,
         possibleDuplicate: Bool = false
@@ -25,7 +25,7 @@ enum TransactionFixtures {
             amount: amount,
             date: date,
             categoryID: categoryID,
-            place: place,
+            note: note,
             status: status,
             source: .notification,
             parseResult: parseResult,

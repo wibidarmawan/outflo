@@ -16,4 +16,6 @@ public protocol TransactionRepository: Sendable {
     /// Inserts or updates by `id`.
     func save(_ transaction: Transaction) async throws
     func delete(id: UUID) async throws
+    /// Clears `categoryID` from every transaction that uses it, in one write.
+    func uncategorize(categoryID: UUID) async throws
 }

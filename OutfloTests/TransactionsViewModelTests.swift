@@ -1,0 +1,101 @@
+//
+//  TransactionsViewModelTests.swift
+//  OutfloTests
+//
+//  Created by Wibi Darmawan on 18/12/26.
+//
+
+import Data
+import Domain
+import Foundation
+import Testing
+@testable import Outflo
+
+@MainActor
+@Suite struct TransactionsViewModelTests {
+    // MARK: - Fixtures
+
+    private let calendar: Calendar
+    private let now: Date
+    private let container: AppContainer
+
+    init() throws {
+        var jakarta = Calendar(identifier: .gregorian)
+        jakarta.timeZone = try #require(TimeZone(identifier: "Asia/Jakarta"))
+        calendar = jakarta
+        let fixedNow = try #require(jakarta.date(from: DateComponents(year: 2026, month: 12, day: 18, hour: 12)))
+        now = fixedNow
+        let defaults = try #require(UserDefaults(suiteName: "test-\(UUID())"))
+        container = AppContainer(
+            store: try OutfloStore.makeContainer(inMemory: true),
+            defaults: defaults,
+            calendar: jakarta,
+            now: { fixedNow }
+        )
+    }
+
+    private func makeViewModel() -> TransactionsViewModel {
+        let fixedNow = now
+        return TransactionsViewModel(
+            getTransactions: container.getTransactions,
+            deleteTransaction: container.deleteTransaction,
+            getCategories: container.getCategories,
+            changes: StoreChangeSignal(center: NotificationCenter()),
+            calendar: calendar,
+            now: { fixedNow }
+        )
+    }
+
+    private func logSpending(_ body: String, hoursAgo: Int) async throws {
+        let date = try #require(calendar.date(byAdding: .hour, value: -hoursAgo, to: now))
+        let notification = IncomingNotification(title: IntakeRules.transactionTitle, body: body, date: date)
+        _ = try await container.logTransactionFromNotification(notification)
+    }
+
+    // MARK: - Tests
+
+    @Test func groupsByDayNewestFirst() async throws {
+        try await logSpending("You spent IDR 50,000.00 at Transportation.", hoursAgo: 26)
+        try await logSpending("You spent IDR 7,500.00 at Groceries.", hoursAgo: 2)
+        try await logSpending("You spent IDR 31,000.00 at Food & Beverage.", hoursAgo: 1)
+        try await logSpending("You received IDR 500,000.00 from someone.", hoursAgo: 3)
+        let viewModel = makeViewModel()
+
+        await viewModel.load()
+
+        let today = calendar.startOfDay(for: now)
+        let yesterday = try #require(calendar.date(byAdding: .day, value: -1, to: today))
+        #expect(viewModel.sections.map(\.day) == [today, yesterday])
+        #expect(viewModel.sections.first?.transactions.map(\.amount) == [31_000, 7_500, nil])
+        #expect(viewModel.sections.last?.transactions.map(\.amount) == [50_000])
+        #expect(viewModel.category(for: try #require(viewModel.sections.last?.transactions.first))?.name == "Transportation")
+    }
+
+    @Test func deleteRemoves() async throws {
+        try await logSpending("You spent IDR 50,000.00 at Transportation.", hoursAgo: 26)
+        try await logSpending("You spent IDR 31,000.00 at Food & Beverage.", hoursAgo: 1)
+        let viewModel = makeViewModel()
+        await viewModel.load()
+        let todays = try #require(viewModel.sections.first?.transactions.first)
+
+        await viewModel.delete(todays.id)
+
+        #expect(viewModel.sections.count == 1)
+        #expect(viewModel.sections.first?.transactions.map(\.amount) == [50_000])
+        #expect(try await container.getTransactions(monthContaining: now).count == 1)
+    }
+
+    @Test func stepsMonthsButNotIntoTheFuture() async throws {
+        let viewModel = makeViewModel()
+        let currentMonth = viewModel.month
+        #expect(!viewModel.canGoToNextMonth)
+
+        await viewModel.nextMonth()
+        #expect(viewModel.month == currentMonth)
+
+        await viewModel.previousMonth()
+        #expect(viewModel.month < currentMonth)
+        #expect(viewModel.canGoToNextMonth)
+        #expect(viewModel.sections.isEmpty)
+    }
+}
