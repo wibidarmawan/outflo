@@ -47,4 +47,15 @@ import Testing
         #expect(try await container.getPendingCount() == 0)
         #expect(try await container.getIntakeStatus().lastReceivedAt == nil)
     }
+
+    @Test func containerWiresWalletUseCases() async throws {
+        let store = try OutfloStore.makeContainer(inMemory: true)
+        let defaults = try #require(UserDefaults(suiteName: "test-\(UUID())"))
+        let container = AppContainer(store: store, defaults: defaults, now: { Self.fixedDate })
+
+        let wallet = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 250_000)
+
+        let balances = try await container.getWalletBalances()
+        #expect(balances == [WalletBalance(wallet: wallet, balance: 250_000)])
+    }
 }

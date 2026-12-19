@@ -10,7 +10,7 @@ import Domain
 import Foundation
 import os
 
-/// Debug-only sample data: the month used in the Summary mockups, for screenshots on the Simulator.
+/// Debug-only sample data: the month used in the Summary mockups plus wallets, income and transfers, for the Simulator.
 extension AppContainer {
     // MARK: - Constants
 
@@ -34,12 +34,42 @@ extension AppContainer {
         ("Transportation", ["50,000.00", "22,500.00", "35,000.00", "50,000.00", "41,000.00", "60,000.00", "40,000.00"]),
         ("Utilities", ["150,000.00", "25,000.00", "75,000.00"]),
     ]
+    /// Incoming money in myBCA's text format, as (amount, sender).
+    private static let sampleIncome: [(amount: String, sender: String)] = [
+        ("11,000,000.00", "PT MAJU BERSAMA"),
+        ("250,000.00", "RINA ANGGRAINI"),
+    ]
+    /// A Financial Diary text the BCA reader doesn't recognize, so Review has something to fix.
+    private static let sampleUnrecognizedBody = "You paid IDR 75,000.00 to Tokopedia."
+    /// Last month's notifications, so the month stepper has a full month behind it.
+    private static let previousMonthBodies = [
+        "You received IDR 11,000,000.00 from PT MAJU BERSAMA.",
+        "You spent IDR 450,000.00 at Groceries.",
+        "You spent IDR 185,000.00 at Food & Beverage.",
+        "You spent IDR 120,000.00 at Transportation.",
+        "You spent IDR 310,000.00 at Utilities.",
+        "You spent IDR 275,000.00 at Business Expense.",
+    ]
+    /// Day of last month the first previous-month sample lands on; the rest follow every `previousMonthDayStep` days.
+    private static let previousMonthFirstDay = 2
+    private static let previousMonthDayStep = 4
+    private static let gopayPresetKey = "gopay"
+    private static let cashPresetKey = "cash"
+    /// Opening balances of the sample wallets, keyed by preset.
+    private static let sampleWallets: [(presetKey: String, balance: Decimal)] = [
+        (WalletPresets.bca.key, 8_500_000),
+        (gopayPresetKey, 250_000),
+        (cashPresetKey, 300_000),
+    ]
+    /// Today's movements, dated now so they show up in the wallet balances.
+    private static let sampleTopUpAmount: Decimal = 200_000
+    private static let sampleCashLunchAmount: Decimal = 35_000
+    private static let sampleCashLunchCategory = "Food & Beverage"
     private static let seedLogger = Logger(subsystem: "com.wibisono.Outflo", category: "SampleMonth")
 
     // MARK: - Seeding
 
-    /// Records the sample month through the real notification path when launched with `-seedSampleMonth`
-    /// and the current month is still empty.
+    /// Records the sample data when launched with `-seedSampleMonth` and the current month is still empty.
     func seedSampleMonthIfRequested() async {
         guard ProcessInfo.processInfo.arguments.contains(Self.seedArgument) else {
             return
@@ -48,28 +78,93 @@ extension AppContainer {
             guard try await getTransactions(monthContaining: now()).isEmpty else {
                 return
             }
-            var storedIDs: [UUID] = []
-            for notification in sampleNotifications() {
-                if case .stored(let transaction) = try await logTransactionFromNotification(notification) {
-                    storedIDs.append(transaction.id)
-                }
-            }
-            for id in storedIDs.dropLast(Self.samplePendingCount) {
-                try await confirmTransaction(id: id)
-            }
+            let wallets = try await seedSampleWallets()
+            try await logAndConfirm(previousMonthNotifications(), keepPending: 0)
+            try await logAndConfirm(sampleNotifications(), keepPending: Self.samplePendingCount)
+            try await seedTodayMovements(wallets: wallets)
         } catch {
             Self.seedLogger.error("Seeding failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 
+    // MARK: - Steps
+
+    /// Adds BCA, GoPay and Cash when there are no wallets yet, so notifications land in BCA.
+    private func seedSampleWallets() async throws -> [Wallet] {
+        let existing = try await getWallets()
+        guard existing.isEmpty else {
+            return existing
+        }
+        var added: [Wallet] = []
+        for sample in Self.sampleWallets {
+            guard let preset = WalletPresets.preset(key: sample.presetKey) else {
+                continue
+            }
+            added.append(try await addWallet(preset: preset, name: "", balance: sample.balance))
+        }
+        return added
+    }
+
+    /// Logs each notification through the real intake path, then confirms all but the newest `keepPending`.
+    private func logAndConfirm(_ notifications: [IncomingNotification], keepPending: Int) async throws {
+        var stored: [Domain.Transaction] = []
+        for notification in notifications {
+            if case .stored(let transaction) = try await logTransactionFromNotification(notification) {
+                stored.append(transaction)
+            }
+        }
+        for transaction in stored.dropLast(keepPending) where transaction.canBeConfirmed {
+            try await confirmTransaction(id: transaction.id)
+        }
+    }
+
+    /// A GoPay top-up from BCA and a cash lunch, both dated now.
+    private func seedTodayMovements(wallets: [Wallet]) async throws {
+        let bca = wallets.first { $0.sourceAppNames.contains(IntakeRules.bcaAppName) }
+        let gopay = wallets.first { $0.presetKey == Self.gopayPresetKey }
+        let cash = wallets.first { $0.presetKey == Self.cashPresetKey }
+        if let bca, let gopay {
+            _ = try await addTransfer(fromWalletID: bca.id, toWalletID: gopay.id, amount: Self.sampleTopUpAmount, note: nil, date: now())
+        }
+        let food = try await getCategories().first { $0.kind == .expense && $0.name == Self.sampleCashLunchCategory }
+        if let cash, let food {
+            _ = try await addManualTransaction(
+                kind: .expense,
+                amount: Self.sampleCashLunchAmount,
+                categoryID: food.id,
+                walletID: cash.id,
+                note: nil,
+                date: now()
+            )
+        }
+    }
+
     // MARK: - Helpers
 
+    /// This month's spending, then income, then one unrecognized text, so the newest pending rows include it.
     private func sampleNotifications() -> [IncomingNotification] {
-        let bodies = Self.sampleAmounts.flatMap { sample in
+        let spending = Self.sampleAmounts.flatMap { sample in
             sample.amounts.map { "You spent IDR \($0) at \(sample.category)." }
         }
+        let income = Self.sampleIncome.map { "You received IDR \($0.amount) from \($0.sender)." }
+        let bodies = income + spending + [Self.sampleUnrecognizedBody]
         return bodies.enumerated().map { index, body in
             IncomingNotification(title: IntakeRules.transactionTitle, body: body, date: sampleDate(index: index))
+        }
+    }
+
+    private func previousMonthNotifications() -> [IncomingNotification] {
+        guard let lastMonth = calendar.date(byAdding: .month, value: -1, to: now()) else {
+            return []
+        }
+        var components = calendar.dateComponents([.year, .month], from: lastMonth)
+        return Self.previousMonthBodies.enumerated().compactMap { index, body in
+            components.day = Self.previousMonthFirstDay + index * Self.previousMonthDayStep
+            components.hour = Self.firstSampleHour + index
+            guard let date = calendar.date(from: components) else {
+                return nil
+            }
+            return IncomingNotification(title: IntakeRules.transactionTitle, body: body, date: date)
         }
     }
 
