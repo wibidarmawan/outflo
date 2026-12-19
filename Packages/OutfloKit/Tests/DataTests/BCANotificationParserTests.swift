@@ -28,7 +28,7 @@ import Testing
             ("You spent IDR 36,600.00 at Groceries.", 36_600, "Groceries"),
         ]
         for sample in samples {
-            #expect(parser.parse(body: sample.body) == .transaction(amount: sample.amount, categoryName: sample.category))
+            #expect(parser.parse(body: sample.body) == .transaction(kind: .expense, amount: sample.amount, label: sample.category))
         }
     }
 
@@ -40,22 +40,32 @@ import Testing
     ])
     func parsesAmountShapes(amountText: String, expected: String) {
         let outcome = parser.parse(body: "You spent \(amountText) at Groceries.")
-        #expect(outcome == .transaction(amount: decimal(expected), categoryName: "Groceries"))
+        #expect(outcome == .transaction(kind: .expense, amount: decimal(expected), label: "Groceries"))
     }
 
     @Test func trimsWhitespaceAndNewlines() {
         let outcome = parser.parse(body: "  You spent IDR 31,000.00 at Food & Beverage.\n")
-        #expect(outcome == .transaction(amount: 31_000, categoryName: "Food & Beverage"))
+        #expect(outcome == .transaction(kind: .expense, amount: 31_000, label: "Food & Beverage"))
     }
 
     @Test func acceptsMissingTrailingPeriod() {
         let outcome = parser.parse(body: "You spent IDR 50,000.00 at Transportation")
-        #expect(outcome == .transaction(amount: 50_000, categoryName: "Transportation"))
+        #expect(outcome == .transaction(kind: .expense, amount: 50_000, label: "Transportation"))
     }
 
     @Test func keepsAmpersandInCategory() {
         let outcome = parser.parse(body: "You spent IDR 12,000.00 at Health & Beauty.")
-        #expect(outcome == .transaction(amount: 12_000, categoryName: "Health & Beauty"))
+        #expect(outcome == .transaction(kind: .expense, amount: 12_000, label: "Health & Beauty"))
+    }
+
+    @Test func parsesIncome() {
+        let outcome = parser.parse(body: "You received IDR 11,000,000.00 from **PAY **BIT.")
+        #expect(outcome == .transaction(kind: .income, amount: 11_000_000, label: "**PAY **BIT"))
+    }
+
+    @Test func parsesIncomeWithoutPeriodAndWithWhitespace() {
+        let outcome = parser.parse(body: "  You received IDR 500.50 from Budi\n")
+        #expect(outcome == .transaction(kind: .income, amount: decimal("500.5"), label: "Budi"))
     }
 
     @Test func unrecognizedText() {

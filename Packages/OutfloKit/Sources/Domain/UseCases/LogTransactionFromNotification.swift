@@ -18,6 +18,7 @@ public enum IntakeResult: Equatable, Sendable {
 public struct LogTransactionFromNotification: Sendable {
     private let transactions: any TransactionRepository
     private let categories: any CategoryRepository
+    private let wallets: any WalletRepository
     private let intakeStatus: any IntakeStatusRepository
     private let parser: any NotificationParsing
     private let now: @Sendable () -> Date
@@ -28,12 +29,14 @@ public struct LogTransactionFromNotification: Sendable {
     public init(
         transactions: any TransactionRepository,
         categories: any CategoryRepository,
+        wallets: any WalletRepository,
         intakeStatus: any IntakeStatusRepository,
         parser: any NotificationParsing,
         now: @escaping @Sendable () -> Date
     ) {
         self.transactions = transactions
         self.categories = categories
+        self.wallets = wallets
         self.intakeStatus = intakeStatus
         self.parser = parser
         self.now = now
@@ -56,28 +59,44 @@ public struct LogTransactionFromNotification: Sendable {
             return .ignoredNonTransaction
         }
 
-        let sameText = try await transactionsWithSameText(near: notification)
-        guard !sameText.contains(where: { $0.date == notification.date }) else {
+        let sameText = await transactionsWithSameText(near: notification)
+        if case .found(let matches) = sameText, matches.contains(where: { $0.date == notification.date }) {
             return .ignoredDuplicate
         }
 
         let outcome = hasTransactionTitle ? parser.parse(body: notification.body) : .unrecognized
-        let transaction = try await makeTransaction(from: notification, outcome: outcome, possibleDuplicate: !sameText.isEmpty)
+        let transaction = await makeTransaction(from: notification, outcome: outcome, possibleDuplicate: sameText.mayBeDuplicate)
         try await transactions.save(transaction)
         return .stored(transaction)
     }
 
+    /// What the duplicate check learned: the matches, or that the lookup failed and a duplicate can't be ruled out.
+    private enum DuplicateLookup {
+        case found([Transaction])
+        case failed
+
+        var mayBeDuplicate: Bool {
+            switch self {
+            case .found(let matches): !matches.isEmpty
+            case .failed: true
+            }
+        }
+    }
+
     /// Transactions with the same text dated within the duplicate window, both ends included.
     /// Text is compared trimmed, as the parser reads it; the stored `rawText` stays verbatim.
-    private func transactionsWithSameText(near notification: IncomingNotification) async throws -> [Transaction] {
+    /// A failed lookup yields `.failed`, so the notification is still stored (flagged) rather than lost.
+    private func transactionsWithSameText(near notification: IncomingNotification) async -> DuplicateLookup {
         let window = IntakeRules.duplicateWindow
         let start = notification.date.addingTimeInterval(-window)
         let inclusiveEnd = Date(
             timeIntervalSinceReferenceDate: notification.date.addingTimeInterval(window).timeIntervalSinceReferenceDate.nextUp
         )
         let text = Self.comparableText(notification.body)
-        return try await transactions.transactions(from: start, to: inclusiveEnd)
-            .filter { $0.rawText.map(Self.comparableText) == text }
+        guard let inWindow = try? await transactions.transactions(from: start, to: inclusiveEnd) else {
+            return .failed
+        }
+        return .found(inWindow.filter { $0.rawText.map(Self.comparableText) == text })
     }
 
     private static func comparableText(_ text: String) -> String {
@@ -88,37 +107,57 @@ public struct LogTransactionFromNotification: Sendable {
         from notification: IncomingNotification,
         outcome: NotificationParseOutcome,
         possibleDuplicate: Bool
-    ) async throws -> Transaction {
-        var amount: Decimal?
-        var categoryID: UUID?
-        var parseResult = ParseResult.unrecognized
-        if case .transaction(let parsedAmount, let categoryName) = outcome {
-            amount = parsedAmount
-            categoryID = try await findOrCreateCategoryID(named: categoryName)
-            parseResult = .ok
-        }
-        return Transaction(
-            amount: amount,
+    ) async -> Transaction {
+        var transaction = Transaction(
+            amount: nil,
             date: notification.date,
-            categoryID: categoryID,
+            categoryID: nil,
             status: .pending,
             source: .notification,
-            parseResult: parseResult,
+            parseResult: .unrecognized,
             rawText: notification.body,
             possibleDuplicate: possibleDuplicate,
-            createdAt: now()
+            createdAt: now(),
+            kind: nil
         )
+        if notification.title == IntakeRules.transactionTitle {
+            transaction.walletID = await bcaWalletID()
+        }
+        guard case .transaction(let kind, let amount, let label) = outcome else {
+            return transaction
+        }
+        transaction.amount = amount
+        transaction.kind = kind == .expense ? .expense : .income
+        transaction.label = label
+        transaction.parseResult = .ok
+        if kind == .expense {
+            transaction.categoryID = await findOrCreateExpenseCategoryID(named: label)
+        }
+        return transaction
     }
 
-    /// The id of the category named `name` (ignoring case), creating it as a myBCA category when it is new.
-    private func findOrCreateCategoryID(named name: String) async throws -> UUID {
-        let existing = try await categories.all()
-        if let match = existing.first(where: { $0.isNamed(name) }) {
+    /// The BCA wallet's id, or nil when there is none or the wallets can't be read, so a failed lookup never loses the notification.
+    private func bcaWalletID() async -> UUID? {
+        guard let stored = try? await wallets.all() else {
+            return nil
+        }
+        return stored.first { $0.sourceAppNames.contains(IntakeRules.bcaAppName) }?.id
+    }
+
+    /// The id of the expense category named `name` (ignoring case), creating it as a myBCA category when it is new.
+    /// Nil when the categories can't be read or saved, so the spending is stored uncategorized rather than lost.
+    private func findOrCreateExpenseCategoryID(named name: String) async -> UUID? {
+        guard let existing = try? await categories.all() else {
+            return nil
+        }
+        if let match = existing.first(where: { $0.kind == .expense && $0.isNamed(name) }) {
             return match.id
         }
         let style = CategoryCatalog.style(forName: name, existing: existing)
         let category = Category(name: name, origin: .bca, colorKey: style.colorKey, symbolName: style.symbolName)
-        try await categories.save(category)
+        guard (try? await categories.save(category)) != nil else {
+            return nil
+        }
         return category.id
     }
 }
