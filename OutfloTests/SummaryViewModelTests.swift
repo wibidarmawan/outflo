@@ -42,14 +42,17 @@ import Testing
     }
 
     private func makeViewModel() -> SummaryViewModel {
-        let fixedNow = now
-        return SummaryViewModel(
+        makeViewModel(clock: TestClock(now))
+    }
+
+    private func makeViewModel(clock: TestClock) -> SummaryViewModel {
+        SummaryViewModel(
             getMonthlySummary: container.getMonthlySummary,
             getIntakeStatus: container.getIntakeStatus,
             settingsStore: container.makeSettingsStore(),
             changes: StoreChangeSignal(center: changeCenter),
             calendar: calendar,
-            now: { fixedNow }
+            now: { clock.now }
         )
     }
 
@@ -120,6 +123,33 @@ import Testing
 
         await viewModel.nextMonth()
         #expect(viewModel.month == currentMonth)
+    }
+
+    @Test func followsCurrentMonthWhenANewMonthBegins() async throws {
+        let clock = TestClock(now)
+        let viewModel = makeViewModel(clock: clock)
+        let nextMonthDay = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 2, hour: 9)))
+
+        let nextMonth = try monthStart(of: nextMonthDay)
+
+        clock.set(nextMonthDay)
+        await viewModel.refresh()
+
+        #expect(viewModel.month == nextMonth)
+        #expect(!viewModel.canGoToNextMonth)
+    }
+
+    @Test func keepsBrowsedMonthWhenANewMonthBegins() async throws {
+        let clock = TestClock(now)
+        let viewModel = makeViewModel(clock: clock)
+        await viewModel.previousMonth()
+        let browsedMonth = viewModel.month
+        let nextMonthDay = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 2, hour: 9)))
+
+        clock.set(nextMonthDay)
+        await viewModel.refresh()
+
+        #expect(viewModel.month == browsedMonth)
     }
 
     @Test func reloadsOnStoreChange() async throws {

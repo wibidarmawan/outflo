@@ -36,6 +36,8 @@ final class SummaryViewModel {
     /// True when the data store failed to open and records are kept in memory only.
     let storeFailed: Bool
 
+    /// The current month at the last refresh, to notice when a new month begins.
+    @ObservationIgnored private var lastCurrentMonth: Date
     @ObservationIgnored private let getMonthlySummary: GetMonthlySummary
     @ObservationIgnored private let getIntakeStatus: GetIntakeStatus
     @ObservationIgnored private let settingsStore: AppSettingsStore
@@ -68,7 +70,9 @@ final class SummaryViewModel {
         self.storeFailed = storeFailed
         self.calendar = calendar
         self.now = now
-        month = Self.monthStart(of: now(), in: calendar)
+        let currentMonth = Self.monthStart(of: now(), in: calendar)
+        month = currentMonth
+        lastCurrentMonth = currentMonth
     }
 
     // MARK: - Derived
@@ -101,6 +105,12 @@ final class SummaryViewModel {
         }
     }
 
+    /// Loads the month shown, first moving to a new current month when the old current month was on screen.
+    func refresh() async {
+        followCurrentMonth()
+        await load()
+    }
+
     /// Steps back one month and loads it.
     func previousMonth() async {
         guard let previous = calendar.date(byAdding: .month, value: -1, to: month) else {
@@ -127,11 +137,21 @@ final class SummaryViewModel {
     /// Reloads after every store save until the calling task is cancelled.
     func observeStoreChanges() async {
         for await _ in changes.changes() {
-            await load()
+            await refresh()
         }
     }
 
     // MARK: - Helpers
+
+    /// A new month began while the app stayed open: a screen on the old current month moves on; a browsed month stays.
+    private func followCurrentMonth() {
+        let currentMonth = Self.monthStart(of: now(), in: calendar)
+        defer { lastCurrentMonth = currentMonth }
+        guard currentMonth != lastCurrentMonth, month == lastCurrentMonth else {
+            return
+        }
+        month = currentMonth
+    }
 
     private static func state(for summary: MonthlySummary, lastReceivedAt: Date?) -> State {
         guard summary.total == 0 else {

@@ -61,7 +61,7 @@ final class ReviewViewModel {
 
     /// How many rows "Confirm All" would confirm (recognized rows with an amount).
     var confirmableCount: Int {
-        rows.count { $0.parseResult == .ok && $0.amount != nil }
+        rows.count(where: \.canBeConfirmedInBulk)
     }
 
     /// The category of `transaction`, or nil when it is uncategorized.
@@ -71,7 +71,7 @@ final class ReviewViewModel {
 
     /// True when a swipe may confirm the row as it is; a row without an amount must be opened first.
     func canQuickConfirm(_ transaction: Transaction) -> Bool {
-        transaction.amount != nil
+        transaction.canBeConfirmed
     }
 
     // MARK: - Actions

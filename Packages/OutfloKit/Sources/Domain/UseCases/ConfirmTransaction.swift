@@ -22,7 +22,7 @@ public struct ConfirmTransaction: Sendable {
         guard var transaction = try await transactions.transaction(id: id) else {
             throw DomainError.notFound
         }
-        guard transaction.amount != nil else {
+        guard transaction.canBeConfirmed else {
             throw DomainError.missingAmount
         }
         transaction.status = .confirmed

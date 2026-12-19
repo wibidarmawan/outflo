@@ -19,15 +19,18 @@ public struct ConfirmAllPendingTransactions: Sendable {
     /// Confirms pending, recognized transactions with an amount.
     /// - Returns: how many were confirmed.
     public func callAsFunction() async throws -> Int {
-        let confirmable = try await transactions.all().filter(Self.isConfirmable)
-        for var transaction in confirmable {
-            transaction.status = .confirmed
-            try await transactions.save(transaction)
+        let confirmed = try await transactions.all()
+            .filter(\.canBeConfirmedInBulk)
+            .map { transaction in
+                var updated = transaction
+                updated.status = .confirmed
+                return updated
+            }
+        guard !confirmed.isEmpty else {
+            return 0
         }
-        return confirmable.count
-    }
-
-    private static func isConfirmable(_ transaction: Transaction) -> Bool {
-        transaction.status == .pending && transaction.parseResult == .ok && transaction.amount != nil
+        // One write, so the screens reload once instead of once per row.
+        try await transactions.saveAll(confirmed)
+        return confirmed.count
     }
 }

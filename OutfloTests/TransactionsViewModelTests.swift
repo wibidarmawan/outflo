@@ -35,14 +35,17 @@ import Testing
     }
 
     private func makeViewModel() -> TransactionsViewModel {
-        let fixedNow = now
-        return TransactionsViewModel(
+        makeViewModel(clock: TestClock(now))
+    }
+
+    private func makeViewModel(clock: TestClock) -> TransactionsViewModel {
+        TransactionsViewModel(
             getTransactions: container.getTransactions,
             deleteTransaction: container.deleteTransaction,
             getCategories: container.getCategories,
             changes: StoreChangeSignal(center: NotificationCenter()),
             calendar: calendar,
-            now: { fixedNow }
+            now: { clock.now }
         )
     }
 
@@ -83,6 +86,18 @@ import Testing
         #expect(viewModel.sections.count == 1)
         #expect(viewModel.sections.first?.transactions.map(\.amount) == [50_000])
         #expect(try await container.getTransactions(monthContaining: now).count == 1)
+    }
+
+    @Test func followsCurrentMonthWhenANewMonthBegins() async throws {
+        let clock = TestClock(now)
+        let viewModel = makeViewModel(clock: clock)
+        let nextMonthDay = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 2, hour: 9)))
+
+        clock.set(nextMonthDay)
+        await viewModel.refresh()
+
+        #expect(viewModel.month == calendar.dateInterval(of: .month, for: nextMonthDay)?.start)
+        #expect(!viewModel.canGoToNextMonth)
     }
 
     @Test func stepsMonthsButNotIntoTheFuture() async throws {

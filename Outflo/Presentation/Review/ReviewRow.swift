@@ -52,6 +52,7 @@ struct ReviewRow: View {
                     .lineLimit(1)
             }
             dateText
+            duplicateLabel
         }
         .padding(.vertical, 2)
     }
@@ -69,10 +70,7 @@ struct ReviewRow: View {
                     .lineLimit(1)
                 noteText
                 dateText
-                if transaction.possibleDuplicate {
-                    NeedsCheckLabel("review.possibleDuplicate")
-                        .font(.footnote)
-                }
+                duplicateLabel
             }
             if !isStacked {
                 Spacer(minLength: 8)
@@ -99,6 +97,15 @@ struct ReviewRow: View {
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
+        }
+    }
+
+    /// "Possible duplicate" for rows whose text arrived twice within the duplicate window, recognized or not.
+    @ViewBuilder
+    private var duplicateLabel: some View {
+        if transaction.possibleDuplicate {
+            NeedsCheckLabel("review.possibleDuplicate")
+                .font(.footnote)
         }
     }
 

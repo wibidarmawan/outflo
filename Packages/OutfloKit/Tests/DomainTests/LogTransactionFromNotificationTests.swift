@@ -55,7 +55,7 @@ import Testing
         #expect(transaction.date == date)
         #expect(transaction.createdAt == Self.fixedNow)
 
-        let category = try #require(await categories.category(named: "Food & Beverage"))
+        let category = try #require(await categories.all().first { $0.name == "Food & Beverage" })
         #expect(category.colorKey == .orange)
         #expect(category.origin == .bca)
         #expect(transaction.categoryID == category.id)
@@ -117,6 +117,25 @@ import Testing
         let second = try stored(try await useCase(financialDiary(foodBody, at: Self.fixedNow.addingTimeInterval(61))))
 
         #expect(second.possibleDuplicate == false)
+    }
+
+    @Test func duplicateCheckIgnoresSurroundingWhitespace() async throws {
+        let useCase = makeUseCase(foodParser)
+        _ = try await useCase(financialDiary(foodBody, at: Self.fixedNow))
+        let second = try await useCase(financialDiary("  \(foodBody)\n", at: Self.fixedNow))
+
+        #expect(second == .ignoredDuplicate)
+        #expect(await transactions.all().count == 1)
+    }
+
+    @Test func existingCategoryMatchesIgnoringCase() async throws {
+        let existing = Domain.Category(name: "food & beverage", origin: .user, colorKey: .pink, symbolName: CategoryCatalog.defaultSymbolName)
+        await categories.save(existing)
+
+        let transaction = try stored(try await makeUseCase(foodParser)(financialDiary(foodBody, at: Self.fixedNow)))
+
+        #expect(transaction.categoryID == existing.id)
+        #expect(await categories.all().count == 1)
     }
 
     @Test func concurrentDoubleTriggerStoresOnce() async throws {

@@ -53,13 +53,13 @@ final class AppContainer {
     /// Wires every use case to repositories on `store` and `defaults`.
     /// - Parameters:
     ///   - storeFailed: true when `store` is the in-memory fallback.
-    ///   - calendar: decides month and day boundaries (the device time zone by default).
+    ///   - calendar: decides month and day boundaries (the device time zone by default, following changes).
     ///   - now: the clock; injected for tests.
     init(
         store: ModelContainer,
         defaults: UserDefaults,
         storeFailed: Bool = false,
-        calendar: Calendar = .current,
+        calendar: Calendar = .autoupdatingCurrent,
         now: @escaping @Sendable () -> Date = Date.init
     ) {
         let transactions = SwiftDataTransactionRepository(modelContainer: store)

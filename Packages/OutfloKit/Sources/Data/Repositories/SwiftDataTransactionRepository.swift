@@ -26,10 +26,16 @@ public actor SwiftDataTransactionRepository: TransactionRepository {
     }
 
     public func save(_ transaction: Transaction) throws {
-        if let existing = try model(id: transaction.id) {
-            existing.update(from: transaction)
-        } else {
-            modelContext.insert(TransactionModel(transaction))
+        try stage(transaction)
+        try modelContext.save()
+    }
+
+    public func saveAll(_ transactions: [Transaction]) throws {
+        guard !transactions.isEmpty else {
+            return
+        }
+        for transaction in transactions {
+            try stage(transaction)
         }
         try modelContext.save()
     }
@@ -52,6 +58,15 @@ public actor SwiftDataTransactionRepository: TransactionRepository {
             model.categoryID = nil
         }
         try modelContext.save()
+    }
+
+    /// Inserts or updates `transaction` in the context without saving.
+    private func stage(_ transaction: Transaction) throws {
+        if let existing = try model(id: transaction.id) {
+            existing.update(from: transaction)
+        } else {
+            modelContext.insert(TransactionModel(transaction))
+        }
     }
 
     private func model(id: UUID) throws -> TransactionModel? {

@@ -21,7 +21,7 @@ public struct AddCategory: Sendable {
     public func callAsFunction(name: String) async throws -> Category {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let existing = try await categories.all()
-        guard !existing.contains(where: { $0.name.caseInsensitiveCompare(trimmedName) == .orderedSame }) else {
+        guard !existing.contains(where: { $0.isNamed(trimmedName) }) else {
             throw DomainError.duplicateCategoryName
         }
         let style = CategoryCatalog.style(forName: trimmedName, existing: existing)

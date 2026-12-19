@@ -67,15 +67,21 @@ public struct LogTransactionFromNotification: Sendable {
         return .stored(transaction)
     }
 
-    /// Transactions with the same raw text dated within the duplicate window, both ends included.
+    /// Transactions with the same text dated within the duplicate window, both ends included.
+    /// Text is compared trimmed, as the parser reads it; the stored `rawText` stays verbatim.
     private func transactionsWithSameText(near notification: IncomingNotification) async throws -> [Transaction] {
         let window = IntakeRules.duplicateWindow
         let start = notification.date.addingTimeInterval(-window)
         let inclusiveEnd = Date(
             timeIntervalSinceReferenceDate: notification.date.addingTimeInterval(window).timeIntervalSinceReferenceDate.nextUp
         )
+        let text = Self.comparableText(notification.body)
         return try await transactions.transactions(from: start, to: inclusiveEnd)
-            .filter { $0.rawText == notification.body }
+            .filter { $0.rawText.map(Self.comparableText) == text }
+    }
+
+    private static func comparableText(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func makeTransaction(
@@ -104,12 +110,13 @@ public struct LogTransactionFromNotification: Sendable {
         )
     }
 
-    /// The id of the category named `name`, creating it as a myBCA category when it is new.
+    /// The id of the category named `name` (ignoring case), creating it as a myBCA category when it is new.
     private func findOrCreateCategoryID(named name: String) async throws -> UUID {
-        if let existing = try await categories.category(named: name) {
-            return existing.id
+        let existing = try await categories.all()
+        if let match = existing.first(where: { $0.isNamed(name) }) {
+            return match.id
         }
-        let style = CategoryCatalog.style(forName: name, existing: try await categories.all())
+        let style = CategoryCatalog.style(forName: name, existing: existing)
         let category = Category(name: name, origin: .bca, colorKey: style.colorKey, symbolName: style.symbolName)
         try await categories.save(category)
         return category.id

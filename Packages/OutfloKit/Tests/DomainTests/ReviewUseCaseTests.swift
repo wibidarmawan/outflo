@@ -51,6 +51,23 @@ import Testing
         #expect(stillPending.map(\.id) == [unrecognized.id])
     }
 
+    @Test func confirmRulesOnTransaction() {
+        #expect(Fixtures.make().canBeConfirmedInBulk)
+        #expect(!Fixtures.make(amount: nil, parseResult: .unrecognized).canBeConfirmed)
+        #expect(Fixtures.make(parseResult: .unrecognized).canBeConfirmed)
+        #expect(!Fixtures.make(parseResult: .unrecognized).canBeConfirmedInBulk)
+        #expect(!Fixtures.make(status: .confirmed).canBeConfirmedInBulk)
+    }
+
+    @Test func confirmAllWritesOnce() async throws {
+        let repository = FakeTransactionRepository((0..<3).map { _ in Fixtures.make() })
+
+        _ = try await ConfirmAllPendingTransactions(transactions: repository)()
+
+        #expect(await repository.saveCount == 0)
+        #expect(await repository.saveAllCount == 1)
+    }
+
     @Test func updateKeepsConfirmedStatus() async throws {
         let confirmed = Fixtures.make(status: .confirmed)
         let repository = FakeTransactionRepository([confirmed])

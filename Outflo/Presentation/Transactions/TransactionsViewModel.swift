@@ -35,6 +35,8 @@ final class TransactionsViewModel {
     private(set) var hasLoaded = false
     /// Categories by id, to draw each row's icon and name.
     @ObservationIgnored private var categoriesByID: [UUID: Domain.Category] = [:]
+    /// The current month at the last refresh, to notice when a new month begins.
+    @ObservationIgnored private var lastCurrentMonth: Date
 
     @ObservationIgnored private let getTransactions: GetTransactions
     @ObservationIgnored private let deleteTransaction: DeleteTransaction
@@ -64,7 +66,9 @@ final class TransactionsViewModel {
         self.changes = changes
         self.calendar = calendar
         self.now = now
-        month = Self.monthStart(of: now(), in: calendar)
+        let currentMonth = Self.monthStart(of: now(), in: calendar)
+        month = currentMonth
+        lastCurrentMonth = currentMonth
     }
 
     // MARK: - Derived
@@ -99,6 +103,12 @@ final class TransactionsViewModel {
         }
     }
 
+    /// Loads the month shown, first moving to a new current month when the old current month was on screen.
+    func refresh() async {
+        followCurrentMonth()
+        await load()
+    }
+
     /// Deletes one transaction and reloads.
     func delete(_ id: UUID) async {
         do {
@@ -130,11 +140,21 @@ final class TransactionsViewModel {
     /// Reloads after every store save until the calling task is cancelled.
     func observeStoreChanges() async {
         for await _ in changes.changes() {
-            await load()
+            await refresh()
         }
     }
 
     // MARK: - Helpers
+
+    /// A new month began while the app stayed open: a screen on the old current month moves on; a browsed month stays.
+    private func followCurrentMonth() {
+        let currentMonth = Self.monthStart(of: now(), in: calendar)
+        defer { lastCurrentMonth = currentMonth }
+        guard currentMonth != lastCurrentMonth, month == lastCurrentMonth else {
+            return
+        }
+        month = currentMonth
+    }
 
     /// Groups newest-first transactions by calendar day, keeping their order.
     private func groupByDay(_ transactions: [Transaction]) -> [DaySection] {

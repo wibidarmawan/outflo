@@ -54,6 +54,20 @@ public struct Transaction: Equatable, Identifiable, Sendable {
     }
 }
 
+// MARK: - Review rules
+
+public extension Transaction {
+    /// True when it has an amount, so Confirm (a tap, a swipe or the form) may mark it confirmed.
+    var canBeConfirmed: Bool {
+        amount != nil
+    }
+
+    /// True for a pending, recognized transaction with an amount: what Confirm All confirms (spec 7.6).
+    var canBeConfirmedInBulk: Bool {
+        status == .pending && parseResult == .ok && canBeConfirmed
+    }
+}
+
 /// Whether the owner has reviewed a transaction.
 public enum TransactionStatus: String, Sendable {
     case pending, confirmed

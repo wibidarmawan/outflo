@@ -86,7 +86,7 @@ struct TransactionsView: View {
             guard scenePhase == .active else {
                 return
             }
-            await viewModel.load()
+            await viewModel.refresh()
         }
         .task {
             await viewModel.observeStoreChanges()

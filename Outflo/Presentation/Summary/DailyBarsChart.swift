@@ -120,11 +120,11 @@ struct DailyBarsChart: View {
                 return
             }
             selectedDay = nil
-            let dayStart = calendar.startOfDay(for: day)
-            guard summary.days.contains(where: { $0.date == dayStart && $0.total > 0 }) else {
+            // The bar holding `day`, found without a calendar so it always matches the summary's own days.
+            guard let tapped = summary.days.last(where: { $0.date <= day }), tapped.total > 0 else {
                 return
             }
-            onSelect(dayStart)
+            onSelect(tapped.date)
         }
     }
 

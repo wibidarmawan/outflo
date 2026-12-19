@@ -13,6 +13,8 @@ actor FakeTransactionRepository: TransactionRepository {
     private var stored: [Transaction]
     /// How many times `save` ran, to check bulk changes use one write.
     private(set) var saveCount = 0
+    /// How many times `saveAll` ran.
+    private(set) var saveAllCount = 0
 
     init(_ transactions: [Transaction] = []) {
         stored = transactions
@@ -34,6 +36,17 @@ actor FakeTransactionRepository: TransactionRepository {
             stored[index] = transaction
         } else {
             stored.append(transaction)
+        }
+    }
+
+    func saveAll(_ transactions: [Transaction]) {
+        saveAllCount += 1
+        for transaction in transactions {
+            if let index = stored.firstIndex(where: { $0.id == transaction.id }) {
+                stored[index] = transaction
+            } else {
+                stored.append(transaction)
+            }
         }
     }
 
@@ -61,10 +74,6 @@ actor FakeCategoryRepository: CategoryRepository {
     }
 
     func all() -> [Domain.Category] { stored }
-
-    func category(named name: String) -> Domain.Category? {
-        stored.first { $0.name == name }
-    }
 
     func save(_ category: Domain.Category) {
         if let index = stored.firstIndex(where: { $0.id == category.id }) {

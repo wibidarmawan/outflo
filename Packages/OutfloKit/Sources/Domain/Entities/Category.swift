@@ -27,6 +27,15 @@ public struct Category: Equatable, Identifiable, Sendable {
     }
 }
 
+// MARK: - Naming
+
+public extension Category {
+    /// Whether the category is named `name`, ignoring case: names are unique that way.
+    func isNamed(_ name: String) -> Bool {
+        self.name.caseInsensitiveCompare(name) == .orderedSame
+    }
+}
+
 /// Whether a category came from myBCA or from the owner.
 public enum CategoryOrigin: String, Sendable {
     case bca, user

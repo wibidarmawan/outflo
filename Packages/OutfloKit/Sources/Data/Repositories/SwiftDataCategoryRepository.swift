@@ -16,12 +16,6 @@ public actor SwiftDataCategoryRepository: CategoryRepository {
         try modelContext.fetch(FetchDescriptor<CategoryModel>()).map(\.entity)
     }
 
-    public func category(named name: String) throws -> Domain.Category? {
-        var descriptor = FetchDescriptor<CategoryModel>(predicate: #Predicate { $0.name == name })
-        descriptor.fetchLimit = 1
-        return try modelContext.fetch(descriptor).first?.entity
-    }
-
     public func save(_ category: Domain.Category) throws {
         if let existing = try model(id: category.id) {
             existing.update(from: category)

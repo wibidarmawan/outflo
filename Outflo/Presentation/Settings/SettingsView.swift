@@ -10,10 +10,16 @@ import SwiftUI
 
 /// The Settings tab: language, theme, the Shortcut Guide and the automation status.
 struct SettingsView: View {
+    // MARK: - Constants
+
+    /// A resolved string, not a key: the navigation bar keeps a key's old translation after an in-app language change.
+    private static let titleKey = "tab.settings"
+
     // MARK: - Properties
 
     @Bindable var viewModel: SettingsViewModel
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.locale) private var locale
 
     // MARK: - Body
 
@@ -23,7 +29,7 @@ struct SettingsView: View {
                 preferencesSection
                 automationSection
             }
-            .navigationTitle("tab.settings")
+            .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else {

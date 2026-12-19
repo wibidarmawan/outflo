@@ -87,14 +87,18 @@ import Testing
         #expect(try await transactions.all() == [kept])
     }
 
-    @Test func categoryLookupByName() async throws {
-        let (_, categories) = try makeRepositories()
-        let groceries = Domain.Category(name: "Groceries", origin: .bca, colorKey: .green, symbolName: "cart.fill")
-        try await categories.save(groceries)
+    @Test func saveAllInsertsAndUpdates() async throws {
+        let (transactions, _) = try makeRepositories()
+        var existing = transaction()
+        try await transactions.save(existing)
+        existing.status = .confirmed
+        let added = transaction(amount: 20_000)
 
-        #expect(try await categories.category(named: "Groceries") == groceries)
-        #expect(try await categories.category(named: "Utilities") == nil)
-        #expect(try await categories.all() == [groceries])
+        try await transactions.saveAll([existing, added])
+
+        #expect(try await transactions.transaction(id: existing.id)?.status == .confirmed)
+        #expect(try await transactions.transaction(id: added.id) == added)
+        #expect(try await transactions.all().count == 2)
     }
 
     @Test func uncategorizeClearsOnlyThatCategory() async throws {
