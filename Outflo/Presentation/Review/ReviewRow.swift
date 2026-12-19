@@ -92,14 +92,17 @@ struct ReviewRow: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         } else {
-            Label("review.addNote", systemImage: "plus")
-                .labelStyle(.titleAndIcon)
-                .font(.subheadline)
-                .foregroundStyle(.tertiary)
+            // An HStack, not a Label: List gives a Label's icon its own column, far from the text.
+            HStack(spacing: 4) {
+                Image(systemName: "plus")
+                Text("review.addNote")
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
         }
     }
 
-    /// Every Review row is pending, so the date goes without the pending dot.
+    /// Every Review row is pending, so the date goes without the pending marker.
     private var dateText: some View {
         Text(transaction.date, format: TransactionRow.dayAndTime)
             .font(.footnote)

@@ -38,7 +38,7 @@ struct CategoryIcon: View {
         let side = baseSize * scale
         Image(systemName: category?.symbolName ?? Self.missingSymbol)
             .font(.system(size: side * Self.glyphRatio, weight: .semibold))
-            .foregroundStyle(CategoryStyle.glyphColor(category?.colorKey))
+            .foregroundStyle(.white)
             .frame(width: side, height: side)
             .background(CategoryStyle.color(category?.colorKey), in: .rect(cornerRadius: side * Self.cornerRatio, style: .continuous))
             .accessibilityElement()

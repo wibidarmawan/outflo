@@ -69,10 +69,12 @@ struct TransactionsView: View {
             .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))
             .navigationBarTitleDisplayMode(.large)
             // `presenting:` hands the action the swiped row, even if dismissing clears `pendingDeletion` first.
-            .confirmationDialog("review.delete.title", isPresented: isConfirmingDeletion, titleVisibility: .visible, presenting: pendingDeletion) { transaction in
+            // An alert, not a confirmation dialog: since iOS 26 a dialog is a popover anchored to the whole List.
+            .alert("review.delete.title", isPresented: isConfirmingDeletion, presenting: pendingDeletion) { transaction in
                 Button("review.delete", role: .destructive) {
                     Task { await viewModel.delete(transaction.id) }
                 }
+                Button("form.cancel", role: .cancel) {}
             } message: { _ in
                 Text("review.delete.message")
             }

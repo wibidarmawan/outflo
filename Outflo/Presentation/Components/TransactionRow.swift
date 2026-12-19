@@ -17,21 +17,38 @@ struct TransactionRow: View {
     /// Time only, for lists already grouped by day.
     static let timeOnly = Date.FormatStyle.dateTime.hour().minute()
 
+    /// What the first line of the row names.
+    enum Headline {
+        /// The category name; for lists that mix categories.
+        case category
+        /// The note, or the date when there is none; for lists of one category.
+        case note
+    }
+
     // MARK: - Properties
 
     private let transaction: Domain.Transaction
     private let category: Domain.Category?
     private let dateFormat: Date.FormatStyle
+    private let headline: Headline
     @Environment(\.locale) private var locale
     /// At accessibility text sizes the amount moves under the text instead of squeezing it.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Creates a row.
-    /// - Parameter dateFormat: `dayAndTime` by default; `timeOnly` under a day header.
-    init(transaction: Domain.Transaction, category: Domain.Category?, dateFormat: Date.FormatStyle = TransactionRow.dayAndTime) {
+    /// - Parameters:
+    ///   - dateFormat: `dayAndTime` by default; `timeOnly` under a day header.
+    ///   - headline: `.category` by default; `.note` when the screen title already names the category.
+    init(
+        transaction: Domain.Transaction,
+        category: Domain.Category?,
+        dateFormat: Date.FormatStyle = TransactionRow.dayAndTime,
+        headline: Headline = .category
+    ) {
         self.transaction = transaction
         self.category = category
         self.dateFormat = dateFormat
+        self.headline = headline
     }
 
     // MARK: - Body
@@ -46,15 +63,11 @@ struct TransactionRow: View {
             CategoryIcon(category: category)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                title(language: language)
-                    .lineLimit(1)
-                if let note = transaction.note {
-                    Text(verbatim: note)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                if headline == .note && transaction.amount != nil {
+                    noteHeadlineLines
+                } else {
+                    categoryHeadlineLines(language: language)
                 }
-                TransactionDateLine(transaction: transaction, dateFormat: dateFormat)
             }
             if !isStacked {
                 Spacer(minLength: 8)
@@ -67,6 +80,30 @@ struct TransactionRow: View {
     }
 
     // MARK: - Subviews
+
+    @ViewBuilder
+    private func categoryHeadlineLines(language: AppLanguage) -> some View {
+        title(language: language)
+            .lineLimit(1)
+        if let note = transaction.note {
+            Text(verbatim: note)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        TransactionDateLine(transaction: transaction, dateFormat: dateFormat)
+    }
+
+    @ViewBuilder
+    private var noteHeadlineLines: some View {
+        if let note = transaction.note {
+            Text(verbatim: note)
+                .lineLimit(1)
+            TransactionDateLine(transaction: transaction, dateFormat: dateFormat)
+        } else {
+            TransactionDateLine(transaction: transaction, dateFormat: dateFormat, isHeadline: true)
+        }
+    }
 
     @ViewBuilder
     private func title(language: AppLanguage) -> some View {
@@ -92,6 +129,7 @@ struct TransactionRow: View {
 // MARK: - Date line
 
 /// A yellow warning triangle for a pending (unconfirmed) transaction, then its date, in footnote gray.
+/// A row without an amount already shows the "Needs a check" triangle, so it gets no second one.
 private struct TransactionDateLine: View {
     // MARK: - Constants
 
@@ -102,19 +140,21 @@ private struct TransactionDateLine: View {
 
     let transaction: Domain.Transaction
     let dateFormat: Date.FormatStyle
+    /// Body text in the primary color, for a row whose first line is its date.
+    var isHeadline = false
 
     // MARK: - Body
 
     var body: some View {
         HStack(spacing: 4) {
-            if transaction.status == .pending {
+            if transaction.status == .pending && transaction.amount != nil {
                 Image(systemName: Self.pendingSymbol)
                     .foregroundStyle(.yellow)
                     .accessibilityLabel(Text("transactions.pending"))
             }
             Text(transaction.date, format: dateFormat)
+                .foregroundStyle(isHeadline ? .primary : .secondary)
         }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
+        .font(isHeadline ? .body : .footnote)
     }
 }

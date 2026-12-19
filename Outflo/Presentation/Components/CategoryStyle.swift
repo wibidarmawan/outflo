@@ -8,37 +8,23 @@
 import Domain
 import SwiftUI
 
-/// Maps a category color key to its dynamic system color (DESIGN.md "Category palette").
+/// Maps a category color key to its Asset Catalog color (DESIGN.md "Category palette").
+/// Every palette color keeps a white glyph at 3:1 or more, so glyphs are always white.
 enum CategoryStyle {
-    /// Glyph color on light chips (yellow, mint, cyan), where white would lack contrast.
-    private static let darkGlyph = Color.black.opacity(0.85)
-    private static let lightChipKeys: Set<CategoryColorKey> = [.yellow, .mint, .cyan]
-
     /// The chip color for `key`; gray when the category is missing.
     static func color(_ key: CategoryColorKey?) -> Color {
         guard let key else {
             return .gray
         }
         switch key {
-        case .purple: return .purple
-        case .green: return .green
-        case .orange: return .orange
-        case .blue: return .blue
-        case .yellow: return .yellow
-        case .pink: return .pink
-        case .teal: return .teal
-        case .indigo: return .indigo
-        case .mint: return .mint
-        case .cyan: return .cyan
-        case .brown: return .brown
+        case .purple: return Color(.categoryPurple)
+        case .green: return Color(.categoryGreen)
+        case .orange: return Color(.categoryOrange)
+        case .blue: return Color(.categoryBlue)
+        case .yellow: return Color(.categoryYellow)
+        case .pink: return Color(.categoryRed)
+        case .teal: return Color(.categoryTeal)
+        case .indigo: return Color(.categoryIndigo)
         }
-    }
-
-    /// The glyph color drawn on a chip of `key`.
-    static func glyphColor(_ key: CategoryColorKey?) -> Color {
-        guard let key, lightChipKeys.contains(key) else {
-            return .white
-        }
-        return darkGlyph
     }
 }

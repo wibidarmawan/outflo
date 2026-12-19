@@ -58,10 +58,12 @@ struct CategoryPickerView: View {
             .disabled(newCategoryName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
         // `presenting:` hands the action the swiped category, even if dismissing clears `pendingDeletion` first.
-        .confirmationDialog(deletionTitle, isPresented: isConfirmingDeletion, titleVisibility: .visible, presenting: pendingDeletion) { deletion in
+        // An alert, not a confirmation dialog: since iOS 26 a dialog is a popover anchored to the whole List.
+        .alert(deletionTitle, isPresented: isConfirmingDeletion, presenting: pendingDeletion) { deletion in
             Button("form.category.delete", role: .destructive) {
                 Task { await delete(deletion.category) }
             }
+            Button("form.cancel", role: .cancel) {}
         } message: { deletion in
             if deletion.transactionCount > 0 {
                 Text("form.category.delete.message \(deletion.transactionCount)")

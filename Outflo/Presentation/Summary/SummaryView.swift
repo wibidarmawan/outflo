@@ -42,7 +42,7 @@ struct SummaryView: View {
     /// Creates the Summary tab.
     /// - Parameters:
     ///   - makeTransactionsViewModel: builds the ViewModel of a pushed transaction list.
-    ///   - makeFormViewModel: builds the ViewModel of the "+" sheet.
+    ///   - makeFormViewModel: builds the ViewModel of the "+" sheet and of a drill-in row's edit sheet.
     ///   - openReview: switches to the Review tab.
     init(
         viewModel: SummaryViewModel,
@@ -76,7 +76,12 @@ struct SummaryView: View {
                 }
             }
             .navigationDestination(for: TransactionListRoute.self) { route in
-                CategoryTransactionsView(viewModel: makeTransactionsViewModel(route.scope), title: route.title)
+                CategoryTransactionsView(
+                    viewModel: makeTransactionsViewModel(route.scope),
+                    title: route.title,
+                    scope: route.scope,
+                    makeFormViewModel: makeFormViewModel
+                )
             }
         }
         .sheet(item: $addFormViewModel) { formViewModel in

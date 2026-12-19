@@ -85,10 +85,9 @@ struct CategoryDonutChart: View {
     }
 
     private func centerLabel(language: AppLanguage) -> some View {
+        // No visible "Spent" label (an eyebrow over the amount; Daily shows the total bare too).
+        // VoiceOver still hears it as the label.
         VStack(spacing: 2) {
-            Text("summary.spent")
-                .font(.caption)
-                .foregroundStyle(.secondary)
             Text(MoneyFormatter.string(summary.total, language: language))
                 .font(.title3.bold())
                 .monospacedDigit()
@@ -101,6 +100,10 @@ struct CategoryDonutChart: View {
         .minimumScaleFactor(Self.centerMinimumScale)
         .multilineTextAlignment(.center)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel { label in
+            Text("summary.spent")
+            label
+        }
     }
 
     // MARK: - Helpers

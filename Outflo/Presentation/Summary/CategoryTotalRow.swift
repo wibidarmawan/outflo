@@ -31,6 +31,7 @@ struct CategoryTotalRow: View {
         layout {
             CategoryIcon(category: item.category)
                 .accessibilityHidden(true)
+            // A flexible frame instead of a Spacer: the Spacer's minimum length made long names wrap.
             VStack(alignment: .leading, spacing: 2) {
                 Text(CategoryDisplayName.name(for: item.category, language: language))
                 Text(item.share, format: shareFormat(language))
@@ -38,9 +39,7 @@ struct CategoryTotalRow: View {
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
-            if !isStacked {
-                Spacer(minLength: 8)
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             Text(MoneyFormatter.string(item.total, language: language))
                 .fontWeight(.medium)
                 .monospacedDigit()

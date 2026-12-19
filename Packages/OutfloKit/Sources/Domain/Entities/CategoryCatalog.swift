@@ -16,7 +16,7 @@ public enum CategoryCatalog {
     public static let defaultSymbolName = "tag.fill"
 
     /// Colors given to new categories, in order.
-    public static let rotation: [CategoryColorKey] = [.pink, .teal, .indigo, .mint, .cyan, .brown]
+    public static let rotation: [CategoryColorKey] = [.pink, .teal, .indigo]
 
     private static let knownStyles: [String: Style] = [
         "Business Expense": (.purple, "briefcase.fill"),

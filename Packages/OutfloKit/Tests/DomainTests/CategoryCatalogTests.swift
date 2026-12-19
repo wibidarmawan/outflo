@@ -40,7 +40,7 @@ import Testing
     }
 
     @Test func rotationRepeatsWhenExhausted() {
-        let rotation: [CategoryColorKey] = [.pink, .teal, .indigo, .mint, .cyan, .brown]
+        let rotation: [CategoryColorKey] = [.pink, .teal, .indigo]
         let existing = knownCategories + rotation.enumerated().map { userCategory("User \($0.offset)", $0.element) }
         let style = CategoryCatalog.style(forName: "Another", existing: existing)
         #expect(style.colorKey == .pink)

@@ -32,7 +32,7 @@ public enum CategoryOrigin: String, Sendable {
     case bca, user
 }
 
-/// The system color a category is drawn with.
+/// The palette color a category is drawn with; the raw value is stored, so cases are never renamed.
 public enum CategoryColorKey: String, CaseIterable, Sendable {
-    case purple, green, orange, blue, yellow, pink, teal, indigo, mint, cyan, brown
+    case purple, green, orange, blue, yellow, pink, teal, indigo
 }
