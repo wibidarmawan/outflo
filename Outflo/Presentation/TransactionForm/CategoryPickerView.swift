@@ -25,7 +25,7 @@ struct CategoryPickerView: View {
     var body: some View {
         List {
             Section {
-                ForEach(viewModel.categories) { category in
+                ForEach(viewModel.visibleCategories) { category in
                     categoryRow(category)
                         .swipeActions(edge: .trailing) {
                             if viewModel.canDelete(category) {

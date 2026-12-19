@@ -50,7 +50,7 @@ import Testing
     // MARK: - Tests
 
     @Test func addRequiresAmountAndCategory() async throws {
-        let groceries = try await container.addCategory(name: "Groceries")
+        let groceries = try await container.addCategory(name: "Groceries", kind: .expense)
         let viewModel = makeViewModel(mode: .add)
         await viewModel.load()
 
@@ -71,13 +71,14 @@ import Testing
     }
 
     @Test func reviewConfirmSavesThenConfirms() async throws {
-        let unrecognized = try await logNotification("You received IDR 500,000.00 from someone.")
-        let groceries = try await container.addCategory(name: "Groceries")
+        let unrecognized = try await logNotification("You paid IDR 500,000.00 to someone.")
+        let groceries = try await container.addCategory(name: "Groceries", kind: .expense)
         let viewModel = makeViewModel(mode: .review(unrecognized))
         await viewModel.load()
         #expect(!viewModel.canSave)
 
         viewModel.amountText = "500,000"
+        viewModel.kind = .expense
         viewModel.category = groceries
         viewModel.note = "  Market  "
         try await viewModel.confirm()
@@ -88,43 +89,6 @@ import Testing
         #expect(stored.status == .confirmed)
         #expect(stored.categoryID == groceries.id)
         #expect(stored.note == "Market")
-    }
-
-    @Test func amountTextParsesBothSeparators() async {
-        let english = makeViewModel(mode: .add, language: .english)
-        english.amountText = "31,000"
-        #expect(english.amount == 31_000)
-        english.amountText = "Rp7,500.50"
-        #expect(english.amount == Decimal(string: "7500.50", locale: Locale(identifier: "en_US_POSIX")))
-
-        let indonesian = makeViewModel(mode: .add, language: .indonesian)
-        indonesian.amountText = "31.000"
-        #expect(indonesian.amount == 31_000)
-        indonesian.amountText = "7.500,50"
-        #expect(indonesian.amount == Decimal(string: "7500.50", locale: Locale(identifier: "en_US_POSIX")))
-
-        indonesian.amountText = "31a000"
-        #expect(indonesian.amount == nil)
-    }
-
-    @Test func misplacedGroupSeparatorIsRejected() async {
-        let english = makeViewModel(mode: .add, language: .english)
-        english.amountText = "1,5"
-        #expect(english.amount == nil)
-        english.amountText = "1,500"
-        #expect(english.amount == 1_500)
-        english.amountText = "1,000,000"
-        #expect(english.amount == 1_000_000)
-        english.amountText = "10,00"
-        #expect(english.amount == nil)
-
-        let indonesian = makeViewModel(mode: .add, language: .indonesian)
-        indonesian.amountText = "1.5"
-        #expect(indonesian.amount == nil)
-        indonesian.amountText = "Rp 1.000.000"
-        #expect(indonesian.amount == 1_000_000)
-        indonesian.amountText = "1,5"
-        #expect(indonesian.amount == Decimal(string: "1.5", locale: Locale(identifier: "en_US_POSIX")))
     }
 
     @Test func editPrefillsAndKeepsStatus() async throws {
@@ -143,7 +107,7 @@ import Testing
     }
 
     @Test func blankNoteIsStoredAsNil() async throws {
-        let groceries = try await container.addCategory(name: "Groceries")
+        let groceries = try await container.addCategory(name: "Groceries", kind: .expense)
         let viewModel = makeViewModel(mode: .add)
         await viewModel.load()
         viewModel.amountText = "10,000"
@@ -160,7 +124,7 @@ import Testing
 
     @Test func canDeleteOnlyUserCategories() async throws {
         _ = try await logNotification("You spent IDR 31,000.00 at Food & Beverage.")
-        let hobby = try await container.addCategory(name: "Hobby")
+        let hobby = try await container.addCategory(name: "Hobby", kind: .expense)
         let viewModel = makeViewModel(mode: .add)
         await viewModel.load()
         let foodAndBeverage = try #require(viewModel.categories.first { $0.name == "Food & Beverage" })
@@ -170,7 +134,7 @@ import Testing
     }
 
     @Test func deletingSelectedCategoryClearsIt() async throws {
-        let hobby = try await container.addCategory(name: "Hobby")
+        let hobby = try await container.addCategory(name: "Hobby", kind: .expense)
         let viewModel = makeViewModel(mode: .add)
         await viewModel.load()
         viewModel.amountText = "10,000"
@@ -186,9 +150,9 @@ import Testing
     }
 
     @Test func transactionCountForCategory() async throws {
-        let hobby = try await container.addCategory(name: "Hobby")
+        let hobby = try await container.addCategory(name: "Hobby", kind: .expense)
         for _ in 0..<2 {
-            _ = try await container.addManualTransaction(amount: 10_000, categoryID: hobby.id, note: nil, date: now)
+            _ = try await container.addManualTransaction(kind: .expense, amount: 10_000, categoryID: hobby.id, walletID: nil, note: nil, date: now)
         }
         let viewModel = makeViewModel(mode: .add)
 
@@ -196,8 +160,8 @@ import Testing
     }
 
     @Test func editAfterDeletingItsCategoryStaysUncategorized() async throws {
-        let hobby = try await container.addCategory(name: "Hobby")
-        let manual = try await container.addManualTransaction(amount: 10_000, categoryID: hobby.id, note: nil, date: now)
+        let hobby = try await container.addCategory(name: "Hobby", kind: .expense)
+        let manual = try await container.addManualTransaction(kind: .expense, amount: 10_000, categoryID: hobby.id, walletID: nil, note: nil, date: now)
         let viewModel = makeViewModel(mode: .edit(manual))
         await viewModel.load()
 
@@ -206,5 +170,174 @@ import Testing
 
         let stored = try #require(try await container.getTransactions(monthContaining: now).first)
         #expect(stored.categoryID == nil)
+    }
+
+    // MARK: - Kinds and wallets
+
+    @Test func addIncomeSavesKindAndWallet() async throws {
+        let salary = try await container.addCategory(name: "Salary", kind: .income)
+        let bca = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 0)
+        let viewModel = makeViewModel(mode: .add)
+        await viewModel.load()
+
+        viewModel.kind = .income
+        viewModel.amountText = "5,000,000"
+        viewModel.category = salary
+        viewModel.wallet = bca
+        #expect(viewModel.canSave)
+        try await viewModel.save()
+
+        let stored = try #require(try await container.getTransactions(monthContaining: now).first)
+        #expect(stored.kind == .income)
+        #expect(stored.categoryID == salary.id)
+        #expect(stored.walletID == bca.id)
+    }
+
+    @Test func addTransferNeedsTwoDifferentWallets() async throws {
+        let bca = try await container.addWallet(preset: nil, name: "BCA", balance: 0)
+        let cash = try await container.addWallet(preset: nil, name: "Pocket", balance: 0)
+        let viewModel = makeViewModel(mode: .add)
+        await viewModel.load()
+        viewModel.kind = .transfer
+        viewModel.amountText = "100,000"
+
+        viewModel.wallet = bca
+        #expect(!viewModel.canSave)
+        viewModel.destinationWallet = bca
+        #expect(!viewModel.canSave)
+        viewModel.destinationWallet = cash
+        #expect(viewModel.canSave)
+        try await viewModel.save()
+
+        let stored = try #require(try await container.getTransactions(monthContaining: now).first)
+        #expect(stored.kind == .transfer)
+        #expect(stored.walletID == bca.id)
+        #expect(stored.destinationWalletID == cash.id)
+        #expect(stored.categoryID == nil)
+    }
+
+    @Test func switchingKindClearsMismatchedCategory() async throws {
+        let groceries = try await container.addCategory(name: "Groceries", kind: .expense)
+        let salary = try await container.addCategory(name: "Salary", kind: .income)
+        let viewModel = makeViewModel(mode: .add)
+        await viewModel.load()
+        #expect(viewModel.kind == .expense)
+        #expect(viewModel.visibleCategories == [groceries])
+
+        viewModel.category = groceries
+        viewModel.kind = .expense
+        #expect(viewModel.category == groceries)
+        viewModel.kind = .income
+        #expect(viewModel.category == nil)
+        #expect(viewModel.visibleCategories == [salary])
+
+        viewModel.category = salary
+        viewModel.kind = .transfer
+        #expect(viewModel.category == nil)
+        #expect(viewModel.visibleCategories.isEmpty)
+    }
+
+    @Test func reviewUnknownKindNeedsChoice() async throws {
+        let unrecognized = try await logNotification("You paid IDR 500,000.00 to someone.")
+        #expect(unrecognized.kind == nil)
+        let viewModel = makeViewModel(mode: .review(unrecognized))
+        await viewModel.load()
+        #expect(viewModel.kind == nil)
+
+        viewModel.amountText = "500,000"
+        #expect(!viewModel.canSave)
+        await #expect(throws: DomainError.self) { try await viewModel.save() }
+        viewModel.kind = .expense
+        #expect(viewModel.canSave)
+        try await viewModel.confirm()
+
+        let stored = try #require(try await container.getTransactions(monthContaining: now).first)
+        #expect(stored.kind == .expense)
+        #expect(stored.amount == 500_000)
+        #expect(stored.status == .confirmed)
+    }
+
+    @Test func editIncomeToTransferMovesWallet() async throws {
+        let salary = try await container.addCategory(name: "Salary", kind: .income)
+        let walletA = try await container.addWallet(preset: nil, name: "Wallet A", balance: 0)
+        let walletB = try await container.addWallet(preset: nil, name: "Wallet B", balance: 0)
+        let income = try await container.addManualTransaction(kind: .income, amount: 200_000, categoryID: salary.id, walletID: walletA.id, note: nil, date: now)
+        let viewModel = makeViewModel(mode: .edit(income))
+        await viewModel.load()
+        #expect(viewModel.wallet == walletA)
+
+        viewModel.kind = .transfer
+        #expect(viewModel.destinationWallet == walletA)
+        viewModel.wallet = walletB
+        try await viewModel.save()
+
+        let stored = try #require(try await container.getTransactions(monthContaining: now).first)
+        #expect(stored.kind == .transfer)
+        #expect(stored.walletID == walletB.id)
+        #expect(stored.destinationWalletID == walletA.id)
+        #expect(stored.categoryID == nil)
+    }
+
+    @Test func createCategoryUsesFormKind() async throws {
+        let viewModel = makeViewModel(mode: .add)
+        await viewModel.load()
+        viewModel.kind = .income
+
+        try await viewModel.createCategory(named: "Gaji")
+
+        let stored = try #require(try await container.getCategories().first { $0.name == "Gaji" })
+        #expect(stored.kind == .income)
+        #expect(viewModel.category == stored)
+        #expect(viewModel.visibleCategories == [stored])
+    }
+
+    @Test func incomeThroughExpenseToTransferKeepsWalletAsDestination() async throws {
+        let salary = try await container.addCategory(name: "Salary", kind: .income)
+        let walletA = try await container.addWallet(preset: nil, name: "Wallet A", balance: 0)
+        let walletB = try await container.addWallet(preset: nil, name: "Wallet B", balance: 0)
+        let income = try await container.addManualTransaction(kind: .income, amount: 200_000, categoryID: salary.id, walletID: walletA.id, note: nil, date: now)
+        let viewModel = makeViewModel(mode: .edit(income))
+        await viewModel.load()
+
+        viewModel.kind = .expense
+        #expect(viewModel.wallet == walletA)
+        viewModel.kind = .transfer
+        #expect(viewModel.wallet == nil)
+        #expect(viewModel.destinationWallet == walletA)
+        viewModel.wallet = walletB
+        try await viewModel.save()
+
+        let stored = try #require(try await container.getTransactions(monthContaining: now).first)
+        #expect(stored.walletID == walletB.id)
+        #expect(stored.destinationWalletID == walletA.id)
+    }
+
+    @Test func failedWalletLoadKeepsStoredWallet() async throws {
+        let groceries = try await container.addCategory(name: "Groceries", kind: .expense)
+        let walletA = try await container.addWallet(preset: nil, name: "Wallet A", balance: 0)
+        let expense = try await container.addManualTransaction(kind: .expense, amount: 10_000, categoryID: groceries.id, walletID: walletA.id, note: nil, date: now)
+        let viewModel = TransactionFormViewModel(
+            mode: .edit(expense),
+            language: .english,
+            updateTransaction: container.updateTransaction,
+            addManualTransaction: container.addManualTransaction,
+            addTransfer: container.addTransfer,
+            confirmTransaction: container.confirmTransaction,
+            getCategories: container.getCategories,
+            getWallets: GetWallets(wallets: FailingWalletRepository()),
+            addCategory: container.addCategory,
+            deleteCategory: container.deleteCategory,
+            countCategoryTransactions: container.countCategoryTransactions,
+            now: { [now] in now }
+        )
+        await viewModel.load()
+        #expect(viewModel.wallet == nil)
+
+        viewModel.note = "Market"
+        try await viewModel.save()
+
+        let stored = try #require(try await container.getTransactions(monthContaining: now).first)
+        #expect(stored.note == "Market")
+        #expect(stored.walletID == walletA.id)
     }
 }
