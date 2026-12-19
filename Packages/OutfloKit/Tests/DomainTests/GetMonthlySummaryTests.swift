@@ -15,14 +15,20 @@ import Testing
     private let food = Domain.Category(name: "Food & Beverage", origin: .bca, colorKey: .orange, symbolName: "fork.knife")
     private let transport = Domain.Category(name: "Transportation", origin: .bca, colorKey: .blue, symbolName: "car.fill")
 
-    private func summary(_ transactions: [Transaction], month: Date = now) async throws -> MonthlySummary {
+    private let salary = Domain.Category(name: "Gaji", origin: .user, colorKey: .teal, symbolName: "banknote", kind: .income)
+
+    private func summary(_ transactions: [Transaction], month: Date = now, kind: CategoryKind = .expense) async throws -> MonthlySummary {
+        try await summary(of: FakeTransactionRepository(transactions), month: month, kind: kind)
+    }
+
+    private func summary(of repository: FakeTransactionRepository, month: Date = now, kind: CategoryKind = .expense) async throws -> MonthlySummary {
         let getSummary = GetMonthlySummary(
-            transactions: FakeTransactionRepository(transactions),
-            categories: FakeCategoryRepository([food, transport]),
+            transactions: repository,
+            categories: FakeCategoryRepository([food, transport, salary]),
             calendar: Fixtures.jakartaCalendar,
             now: { Self.now }
         )
-        return try await getSummary(monthContaining: month)
+        return try await getSummary(monthContaining: month, kind: kind)
     }
 
     @Test func totalsIncludePendingAndConfirmed() async throws {
@@ -45,12 +51,68 @@ import Testing
         #expect(result.categories.map(\.total) == [10_000])
     }
 
-    @Test func fixedUnrecognizedCountsInTotal() async throws {
+    @Test func fixedUnrecognizedCountsOnceConfirmed() async throws {
         let fixed = Fixtures.make(amount: 50_000, date: Fixtures.jakarta(2026, 12, 5), status: .pending, parseResult: .unrecognized)
+        var confirmed = fixed
+        confirmed.status = .confirmed
 
-        let result = try await summary([fixed])
+        let whilePending = try await summary([fixed])
+        let onceConfirmed = try await summary([confirmed])
 
-        #expect(result.total == 50_000)
+        #expect(whilePending.total == 0)
+        #expect(whilePending.expenseTotal == 0)
+        #expect(onceConfirmed.total == 50_000)
+        #expect(onceConfirmed.expenseTotal == 50_000)
+    }
+
+    // MARK: - Kinds
+
+    @Test func adjustmentsAndTransfersAreNotInSummary() async throws {
+        let day = Fixtures.jakarta(2026, 12, 4)
+        let bcaID = UUID()
+        let transactions = [
+            Fixtures.make(amount: 10_000, date: day, categoryID: food.id, kind: .expense, walletID: bcaID),
+            Fixtures.make(amount: 50_000, date: day, categoryID: salary.id, kind: .income, walletID: bcaID),
+            Fixtures.make(amount: 30_000, date: day, kind: .transfer, walletID: bcaID, destinationWalletID: UUID()),
+            Fixtures.make(amount: -5_000, date: day, status: .confirmed, kind: .adjustment, walletID: bcaID),
+        ]
+
+        let expenses = try await summary(transactions, kind: .expense)
+        let income = try await summary(transactions, kind: .income)
+
+        #expect(expenses.kind == .expense)
+        #expect(expenses.expenseTotal == 10_000)
+        #expect(expenses.incomeTotal == 50_000)
+        #expect(expenses.net == 40_000)
+        #expect(expenses.total == 10_000)
+        #expect(expenses.categories.map(\.category) == [food])
+        #expect(income.kind == .income)
+        #expect(income.total == 50_000)
+        #expect(income.net == 40_000)
+        #expect(income.categories.map(\.category) == [salary])
+        #expect(income.peakDay?.total == 50_000)
+        #expect(income.days.first { $0.date == Fixtures.jakarta(2026, 12, 4, 0, 0) }?.byCategory == [salary.id: 50_000])
+    }
+
+    @Test func migrationKeepsMonthTotals() async throws {
+        let repository = FakeTransactionRepository([
+            Fixtures.make(amount: 10_000, date: Fixtures.jakarta(2026, 12, 2), categoryID: food.id, status: .pending),
+            Fixtures.make(amount: 25_000, date: Fixtures.jakarta(2026, 12, 3), categoryID: transport.id, status: .confirmed),
+            Fixtures.make(amount: nil, date: Fixtures.jakarta(2026, 12, 4), parseResult: .unrecognized),
+            Fixtures.make(amount: 40_000, date: Fixtures.jakarta(2026, 12, 5), status: .pending, parseResult: .unrecognized),
+            Fixtures.make(amount: 15_000, date: Fixtures.jakarta(2026, 12, 6), status: .confirmed, parseResult: .unrecognized),
+            Fixtures.make(amount: 5_000, date: Fixtures.jakarta(2026, 12, 7), status: .confirmed, source: .manual),
+        ])
+        let before = try await summary(of: repository)
+
+        _ = try await MigrateToWallets(wallets: FakeWalletRepository(), transactions: repository, now: { Self.now })(currentBalance: 1_000_000)
+        let after = try await summary(of: repository)
+
+        #expect(before.expenseTotal == 55_000)
+        #expect(after.expenseTotal == before.expenseTotal)
+        #expect(after.total == before.total)
+        #expect(after.categories == before.categories)
+        #expect(await repository.all().filter { $0.source == .notification }.allSatisfy { $0.walletID != nil })
     }
 
     @Test func monthBoundaryUsesInjectedTimeZone() async throws {

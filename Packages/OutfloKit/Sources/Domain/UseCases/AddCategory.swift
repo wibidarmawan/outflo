@@ -16,16 +16,22 @@ public struct AddCategory: Sendable {
         self.categories = categories
     }
 
-    /// Creates a user category with the next catalog style.
-    /// - Throws: `DomainError.duplicateCategoryName` when the name exists, ignoring case.
-    public func callAsFunction(name: String) async throws -> Category {
+    /// Creates a user category of `kind` with the next catalog style.
+    /// - Throws: `DomainError.duplicateCategoryName` when a category of `kind` has the name, ignoring case.
+    public func callAsFunction(name: String, kind: CategoryKind) async throws -> Category {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let existing = try await categories.all()
-        guard !existing.contains(where: { $0.isNamed(trimmedName) }) else {
+        guard !existing.contains(where: { $0.kind == kind && $0.isNamed(trimmedName) }) else {
             throw DomainError.duplicateCategoryName
         }
         let style = CategoryCatalog.style(forName: trimmedName, existing: existing)
-        let category = Category(name: trimmedName, origin: .user, colorKey: style.colorKey, symbolName: style.symbolName)
+        let category = Category(
+            name: trimmedName,
+            origin: .user,
+            colorKey: style.colorKey,
+            symbolName: style.symbolName,
+            kind: kind
+        )
         try await categories.save(category)
         return category
     }

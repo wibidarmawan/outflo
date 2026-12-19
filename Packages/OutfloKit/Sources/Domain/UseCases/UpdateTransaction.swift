@@ -10,23 +10,79 @@ import Foundation
 /// Saves an edited transaction without changing its review status.
 public struct UpdateTransaction: Sendable {
     private let transactions: any TransactionRepository
+    private let categories: any CategoryRepository
 
     /// Creates the use case.
-    public init(transactions: any TransactionRepository) {
+    public init(transactions: any TransactionRepository, categories: any CategoryRepository) {
         self.transactions = transactions
+        self.categories = categories
     }
 
     /// Saves `transaction`, keeping the stored status.
-    /// - Throws: `DomainError.invalidAmount` when the amount is zero or negative, `.notFound` when it is not stored.
+    /// - Throws: `DomainError.invalidAmount` when the amount is zero, or negative outside an adjustment, `.notFound` when it is not stored,
+    ///   `.cannotChangeAdjustment`, `.missingWallet`, `.sameWallet` or `.categoryKindMismatch` when its kind's rules are broken.
     public func callAsFunction(_ transaction: Transaction) async throws {
-        if let amount = transaction.amount, amount <= 0 {
-            throw DomainError.invalidAmount
-        }
         guard let stored = try await transactions.transaction(id: transaction.id) else {
             throw DomainError.notFound
         }
+        try validateKindChange(from: stored.kind, to: transaction.kind)
+        if let amount = transaction.amount, !Self.isValid(amount, for: transaction.kind) {
+            throw DomainError.invalidAmount
+        }
+        try await validateKindRules(of: transaction)
         var updated = transaction
         updated.status = stored.status
         try await transactions.save(updated)
+    }
+
+    // MARK: - Validation
+
+    /// Adjustments carry a signed amount; every other kind a positive one.
+    private static func isValid(_ amount: Decimal, for kind: TransactionKind?) -> Bool {
+        kind == .adjustment ? amount != 0 : amount > 0
+    }
+
+    private func validateKindChange(from storedKind: TransactionKind?, to newKind: TransactionKind?) throws {
+        guard storedKind != newKind else {
+            return
+        }
+        if storedKind == .adjustment || newKind == .adjustment {
+            throw DomainError.cannotChangeAdjustment
+        }
+    }
+
+    private func validateKindRules(of transaction: Transaction) async throws {
+        switch transaction.kind {
+        case .transfer:
+            try validateTransfer(transaction)
+        case .expense, .income:
+            try await validateCategory(of: transaction)
+        case .adjustment, nil:
+            return
+        }
+    }
+
+    private func validateTransfer(_ transaction: Transaction) throws {
+        guard let source = transaction.walletID, let destination = transaction.destinationWalletID else {
+            throw DomainError.missingWallet
+        }
+        guard source != destination else {
+            throw DomainError.sameWallet
+        }
+        guard transaction.categoryID == nil else {
+            throw DomainError.categoryKindMismatch
+        }
+    }
+
+    private func validateCategory(of transaction: Transaction) async throws {
+        guard let categoryID = transaction.categoryID else {
+            return
+        }
+        guard let category = try await categories.all().first(where: { $0.id == categoryID }) else {
+            throw DomainError.notFound
+        }
+        guard category.kind == transaction.kind?.categoryKind else {
+            throw DomainError.categoryKindMismatch
+        }
     }
 }

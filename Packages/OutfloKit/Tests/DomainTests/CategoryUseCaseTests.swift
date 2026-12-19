@@ -16,15 +16,30 @@ import Testing
         let repository = FakeCategoryRepository()
         let addCategory = AddCategory(categories: repository)
 
-        let hobby = try await addCategory(name: "Hobby")
+        let hobby = try await addCategory(name: "Hobby", kind: .expense)
         #expect(hobby.origin == .user)
         #expect(hobby.colorKey == .pink)
         #expect(hobby.symbolName == CategoryCatalog.defaultSymbolName)
 
         await #expect(throws: DomainError.duplicateCategoryName) {
-            try await addCategory(name: "hOBBY")
+            try await addCategory(name: "hOBBY", kind: .expense)
         }
         #expect(try await GetCategories(categories: repository)().map(\.name) == ["Hobby"])
+    }
+
+    @Test func categoryNamesUniquePerKind() async throws {
+        let repository = FakeCategoryRepository()
+        let addCategory = AddCategory(categories: repository)
+
+        let expenseOther = try await addCategory(name: "Lainnya", kind: .expense)
+        let incomeOther = try await addCategory(name: "Lainnya", kind: .income)
+
+        #expect(expenseOther.kind == .expense)
+        #expect(incomeOther.kind == .income)
+        await #expect(throws: DomainError.duplicateCategoryName) {
+            try await addCategory(name: "lainnya", kind: .expense)
+        }
+        #expect(await repository.all().count == 2)
     }
 
     // MARK: - Delete

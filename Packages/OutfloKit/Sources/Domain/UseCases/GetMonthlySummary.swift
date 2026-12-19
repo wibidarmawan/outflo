@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// Builds the Summary tab's numbers for one month (spec 7.4).
+/// Builds the Summary tab's numbers for one month (spec 7.4, 6.1).
 public struct GetMonthlySummary: Sendable {
     /// Decimal places kept in the daily average.
     private static let averageScale = 2
@@ -31,21 +31,25 @@ public struct GetMonthlySummary: Sendable {
         self.now = now
     }
 
-    /// Returns the summary of the month containing `date`.
-    public func callAsFunction(monthContaining date: Date) async throws -> MonthlySummary {
+    /// Returns the summary of the month containing `date`, with its breakdown for `kind`.
+    public func callAsFunction(monthContaining date: Date, kind: CategoryKind) async throws -> MonthlySummary {
         let allTransactions = try await transactions.all()
         let month = monthInterval(containing: date)
-        let counted = allTransactions.filter { month.contains($0.date) && $0.date < month.end && $0.amount != nil }
-        let total = sum(counted)
-        let days = dailyTotals(in: month, from: counted)
+        let counted = allTransactions.filter { month.contains($0.date) && $0.date < month.end && $0.isCounted }
+        let ofKind = counted.filter { $0.kind?.categoryKind == kind }
+        let total = sum(ofKind)
+        let days = dailyTotals(in: month, from: ofKind)
         let elapsedDays = max(1, days.count { !$0.isFuture })
 
         return MonthlySummary(
             monthStart: month.start,
+            kind: kind,
             total: total,
+            incomeTotal: sum(counted.filter { $0.kind == .income }),
+            expenseTotal: sum(counted.filter { $0.kind == .expense }),
             averagePerDay: rounded(total / Decimal(elapsedDays)),
             peakDay: total > 0 ? days.max { $0.total < $1.total } : nil,
-            categories: try await categoryTotals(from: counted, total: total),
+            categories: try await categoryTotals(from: ofKind, total: total),
             days: days,
             pendingCount: allTransactions.count { $0.status == .pending }
         )
