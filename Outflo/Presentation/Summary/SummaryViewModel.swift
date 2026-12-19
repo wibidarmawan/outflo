@@ -36,6 +36,10 @@ final class SummaryViewModel {
     /// True when the data store failed to open and records are kept in memory only.
     let storeFailed: Bool
 
+    /// Both kinds' summaries of the month shown, so switching kind needs no reload.
+    @ObservationIgnored private var loadedSummaries: [CategoryKind: MonthlySummary] = [:]
+    /// When the last notification arrived, as of the last load.
+    @ObservationIgnored private var lastReceivedAt: Date?
     /// The current month at the last refresh, to notice when a new month begins.
     @ObservationIgnored private var lastCurrentMonth: Date
     @ObservationIgnored private let getMonthlySummary: GetMonthlySummary
@@ -94,18 +98,20 @@ final class SummaryViewModel {
 
     // MARK: - Actions
 
-    /// Loads the summary of the month shown.
+    /// Loads both kinds' summaries of the month shown and shows the chosen kind.
     func load() async {
         let requestedMonth = month
-        let requestedKind = summaryKind
         do {
-            let summary = try await getMonthlySummary(monthContaining: requestedMonth, kind: requestedKind)
+            let expenses = try await getMonthlySummary(monthContaining: requestedMonth, kind: .expense)
+            let income = try await getMonthlySummary(monthContaining: requestedMonth, kind: .income)
             let status = try await getIntakeStatus()
-            guard requestedMonth == month, requestedKind == summaryKind else {
+            guard requestedMonth == month else {
                 return
             }
-            pendingCount = summary.pendingCount
-            state = Self.state(for: summary, lastReceivedAt: status.lastReceivedAt)
+            loadedSummaries = [.expense: expenses, .income: income]
+            lastReceivedAt = status.lastReceivedAt
+            pendingCount = expenses.pendingCount
+            showLoadedSummary()
         } catch {
             Self.logger.error("Summary failed: \(error.localizedDescription, privacy: .public)")
         }
@@ -135,10 +141,10 @@ final class SummaryViewModel {
         await load()
     }
 
-    /// Switches between expenses and income, remembers the choice and reloads.
-    func setSummaryKind(_ kind: CategoryKind) async {
+    /// Switches between expenses and income at once, from the summaries already loaded, and remembers the choice.
+    func setSummaryKind(_ kind: CategoryKind) {
         settingsStore.update { $0.summaryKind = kind }
-        await load()
+        showLoadedSummary()
     }
 
     /// Switches the chart and remembers the choice.
@@ -154,6 +160,14 @@ final class SummaryViewModel {
     }
 
     // MARK: - Helpers
+
+    /// Shows the chosen kind's loaded summary; before the first load there is none and the state stays as it is.
+    private func showLoadedSummary() {
+        guard let summary = loadedSummaries[summaryKind] else {
+            return
+        }
+        state = Self.state(for: summary, lastReceivedAt: lastReceivedAt)
+    }
 
     /// A new month began while the app stayed open: a screen on the old current month moves on; a browsed month stays.
     private func followCurrentMonth() {

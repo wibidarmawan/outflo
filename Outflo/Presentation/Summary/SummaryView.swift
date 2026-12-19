@@ -218,14 +218,22 @@ struct SummaryView: View {
     /// The chosen kind's chart, or its empty line when the month has nothing of that kind; the height never changes.
     private func chartArea(_ summary: MonthlySummary) -> some View {
         ZStack {
-            if summary.total == 0 {
-                emptyLine(for: summary.kind)
-            } else {
-                chart(summary)
-            }
+            kindContent(summary)
+                .id(summary.kind)
+                .transition(modeTransition)
         }
         .frame(height: Self.chartHeight)
         .dynamicTypeSize(...Self.chartMaximumTypeSize)
+    }
+
+    /// One kind's chart or empty line; a new kind replaces it whole, so the two kinds' charts never morph into each other.
+    @ViewBuilder
+    private func kindContent(_ summary: MonthlySummary) -> some View {
+        if summary.total == 0 {
+            emptyLine(for: summary.kind)
+        } else {
+            chart(summary)
+        }
     }
 
     @ViewBuilder
@@ -261,13 +269,20 @@ struct SummaryView: View {
         reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: Self.modeTransitionScale))
     }
 
+    /// Shared by the kind and chart-mode switches; a plain ease under Reduce Motion.
+    private var switchAnimation: Animation {
+        reduceMotion ? .easeInOut : .snappy
+    }
+
     // MARK: - Bindings
 
     private var summaryKindBinding: Binding<CategoryKind> {
         Binding(
             get: { viewModel.summaryKind },
             set: { kind in
-                Task { await viewModel.setSummaryKind(kind) }
+                withAnimation(switchAnimation) {
+                    viewModel.setSummaryKind(kind)
+                }
             }
         )
     }
@@ -276,7 +291,7 @@ struct SummaryView: View {
         Binding(
             get: { viewModel.chartMode },
             set: { mode in
-                withAnimation(reduceMotion ? .easeInOut : .snappy) {
+                withAnimation(switchAnimation) {
                     viewModel.setChartMode(mode)
                 }
             }

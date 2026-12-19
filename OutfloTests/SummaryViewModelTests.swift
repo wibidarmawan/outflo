@@ -112,8 +112,9 @@ import Testing
         try await logSpending("You received IDR 11,000,000.00 from SENDER.", on: now)
         let viewModel = makeViewModel()
         #expect(viewModel.summaryKind == .expense)
+        await viewModel.load()
 
-        await viewModel.setSummaryKind(.income)
+        viewModel.setSummaryKind(.income)
 
         #expect(viewModel.summaryKind == .income)
         #expect(container.makeSettingsStore().settings.summaryKind == .income)
