@@ -13,16 +13,29 @@ public struct AppSettings: Equatable, Sendable {
     public var theme: AppTheme
     public var summaryChartMode: SummaryChartMode
     public var hasCompletedOnboarding: Bool
+    /// Whether Summary shows expenses or income.
+    public var summaryKind: CategoryKind
+    /// Whether the What's New wallet step is done.
+    public var hasCompletedWalletSetup: Bool
 
     /// Creates settings.
-    public init(language: AppLanguage, theme: AppTheme, summaryChartMode: SummaryChartMode, hasCompletedOnboarding: Bool) {
+    public init(
+        language: AppLanguage,
+        theme: AppTheme,
+        summaryChartMode: SummaryChartMode,
+        hasCompletedOnboarding: Bool,
+        summaryKind: CategoryKind = .expense,
+        hasCompletedWalletSetup: Bool = false
+    ) {
         self.language = language
         self.theme = theme
         self.summaryChartMode = summaryChartMode
         self.hasCompletedOnboarding = hasCompletedOnboarding
+        self.summaryKind = summaryKind
+        self.hasCompletedWalletSetup = hasCompletedWalletSetup
     }
 
-    /// English, Dark, Categories chart, onboarding not completed.
+    /// English, Dark, Categories chart, expenses, onboarding and wallet setup not completed.
     public static let defaults = AppSettings(
         language: .english,
         theme: .dark,

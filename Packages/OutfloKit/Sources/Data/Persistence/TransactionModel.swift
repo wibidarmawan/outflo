@@ -24,6 +24,18 @@ final class TransactionModel {
     var rawText: String?
     var possibleDuplicate: Bool
     var createdAt: Date
+    // Columns added with income and wallets: each has a default so an existing store migrates lightweight.
+    /// Stored as "unknown" when the kind is nil; the default is what a migrated legacy row reads.
+    var kind: String = "expense"
+    var walletID: UUID?
+    var destinationWalletID: UUID?
+    var label: String?
+    var categoryGuessed: Bool = false
+    var possiblePromo: Bool = false
+    var counterpartRawText: String?
+
+    /// The stored value of a transaction whose kind is nil.
+    private static let unknownKind = "unknown"
 
     /// Creates a record from a Domain transaction.
     init(_ entity: Transaction) {
@@ -38,6 +50,13 @@ final class TransactionModel {
         rawText = entity.rawText
         possibleDuplicate = entity.possibleDuplicate
         createdAt = entity.createdAt
+        kind = entity.kind?.rawValue ?? Self.unknownKind
+        walletID = entity.walletID
+        destinationWalletID = entity.destinationWalletID
+        label = entity.label
+        categoryGuessed = entity.categoryGuessed
+        possiblePromo = entity.possiblePromo
+        counterpartRawText = entity.counterpartRawText
     }
 
     /// Copies the editable fields of `entity` into this record.
@@ -49,9 +68,17 @@ final class TransactionModel {
         status = entity.status.rawValue
         parseResult = entity.parseResult.rawValue
         possibleDuplicate = entity.possibleDuplicate
+        kind = entity.kind?.rawValue ?? Self.unknownKind
+        walletID = entity.walletID
+        destinationWalletID = entity.destinationWalletID
+        label = entity.label
+        categoryGuessed = entity.categoryGuessed
+        possiblePromo = entity.possiblePromo
+        counterpartRawText = entity.counterpartRawText
     }
 
-    /// The Domain transaction. Unknown raw values fall back to the states that keep a row visible for review.
+    /// The Domain transaction. Unknown raw values fall back to the states that keep a row visible for review;
+    /// an unknown kind reads back as nil.
     var entity: Transaction {
         Transaction(
             id: id,
@@ -64,7 +91,14 @@ final class TransactionModel {
             parseResult: ParseResult(rawValue: parseResult) ?? .unrecognized,
             rawText: rawText,
             possibleDuplicate: possibleDuplicate,
-            createdAt: createdAt
+            createdAt: createdAt,
+            kind: TransactionKind(rawValue: kind),
+            walletID: walletID,
+            destinationWalletID: destinationWalletID,
+            label: label,
+            categoryGuessed: categoryGuessed,
+            possiblePromo: possiblePromo,
+            counterpartRawText: counterpartRawText
         )
     }
 }
