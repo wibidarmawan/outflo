@@ -2321,7 +2321,6 @@
       }
     },
     "setup.done" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2354,7 +2353,6 @@
       }
     },
     "setup.enable.imageLabel" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2629,7 +2627,6 @@
       }
     },
     "setup.title" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
