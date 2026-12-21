@@ -222,15 +222,16 @@ final class FakeSettingsRepository: SettingsRepository, @unchecked Sendable {
 }
 
 /// Parser that returns scripted outcomes keyed by body.
-struct FakeParser: NotificationParsing {
+struct FakeParser: BankNotificationParser {
+    var appName = IntakeRules.bcaAppName
     var outcomes: [String: NotificationParseOutcome] = [:]
     var bodiesWithAmount: Set<String> = []
 
-    func parse(body: String) -> NotificationParseOutcome {
-        outcomes[body] ?? .unrecognized
+    func recognizes(title: String) -> Bool {
+        title == IntakeRules.transactionTitle
     }
 
-    func containsAmount(_ text: String) -> Bool {
-        bodiesWithAmount.contains(text)
+    func parse(body: String) -> NotificationParseOutcome {
+        outcomes[body] ?? .unrecognized
     }
 }

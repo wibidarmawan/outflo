@@ -21,7 +21,7 @@ public struct LogTransactionFromNotification: Sendable {
     private let resolveCategory: ResolveCategory
     private let wallets: any WalletRepository
     private let intakeStatus: any IntakeStatusRepository
-    private let parser: any NotificationParsing
+    private let parser: any BankNotificationParser
     private let now: @Sendable () -> Date
     /// One notification at a time, so the duplicate check and category lookup see every earlier save.
     private let queue = SerialQueue()
@@ -33,7 +33,7 @@ public struct LogTransactionFromNotification: Sendable {
         categoryRules: any CategoryRuleRepository,
         wallets: any WalletRepository,
         intakeStatus: any IntakeStatusRepository,
-        parser: any NotificationParsing,
+        parser: any BankNotificationParser,
         now: @escaping @Sendable () -> Date
     ) {
         self.transactions = transactions
@@ -58,7 +58,7 @@ public struct LogTransactionFromNotification: Sendable {
 
     private func intake(_ notification: IncomingNotification) async throws -> IntakeResult {
         let hasTransactionTitle = notification.title == IntakeRules.transactionTitle
-        guard hasTransactionTitle || parser.containsAmount(notification.body) else {
+        guard hasTransactionTitle || Self.containsAmount(notification.body) else {
             return .ignoredNonTransaction
         }
 
@@ -126,7 +126,7 @@ public struct LogTransactionFromNotification: Sendable {
         if notification.title == IntakeRules.transactionTitle {
             transaction.walletID = await bcaWalletID()
         }
-        guard case .transaction(let kind, let amount, let label) = outcome else {
+        guard case .transaction(let kind, let amount, let label, _) = outcome else {
             return transaction
         }
         transaction.amount = amount
@@ -170,5 +170,14 @@ public struct LogTransactionFromNotification: Sendable {
             return nil
         }
         return category.id
+    }
+
+    /// Whether `text` holds "IDR" or "Rp" followed by a digit.
+    /// If the marker pattern cannot be compiled, answers true so the notification is kept for review, not dropped.
+    private static func containsAmount(_ text: String) -> Bool {
+        guard let amountMarker = try? Regex(IntakeRules.amountMarkerPattern) else {
+            return true
+        }
+        return text.contains(amountMarker)
     }
 }
