@@ -44,6 +44,23 @@ import Testing
         #expect(UserDefaultsSettingsRepository(defaults: defaults).load() == changed)
     }
 
+    @Test func settingsCategorySetupDefaultsAndRoundTrip() throws {
+        let defaults = try makeDefaults()
+        let repository = UserDefaultsSettingsRepository(defaults: defaults)
+
+        let fresh = repository.load()
+        #expect(fresh.hasCompletedCategorySetup == false)
+
+        var updated = fresh
+        updated.hasCompletedCategorySetup = true
+        repository.save(updated)
+
+        let reloaded = repository.load()
+        #expect(reloaded.hasCompletedCategorySetup == true)
+        #expect(reloaded.hasCompletedOnboarding == false)
+        #expect(reloaded.hasCompletedWalletSetup == false)
+    }
+
     @Test func intakeStatusCountsIgnored() async throws {
         let defaults = try makeDefaults()
         let repository = UserDefaultsIntakeStatusRepository(defaults: defaults)

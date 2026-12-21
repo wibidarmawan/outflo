@@ -17,6 +17,7 @@ public final class UserDefaultsSettingsRepository: SettingsRepository, @unchecke
         static let hasCompletedOnboarding = "outflo.settings.hasCompletedOnboarding"
         static let summaryKind = "outflo.settings.summaryKind"
         static let hasCompletedWalletSetup = "outflo.settings.hasCompletedWalletSetup"
+        static let hasCompletedCategorySetup = "outflo.settings.hasCompletedCategorySetup"
     }
 
     private let defaults: UserDefaults
@@ -35,7 +36,8 @@ public final class UserDefaultsSettingsRepository: SettingsRepository, @unchecke
                 ?? fallback.summaryChartMode,
             hasCompletedOnboarding: defaults.bool(forKey: Key.hasCompletedOnboarding),
             summaryKind: defaults.string(forKey: Key.summaryKind).flatMap(CategoryKind.init(rawValue:)) ?? fallback.summaryKind,
-            hasCompletedWalletSetup: defaults.bool(forKey: Key.hasCompletedWalletSetup)
+            hasCompletedWalletSetup: defaults.bool(forKey: Key.hasCompletedWalletSetup),
+            hasCompletedCategorySetup: defaults.bool(forKey: Key.hasCompletedCategorySetup)
         )
     }
 
@@ -46,5 +48,6 @@ public final class UserDefaultsSettingsRepository: SettingsRepository, @unchecke
         defaults.set(settings.hasCompletedOnboarding, forKey: Key.hasCompletedOnboarding)
         defaults.set(settings.summaryKind.rawValue, forKey: Key.summaryKind)
         defaults.set(settings.hasCompletedWalletSetup, forKey: Key.hasCompletedWalletSetup)
+        defaults.set(settings.hasCompletedCategorySetup, forKey: Key.hasCompletedCategorySetup)
     }
 }
