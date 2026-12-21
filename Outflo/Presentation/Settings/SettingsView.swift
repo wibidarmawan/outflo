@@ -8,7 +8,7 @@
 import Domain
 import SwiftUI
 
-/// The Settings tab: language, theme, the Shortcut Guide and the automation status.
+/// The Settings tab: language, theme, shortcut setup and the automation status.
 struct SettingsView: View {
     // MARK: - Constants
 
@@ -19,6 +19,7 @@ struct SettingsView: View {
 
     @Bindable var viewModel: SettingsViewModel
     let makeCategorySettingsViewModel: () -> CategorySettingsViewModel
+    @State private var isShowingShortcutSetup = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.locale) private var locale
 
@@ -32,6 +33,9 @@ struct SettingsView: View {
                 automationSection
             }
             .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))
+        }
+        .sheet(isPresented: $isShowingShortcutSetup) {
+            ShortcutSetupSheet()
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else {
@@ -76,8 +80,8 @@ struct SettingsView: View {
                 NeedsCheckLabel("settings.status.storeFailed")
             }
             statusRow
-            NavigationLink("settings.shortcutGuide") {
-                ShortcutGuideView()
+            Button("setup.title") {
+                isShowingShortcutSetup = true
             }
         } header: {
             Text("settings.section.automation")

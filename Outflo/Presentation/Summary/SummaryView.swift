@@ -32,6 +32,7 @@ struct SummaryView: View {
     @State private var viewModel: SummaryViewModel
     @State private var path: [TransactionListRoute] = []
     @State private var addFormViewModel: TransactionFormViewModel?
+    @State private var isShowingShortcutSetup = false
     private let makeTransactionsViewModel: @MainActor (TransactionScope) -> CategoryTransactionsViewModel
     private let makeFormViewModel: @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
     private let openReview: @MainActor () -> Void
@@ -87,6 +88,9 @@ struct SummaryView: View {
         }
         .sheet(item: $addFormViewModel) { formViewModel in
             TransactionFormView(viewModel: formViewModel)
+        }
+        .sheet(isPresented: $isShowingShortcutSetup) {
+            ShortcutSetupSheet()
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else {
@@ -178,8 +182,8 @@ struct SummaryView: View {
                     .foregroundStyle(.secondary)
             }
             .padding(.vertical, 4)
-            NavigationLink("settings.shortcutGuide") {
-                ShortcutGuideView()
+            Button("setup.title") {
+                isShowingShortcutSetup = true
             }
         }
     }
