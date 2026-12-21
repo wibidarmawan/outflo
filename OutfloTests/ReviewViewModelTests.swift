@@ -166,7 +166,7 @@ import Testing
 
     @Test func matchedRowsMoveIntoACard() async throws {
         let bca = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 200_000)
-        let goPay = try await container.addWallet(preset: WalletPresets.goPay, name: "", balance: 0)
+        let goPay = try await container.addWallet(preset: try #require(WalletPresets.preset(key: "gopay")), name: "", balance: 0)
         let outgoingDate = try #require(calendar.date(byAdding: .minute, value: -10, to: now))
         let incomingDate = try #require(calendar.date(byAdding: .minute, value: -8, to: now))
         try await logNotification(
@@ -195,7 +195,7 @@ import Testing
 
     @Test func mergeLeavesOneConfirmedTransfer() async throws {
         _ = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 200_000)
-        _ = try await container.addWallet(preset: WalletPresets.goPay, name: "", balance: 0)
+        _ = try await container.addWallet(preset: try #require(WalletPresets.preset(key: "gopay")), name: "", balance: 0)
         let outgoingDate = try #require(calendar.date(byAdding: .minute, value: -10, to: now))
         let incomingDate = try #require(calendar.date(byAdding: .minute, value: -8, to: now))
         try await logNotification(
@@ -225,7 +225,7 @@ import Testing
 
     @Test func dismissKeepsBothRows() async throws {
         _ = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 200_000)
-        _ = try await container.addWallet(preset: WalletPresets.goPay, name: "", balance: 0)
+        _ = try await container.addWallet(preset: try #require(WalletPresets.preset(key: "gopay")), name: "", balance: 0)
         let outgoingDate = try #require(calendar.date(byAdding: .minute, value: -10, to: now))
         let incomingDate = try #require(calendar.date(byAdding: .minute, value: -8, to: now))
         try await logNotification(
@@ -277,7 +277,7 @@ import Testing
 
     @Test func ownTransferMarkSkipsMatchedRows() async throws {
         _ = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 500_000)
-        _ = try await container.addWallet(preset: WalletPresets.goPay, name: "", balance: 0)
+        _ = try await container.addWallet(preset: try #require(WalletPresets.preset(key: "gopay")), name: "", balance: 0)
         let matchedOutgoingDate = try #require(calendar.date(byAdding: .minute, value: -10, to: now))
         let matchedIncomingDate = try #require(calendar.date(byAdding: .minute, value: -8, to: now))
         let unmatchedOutgoingDate = try #require(calendar.date(byAdding: .hour, value: -2, to: now))

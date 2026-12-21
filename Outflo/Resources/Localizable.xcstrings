@@ -2224,6 +2224,427 @@
         }
       }
     },
+    "setup.add" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambah"
+          }
+        }
+      }
+    },
+    "setup.apps.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "myBCA is already in the \"When I receive a notification from\" card. Tap + to add other apps. Promos and notifications without an amount aren't counted."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "myBCA sudah ada di kartu \"When I receive a notification from\". Ketuk + untuk menambah aplikasi lain. Promo dan notifikasi tanpa nominal tidak dihitung."
+          }
+        }
+      }
+    },
+    "setup.apps.languageNote" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the myBCA app in English."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pastikan bahasa aplikasi myBCA adalah English."
+          }
+        }
+      }
+    },
+    "setup.apps.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose your bank and e-wallet apps"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih aplikasi bank dan e-wallet"
+          }
+        }
+      }
+    },
+    "setup.create.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Shortcuts, go to Automation, tap +, choose Notification and pick myBCA. Tap + to add other bank and e-wallet apps."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di Shortcuts, masuk ke Automation, ketuk +, pilih Notification, lalu pilih myBCA. Ketuk + untuk menambah aplikasi bank dan e-wallet lain."
+          }
+        }
+      }
+    },
+    "setup.create.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create the automation"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buat otomasinya"
+          }
+        }
+      }
+    },
+    "setup.done" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selesai"
+          }
+        }
+      }
+    },
+    "setup.enable.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the arrow next to the card, then turn on Automation."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketuk panah di samping kartu, lalu nyalakan Automation."
+          }
+        }
+      }
+    },
+    "setup.enable.imageLabel" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Outflo automation card in Shortcuts, with Automation turned on."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kartu otomasi Outflo di Shortcuts, dengan Automation menyala."
+          }
+        }
+      }
+    },
+    "setup.enable.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on the automation"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyalakan otomasinya"
+          }
+        }
+      }
+    },
+    "setup.footer.check" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then make a small transaction and check Automation in Settings."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lalu lakukan transaksi kecil dan cek Otomasi di Pengaturan."
+          }
+        }
+      }
+    },
+    "setup.footer.oldAutomation" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already have an Outflo automation? Delete the old one so each notification runs once."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sudah punya otomasi Outflo? Hapus yang lama supaya setiap notifikasi hanya diproses sekali."
+          }
+        }
+      }
+    },
+    "setup.install.action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Add, then Add Shortcut. Its Log Transaction action is already filled in."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketuk Tambah, lalu Add Shortcut. Aksi Catat Transaksi-nya sudah terisi."
+          }
+        }
+      }
+    },
+    "setup.install.automation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Add, then Add Shortcut. The automation and its action are already filled in."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketuk Tambah, lalu Add Shortcut. Otomasi dan aksinya sudah terisi."
+          }
+        }
+      }
+    },
+    "setup.install.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install the Outflo shortcut"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasang shortcut Outflo"
+          }
+        }
+      }
+    },
+    "setup.manual.action.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Run Immediately, then add Outflo's Log Transaction action. Set Title, Body, Date and App to the notification's Title, Body, Date and App."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih Run Immediately, lalu tambahkan aksi Catat Transaksi dari Outflo (Log Transaction jika iPhone berbahasa Inggris). Isi Judul, Isi, Tanggal dan App dengan Title, Body, Date dan App dari notifikasi."
+          }
+        }
+      }
+    },
+    "setup.manual.action.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Log Transaction"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambahkan Catat Transaksi"
+          }
+        }
+      }
+    },
+    "setup.manual.open.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Open Shortcuts, go to Automation, and tap +."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketuk Buka Shortcuts, masuk ke Automation, lalu ketuk +."
+          }
+        }
+      }
+    },
+    "setup.manual.open.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Shortcuts"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka Shortcuts"
+          }
+        }
+      }
+    },
+    "setup.manual.trigger.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Notification and pick myBCA. Tap + to add other bank and e-wallet apps. Leave the title and body filters empty: Outflo sorts the notifications itself."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih Notification lalu pilih myBCA. Ketuk + untuk menambah aplikasi bank dan e-wallet lain. Biarkan filter judul dan isi kosong, karena Outflo yang memilah notifikasinya."
+          }
+        }
+      }
+    },
+    "setup.open.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Shortcuts, go to Automation and tap Outflo. If a description screen appears, tap Edit at the top right."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di Shortcuts, masuk ke Automation lalu ketuk Outflo. Kalau muncul layar deskripsi, ketuk Edit di kanan atas."
+          }
+        }
+      }
+    },
+    "setup.open.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the automation"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka otomasinya"
+          }
+        }
+      }
+    },
+    "setup.openShortcuts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Shortcuts"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka Shortcuts"
+          }
+        }
+      }
+    },
+    "setup.runShortcut.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Run Immediately, tap Next, then pick Outflo."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih Run Immediately, ketuk Next, lalu pilih Outflo."
+          }
+        }
+      }
+    },
+    "setup.runShortcut.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run the Outflo shortcut"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jalankan shortcut Outflo"
+          }
+        }
+      }
+    },
+    "setup.title" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set Up Shortcut"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasang Shortcut"
+          }
+        }
+      }
+    },
     "Stores a bank or e-wallet notification in Outflo." : {
       "localizations" : {
         "en" : {
