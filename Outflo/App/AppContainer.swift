@@ -100,7 +100,7 @@ final class AppContainer {
         getTransactions = GetTransactions(transactions: transactions, calendar: calendar)
         getCategories = GetCategories(categories: categories)
         addCategory = AddCategory(categories: categories)
-        deleteCategory = DeleteCategory(categories: categories, transactions: transactions)
+        deleteCategory = DeleteCategory(categories: categories, transactions: transactions, rules: categoryRules)
         countCategoryTransactions = CountCategoryTransactions(transactions: transactions)
         loadSettings = LoadSettings(settings: settings)
         saveSettings = SaveSettings(settings: settings)
