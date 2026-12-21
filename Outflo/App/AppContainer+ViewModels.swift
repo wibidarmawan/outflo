@@ -126,10 +126,16 @@ extension AppContainer {
         AddWalletViewModel(language: language, addWallet: addWallet)
     }
 
-    /// The one-time What's New wallet step's ViewModel.
+    /// The one-time What's New update flow's ViewModel.
     /// - Parameter language: decides the balance's separators.
     func makeWhatsNewViewModel(settingsStore: AppSettingsStore, language: AppLanguage) -> WhatsNewViewModel {
-        WhatsNewViewModel(language: language, settingsStore: settingsStore, migrateToWallets: migrateToWallets, storeFailed: storeFailed)
+        WhatsNewViewModel(
+            language: language,
+            settingsStore: settingsStore,
+            migrateToWallets: migrateToWallets,
+            applyCategoryPresets: applyCategoryPresets,
+            storeFailed: storeFailed
+        )
     }
 
     /// The first-run walkthrough's ViewModel.
