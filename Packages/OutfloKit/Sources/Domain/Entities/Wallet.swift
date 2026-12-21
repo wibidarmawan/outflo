@@ -73,6 +73,17 @@ public extension Wallet {
         self.name.caseInsensitiveCompare(name) == .orderedSame
     }
 
+    /// True when any `sourceAppNames` entry equals `name` trimmed of whitespace and newlines, ignoring case.
+    /// Blank names never match.
+    func ownsSourceApp(named name: String) -> Bool {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else { return false }
+        return sourceAppNames.contains {
+            $0.trimmingCharacters(in: .whitespacesAndNewlines)
+                .caseInsensitiveCompare(trimmedName) == .orderedSame
+        }
+    }
+
     /// The opening balance plus the effects of the transactions dated on or after `balanceStartDate`.
     /// - Parameter transactions: Every stored transaction; uncounted and unrelated ones add nothing.
     func balance(applying transactions: [Transaction]) -> Decimal {

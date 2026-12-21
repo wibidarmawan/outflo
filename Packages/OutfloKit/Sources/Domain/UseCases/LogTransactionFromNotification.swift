@@ -21,7 +21,8 @@ public struct LogTransactionFromNotification: Sendable {
     private let resolveCategory: ResolveCategory
     private let wallets: any WalletRepository
     private let intakeStatus: any IntakeStatusRepository
-    private let parser: any BankNotificationParser
+    private let bankParsers: [any BankNotificationParser]
+    private let genericReader: any GenericNotificationReading
     private let now: @Sendable () -> Date
     /// One notification at a time, so the duplicate check and category lookup see every earlier save.
     private let queue = SerialQueue()
@@ -33,7 +34,8 @@ public struct LogTransactionFromNotification: Sendable {
         categoryRules: any CategoryRuleRepository,
         wallets: any WalletRepository,
         intakeStatus: any IntakeStatusRepository,
-        parser: any BankNotificationParser,
+        bankParsers: [any BankNotificationParser],
+        genericReader: any GenericNotificationReading,
         now: @escaping @Sendable () -> Date
     ) {
         self.transactions = transactions
@@ -41,7 +43,8 @@ public struct LogTransactionFromNotification: Sendable {
         resolveCategory = ResolveCategory(categories: categories, rules: categoryRules)
         self.wallets = wallets
         self.intakeStatus = intakeStatus
-        self.parser = parser
+        self.bankParsers = bankParsers
+        self.genericReader = genericReader
         self.now = now
     }
 
@@ -57,8 +60,8 @@ public struct LogTransactionFromNotification: Sendable {
     // MARK: - Steps
 
     private func intake(_ notification: IncomingNotification) async throws -> IntakeResult {
-        let hasTransactionTitle = notification.title == IntakeRules.transactionTitle
-        guard hasTransactionTitle || Self.containsAmount(notification.body) else {
+        let bankParser = bankParsers.first { $0.recognizes(title: notification.title) }
+        guard bankParser != nil || genericReader.containsAmount(notification.body) else {
             return .ignoredNonTransaction
         }
 
@@ -67,8 +70,11 @@ public struct LogTransactionFromNotification: Sendable {
             return .ignoredDuplicate
         }
 
-        let outcome = hasTransactionTitle ? parser.parse(body: notification.body) : .unrecognized
-        let transaction = await makeTransaction(from: notification, outcome: outcome, possibleDuplicate: sameText.mayBeDuplicate)
+        let transaction = await makeTransaction(
+            from: notification,
+            bankParser: bankParser,
+            possibleDuplicate: sameText.mayBeDuplicate
+        )
         try await transactions.save(transaction)
         return .stored(transaction)
     }
@@ -99,7 +105,10 @@ public struct LogTransactionFromNotification: Sendable {
         guard let inWindow = try? await transactions.transactions(from: start, to: inclusiveEnd) else {
             return .failed
         }
-        return .found(inWindow.filter { $0.rawText.map(Self.comparableText) == text })
+        return .found(inWindow.filter {
+            $0.rawText.map(Self.comparableText) == text
+                || $0.counterpartRawText.map(Self.comparableText) == text
+        })
     }
 
     private static func comparableText(_ text: String) -> String {
@@ -108,7 +117,7 @@ public struct LogTransactionFromNotification: Sendable {
 
     private func makeTransaction(
         from notification: IncomingNotification,
-        outcome: NotificationParseOutcome,
+        bankParser: (any BankNotificationParser)?,
         possibleDuplicate: Bool
     ) async -> Transaction {
         var transaction = Transaction(
@@ -123,36 +132,61 @@ public struct LogTransactionFromNotification: Sendable {
             createdAt: now(),
             kind: nil
         )
-        if notification.title == IntakeRules.transactionTitle {
-            transaction.walletID = await bcaWalletID()
-        }
-        guard case .transaction(let kind, let amount, let label, _) = outcome else {
+        transaction.walletID = await walletID(for: notification, bankParser: bankParser)
+
+        if let bankParser,
+           case .transaction(let kind, let amount, let label, let sourceCategory) = bankParser.parse(body: notification.body)
+        {
+            transaction.amount = amount
+            transaction.kind = kind == .expense ? .expense : .income
+            transaction.label = label
+            transaction.parseResult = .ok
+            switch try? await resolveCategory(label: label, kind: kind, sourceCategory: sourceCategory) {
+            case .category(let id, let guessed):
+                transaction.categoryID = id
+                transaction.categoryGuessed = guessed
+            case .presetsNotApplied:
+                if kind == .expense {
+                    transaction.categoryID = await findOrCreateExpenseCategoryID(named: label)
+                }
+            case nil:
+                break
+            }
             return transaction
         }
-        transaction.amount = amount
-        transaction.kind = kind == .expense ? .expense : .income
-        transaction.label = label
-        transaction.parseResult = .ok
-        switch try? await resolveCategory(label: label, kind: kind) {
-        case .category(let id, let guessed):
+
+        let suggestion = genericReader.read(notification.body)
+        transaction.amount = suggestion.amount
+        transaction.kind = suggestion.kind.map { $0 == .expense ? .expense : .income }
+        transaction.label = suggestion.label
+        transaction.possiblePromo = suggestion.possiblePromo
+        if let kind = suggestion.kind,
+           let label = suggestion.label,
+           !label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           case .category(let id, let guessed) = try? await resolveCategory(label: label, kind: kind)
+        {
             transaction.categoryID = id
             transaction.categoryGuessed = guessed
-        case .presetsNotApplied:
-            if kind == .expense {
-                transaction.categoryID = await findOrCreateExpenseCategoryID(named: label)
-            }
-        case nil:
-            break
         }
         return transaction
     }
 
-    /// The BCA wallet's id, or nil when there is none or the wallets can't be read, so a failed lookup never loses the notification.
-    private func bcaWalletID() async -> UUID? {
-        guard let stored = try? await wallets.all() else {
+    /// The matching wallet's id, or nil when none matches or the wallets can't be read, so a failed lookup never loses the notification.
+    private func walletID(
+        for notification: IncomingNotification,
+        bankParser: (any BankNotificationParser)?
+    ) async -> UUID? {
+        let trimmedApp = notification.appName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let appNameToMatch: String?
+        if let trimmedApp, !trimmedApp.isEmpty {
+            appNameToMatch = trimmedApp
+        } else {
+            appNameToMatch = bankParser?.appName
+        }
+        guard let appNameToMatch, let stored = try? await wallets.all() else {
             return nil
         }
-        return stored.first { $0.sourceAppNames.contains(IntakeRules.bcaAppName) }?.id
+        return stored.first { $0.ownsSourceApp(named: appNameToMatch) }?.id
     }
 
     /// The id of the expense category named `name` (ignoring case), creating it as a myBCA category when it is new.
@@ -170,14 +204,5 @@ public struct LogTransactionFromNotification: Sendable {
             return nil
         }
         return category.id
-    }
-
-    /// Whether `text` holds "IDR" or "Rp" followed by a digit.
-    /// If the marker pattern cannot be compiled, answers true so the notification is kept for review, not dropped.
-    private static func containsAmount(_ text: String) -> Bool {
-        guard let amountMarker = try? Regex(IntakeRules.amountMarkerPattern) else {
-            return true
-        }
-        return text.contains(amountMarker)
     }
 }

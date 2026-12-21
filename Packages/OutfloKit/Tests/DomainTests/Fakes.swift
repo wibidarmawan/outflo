@@ -225,7 +225,6 @@ final class FakeSettingsRepository: SettingsRepository, @unchecked Sendable {
 struct FakeParser: BankNotificationParser {
     var appName = IntakeRules.bcaAppName
     var outcomes: [String: NotificationParseOutcome] = [:]
-    var bodiesWithAmount: Set<String> = []
 
     func recognizes(title: String) -> Bool {
         title == IntakeRules.transactionTitle
@@ -233,5 +232,19 @@ struct FakeParser: BankNotificationParser {
 
     func parse(body: String) -> NotificationParseOutcome {
         outcomes[body] ?? .unrecognized
+    }
+}
+
+/// Generic reader that returns scripted suggestions and amount checks keyed by body.
+struct FakeGenericReader: GenericNotificationReading {
+    var suggestions: [String: NotificationSuggestion] = [:]
+    var amountTexts: Set<String> = []
+
+    func read(_ text: String) -> NotificationSuggestion {
+        suggestions[text] ?? NotificationSuggestion()
+    }
+
+    func containsAmount(_ text: String) -> Bool {
+        amountTexts.contains(text)
     }
 }

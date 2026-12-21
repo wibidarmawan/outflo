@@ -355,7 +355,8 @@ import Testing
             categoryRules: categoryRules,
             wallets: wallets,
             intakeStatus: InMemoryIntakeStatusRepository(),
-            parser: BCANotificationParser(),
+            bankParsers: [BCANotificationParser()],
+            genericReader: GenericNotificationReader(),
             now: { Self.referenceDate }
         )
         let first = IncomingNotification(

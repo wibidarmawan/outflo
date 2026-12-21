@@ -94,7 +94,8 @@ final class AppContainer {
             categoryRules: categoryRules,
             wallets: wallets,
             intakeStatus: intakeStatus,
-            parser: BCANotificationParser(),
+            bankParsers: [BCANotificationParser()],
+            genericReader: GenericNotificationReader(),
             now: now
         )
         getPendingTransactions = GetPendingTransactions(transactions: transactions)

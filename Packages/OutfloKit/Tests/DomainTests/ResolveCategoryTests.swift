@@ -130,4 +130,35 @@ import Testing
 
         #expect(resolved == .presetsNotApplied)
     }
+
+    @Test func incomeUsesSourceCategoryTable() async throws {
+        let presets = defaultCategories()
+        let incomingTransfer = try #require(presets.first { $0.kind == .income && $0.presetKey == "incomingTransfer" })
+        let incomeOther = try #require(presets.first { $0.kind == .income && $0.isOther })
+        let categories = FakeCategoryRepository([incomingTransfer, incomeOther])
+        let rules = FakeCategoryRuleRepository()
+
+        let resolved = try await ResolveCategory(categories: categories, rules: rules)(
+            label: "CHRI***NE ANAS**SY",
+            kind: .income,
+            sourceCategory: "Account Transfer"
+        )
+
+        #expect(resolved == .category(id: incomingTransfer.id, guessed: false))
+    }
+
+    @Test func incomeTableNeedsTheChosenPreset() async throws {
+        let presets = defaultCategories()
+        let incomeOther = try #require(presets.first { $0.kind == .income && $0.isOther })
+        let categories = FakeCategoryRepository([incomeOther])
+        let rules = FakeCategoryRuleRepository()
+
+        let resolved = try await ResolveCategory(categories: categories, rules: rules)(
+            label: "CHRI***NE ANAS**SY",
+            kind: .income,
+            sourceCategory: "Account Transfer"
+        )
+
+        #expect(resolved == .category(id: incomeOther.id, guessed: true))
+    }
 }
