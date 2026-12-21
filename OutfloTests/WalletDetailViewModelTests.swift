@@ -44,6 +44,7 @@ import Testing
             getWallets: container.getWallets,
             adjustWalletBalance: container.adjustWalletBalance,
             renameWallet: container.renameWallet,
+            updateWalletSourceApps: container.updateWalletSourceApps,
             deleteWallet: container.deleteWallet,
             changes: StoreChangeSignal(center: NotificationCenter()),
             calendar: calendar
@@ -108,5 +109,35 @@ import Testing
         try await viewModel.rename(to: "Arisan Kantor")
 
         #expect(viewModel.balance?.wallet.name == "Arisan Kantor")
+    }
+
+    @Test func updatesSourceApps() async throws {
+        let wallet = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 0)
+        let viewModel = makeViewModel(walletID: wallet.id)
+        await viewModel.load()
+
+        try await viewModel.updateSourceApps(["  myBCA ", "BCA mobile", "mybca", "   "])
+
+        #expect(viewModel.balance?.wallet.sourceAppNames == ["myBCA", "BCA mobile"])
+        let stored = try await container.getWallets().first { $0.id == wallet.id }
+        #expect(stored?.sourceAppNames == ["myBCA", "BCA mobile"])
+    }
+
+    @Test func sourceAppInUseKeepsOldList() async throws {
+        let bca = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 0)
+        let gopayPreset = try #require(WalletPresets.preset(key: "gopay"))
+        let gopay = try await container.addWallet(preset: gopayPreset, name: "", balance: 0)
+        _ = try await container.updateWalletSourceApps(walletID: bca.id, appNames: ["myBCA"])
+        _ = try await container.updateWalletSourceApps(walletID: gopay.id, appNames: ["GoPay"])
+
+        let viewModel = makeViewModel(walletID: gopay.id)
+        await viewModel.load()
+        #expect(viewModel.balance?.wallet.sourceAppNames == ["GoPay"])
+
+        await #expect(throws: DomainError.sourceAppInUse) {
+            try await viewModel.updateSourceApps(["GoPay", "myBCA"])
+        }
+
+        #expect(viewModel.balance?.wallet.sourceAppNames == ["GoPay"])
     }
 }

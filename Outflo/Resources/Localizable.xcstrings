@@ -3012,6 +3012,22 @@
         }
       }
     },
+    "wallet.error.sourceAppInUse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another wallet already uses one of these apps."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salah satu aplikasi ini sudah dipakai wallet lain."
+          }
+        }
+      }
+    },
     "wallet.name" : {
       "localizations" : {
         "en" : {
@@ -3041,6 +3057,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tanpa wallet"
+          }
+        }
+      }
+    },
+    "wallet.sourceApps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notification Apps"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikasi Notifikasi"
+          }
+        }
+      }
+    },
+    "wallet.sourceApps.add" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add App"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambah Aplikasi"
+          }
+        }
+      }
+    },
+    "wallet.sourceApps.footer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications from these apps go to this wallet. Type the name as Shortcuts shows it."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifikasi dari aplikasi ini masuk ke wallet ini. Tulis namanya persis seperti di Shortcuts."
+          }
+        }
+      }
+    },
+    "wallet.sourceApps.placeholder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App name"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nama aplikasi"
           }
         }
       }

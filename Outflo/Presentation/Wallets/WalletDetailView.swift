@@ -8,19 +8,21 @@
 import Domain
 import SwiftUI
 
-/// One wallet: its balance, Adjust Balance, its name, its history by day, and Delete.
+/// One wallet: its balance, Adjust Balance, its name, notification source apps, history by day, and Delete.
 struct WalletDetailView: View {
     // MARK: - Properties
 
     @State private var viewModel: WalletDetailViewModel
     @State private var formViewModel: TransactionFormViewModel?
     @State private var name = ""
+    @State private var newSourceApp = ""
     @State private var isAdjusting = false
     @State private var isConfirmingDeletion = false
     @State private var failureKey: LocalizedStringKey?
     @FocusState private var isNameFocused: Bool
     private let makeFormViewModel: @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
     @Environment(\.scenePhase) private var scenePhase
 
@@ -45,6 +47,7 @@ struct WalletDetailView: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
                 manageSection
+                sourceAppsSection(for: balance.wallet)
                 historySections
                 deleteSection
             }
@@ -104,6 +107,50 @@ struct WalletDetailView: View {
                         }
                         Task { await rename() }
                     }
+            }
+        }
+    }
+
+    /// Notification app names whose alerts route to this wallet, with an inline field to add more.
+    private func sourceAppsSection(for wallet: Wallet) -> some View {
+        Section {
+            ForEach(wallet.sourceAppNames, id: \.self) { appName in
+                Text(verbatim: appName)
+            }
+            .onDelete { offsets in
+                Task { await removeSourceApps(at: offsets) }
+            }
+            addSourceAppRow
+        } header: {
+            Text("wallet.sourceApps")
+        } footer: {
+            Text("wallet.sourceApps.footer")
+        }
+    }
+
+    @ViewBuilder
+    private var addSourceAppRow: some View {
+        let field = TextField("wallet.sourceApps.placeholder", text: $newSourceApp)
+            .autocorrectionDisabled()
+            .submitLabel(.done)
+            .onSubmit {
+                Task { await addSourceApp() }
+            }
+        let button = Button("wallet.sourceApps.add") {
+            Task { await addSourceApp() }
+        }
+        .buttonStyle(.borderless)
+        .disabled(!canAddSourceApp)
+
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 8) {
+                field
+                button
+            }
+        } else {
+            HStack(spacing: 12) {
+                field
+                button
             }
         }
     }
@@ -172,6 +219,35 @@ struct WalletDetailView: View {
         }
     }
 
+    private func addSourceApp() async {
+        let trimmed = newSourceApp.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let existing = viewModel.balance?.wallet.sourceAppNames else {
+            return
+        }
+        do {
+            try await viewModel.updateSourceApps(existing + [trimmed])
+            newSourceApp = ""
+        } catch DomainError.sourceAppInUse {
+            failureKey = "wallet.error.sourceAppInUse"
+        } catch {
+            failureKey = "form.error.save"
+        }
+    }
+
+    private func removeSourceApps(at offsets: IndexSet) async {
+        guard var updated = viewModel.balance?.wallet.sourceAppNames else {
+            return
+        }
+        updated.remove(atOffsets: offsets)
+        do {
+            try await viewModel.updateSourceApps(updated)
+        } catch DomainError.sourceAppInUse {
+            failureKey = "wallet.error.sourceAppInUse"
+        } catch {
+            failureKey = "form.error.save"
+        }
+    }
+
     private func delete() async {
         do {
             try await viewModel.delete()
@@ -184,6 +260,10 @@ struct WalletDetailView: View {
     }
 
     // MARK: - Text
+
+    private var canAddSourceApp: Bool {
+        !newSourceApp.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     private var title: String {
         guard let wallet = viewModel.balance?.wallet else {

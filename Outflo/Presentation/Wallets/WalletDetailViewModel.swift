@@ -10,7 +10,7 @@ import Foundation
 import Observation
 import os
 
-/// State for one wallet: its balance, its history by day, and adjust, rename and delete.
+/// State for one wallet: its balance, its history by day, and adjust, rename, source apps and delete.
 @Observable
 @MainActor
 final class WalletDetailViewModel {
@@ -43,6 +43,7 @@ final class WalletDetailViewModel {
     @ObservationIgnored private let getWallets: GetWallets
     @ObservationIgnored private let adjustWalletBalance: AdjustWalletBalance
     @ObservationIgnored private let renameWallet: RenameWallet
+    @ObservationIgnored private let updateWalletSourceApps: UpdateWalletSourceApps
     @ObservationIgnored private let deleteWallet: DeleteWallet
     @ObservationIgnored private let changes: StoreChangeSignal
     @ObservationIgnored private let calendar: Calendar
@@ -63,6 +64,7 @@ final class WalletDetailViewModel {
         getWallets: GetWallets,
         adjustWalletBalance: AdjustWalletBalance,
         renameWallet: RenameWallet,
+        updateWalletSourceApps: UpdateWalletSourceApps,
         deleteWallet: DeleteWallet,
         changes: StoreChangeSignal,
         calendar: Calendar = .current
@@ -75,6 +77,7 @@ final class WalletDetailViewModel {
         self.getWallets = getWallets
         self.adjustWalletBalance = adjustWalletBalance
         self.renameWallet = renameWallet
+        self.updateWalletSourceApps = updateWalletSourceApps
         self.deleteWallet = deleteWallet
         self.changes = changes
         self.calendar = calendar
@@ -141,6 +144,15 @@ final class WalletDetailViewModel {
     /// - Throws: `DomainError.duplicateWalletName` when another wallet has the name; `.invalidAmount` when it is blank.
     func rename(to name: String) async throws {
         try await renameWallet(id: walletID, name: name)
+        await load()
+    }
+
+    /// Updates the notification source app names linked to the wallet, then reloads.
+    /// - Parameter names: The full list of source app names to store on the wallet.
+    /// - Throws: `DomainError.sourceAppInUse` when another wallet already uses one of the apps;
+    ///   `DomainError.notFound` when the wallet does not exist.
+    func updateSourceApps(_ names: [String]) async throws {
+        _ = try await updateWalletSourceApps(walletID: walletID, appNames: names)
         await load()
     }
 

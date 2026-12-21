@@ -138,6 +138,7 @@ extension AppContainer {
             getWallets: getWallets,
             adjustWalletBalance: adjustWalletBalance,
             renameWallet: renameWallet,
+            updateWalletSourceApps: updateWalletSourceApps,
             deleteWallet: deleteWallet,
             changes: StoreChangeSignal(),
             calendar: calendar
