@@ -16,8 +16,8 @@ public struct GetPendingCount: Sendable {
         self.transactions = transactions
     }
 
-    /// Returns the number of pending transactions.
+    /// Returns the number of pending transactions, leaving out possible promos.
     public func callAsFunction() async throws -> Int {
-        try await transactions.all().count { $0.status == .pending }
+        try await transactions.all().count { $0.status == .pending && !$0.possiblePromo }
     }
 }

@@ -99,6 +99,13 @@ public extension Transaction {
     var canBeEdited: Bool {
         kind != .adjustment
     }
+
+    /// True for an expense labeled as an account transfer, which may be a transfer between own wallets.
+    var isOwnTransferCandidate: Bool {
+        guard kind == .expense, let label else { return false }
+        return label.trimmingCharacters(in: .whitespacesAndNewlines)
+            .caseInsensitiveCompare(CategoryPresets.bcaTransferLabel) == .orderedSame
+    }
 }
 
 // MARK: - Counting and balance rules

@@ -26,6 +26,7 @@ import Testing
             ("You spent IDR 50,000.00 at Utilities.", 50_000, "Utilities"),
             ("You spent IDR 312,400.00 at Business Expense.", 312_400, "Business Expense"),
             ("You spent IDR 36,600.00 at Groceries.", 36_600, "Groceries"),
+            ("You spent IDR 10.00 at Account Transfer.", 10, "Account Transfer"),
         ]
         for sample in samples {
             #expect(parser.parse(body: sample.body) == .transaction(kind: .expense, amount: sample.amount, label: sample.category))
@@ -58,9 +59,17 @@ import Testing
         #expect(outcome == .transaction(kind: .expense, amount: 12_000, label: "Health & Beauty"))
     }
 
-    @Test func parsesIncome() {
+    @Test func parsesRealIncomeWithCategoryTail() {
+        let first = parser.parse(body: "You received IDR 50.00 from CHRI***NE ANAS**SY at Account Transfer category.")
+        #expect(first == .transaction(kind: .income, amount: 50, label: "CHRI***NE ANAS**SY", sourceCategory: "Account Transfer"))
+
+        let second = parser.parse(body: "You received IDR 100.00 from CHRI***NE ANAS**SY at Account Transfer category.")
+        #expect(second == .transaction(kind: .income, amount: 100, label: "CHRI***NE ANAS**SY", sourceCategory: "Account Transfer"))
+    }
+
+    @Test func parsesIncomeWithoutCategoryTail() {
         let outcome = parser.parse(body: "You received IDR 11,000,000.00 from **PAY **BIT.")
-        #expect(outcome == .transaction(kind: .income, amount: 11_000_000, label: "**PAY **BIT"))
+        #expect(outcome == .transaction(kind: .income, amount: 11_000_000, label: "**PAY **BIT", sourceCategory: nil))
     }
 
     @Test func parsesIncomeWithoutPeriodAndWithWhitespace() {
@@ -68,14 +77,16 @@ import Testing
         #expect(outcome == .transaction(kind: .income, amount: decimal("500.5"), label: "Budi"))
     }
 
+    @Test func recognizesOnlyTheFinancialDiaryTitle() {
+        #expect(parser.appName == "myBCA")
+        #expect(parser.recognizes(title: "Financial Diary"))
+        #expect(!parser.recognizes(title: "financial diary"))
+        #expect(!parser.recognizes(title: "GoPay"))
+        #expect(!parser.recognizes(title: ""))
+    }
+
     @Test func unrecognizedText() {
         #expect(parser.parse(body: "Kamu belanja Rp 50.000") == .unrecognized)
         #expect(parser.parse(body: "") == .unrecognized)
-    }
-
-    @Test func containsAmountDetectsMarkers() {
-        #expect(parser.containsAmount("Rp 50.000"))
-        #expect(parser.containsAmount("IDR 1"))
-        #expect(parser.containsAmount("Your OTP is 123456") == false)
     }
 }

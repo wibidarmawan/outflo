@@ -75,6 +75,12 @@ import Testing
         #expect(CategoryPresets.presetKey(forBCALabel: "Health") == nil)
     }
 
+    @Test func bcaIncomeTableMapsAccountTransfer() {
+        #expect(CategoryPresets.bcaTransferLabel == "Account Transfer")
+        #expect(CategoryPresets.incomePresetKey(forBCACategory: " account transfer ") == "incomingTransfer")
+        #expect(CategoryPresets.incomePresetKey(forBCACategory: "Groceries") == nil)
+    }
+
     @Test func mappedPresetsKeepMyBCAStyles() {
         let labels = [
             "Food & Beverage",

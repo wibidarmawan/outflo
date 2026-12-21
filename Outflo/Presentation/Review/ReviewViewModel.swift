@@ -16,8 +16,12 @@ import os
 final class ReviewViewModel {
     // MARK: - State
 
-    /// The pending transactions in Review order.
+    /// Suggested transfer matches found among pending notifications, newest first.
+    private(set) var matches: [TransferMatch] = []
+    /// The pending transactions in Review order, excluding matched rows and possible promos.
     private(set) var rows: [Transaction] = []
+    /// Pending transactions flagged as possible promos, shown in a collapsed group.
+    private(set) var promoRows: [Transaction] = []
     /// False until the first load finishes, so the empty state does not flash.
     private(set) var hasLoaded = false
     /// Every wallet by id, for the rows' wallet names and transfer titles.
@@ -29,6 +33,10 @@ final class ReviewViewModel {
     @ObservationIgnored private let confirmTransaction: ConfirmTransaction
     @ObservationIgnored private let confirmAllPendingTransactions: ConfirmAllPendingTransactions
     @ObservationIgnored private let deleteTransaction: DeleteTransaction
+    @ObservationIgnored private let findTransferMatches: FindTransferMatches
+    @ObservationIgnored private let mergeTransferMatch: MergeTransferMatch
+    @ObservationIgnored private let dismissTransferMatch: DismissTransferMatch
+    @ObservationIgnored private let deletePendingPromos: DeletePendingPromos
     @ObservationIgnored private let getCategories: GetCategories
     @ObservationIgnored private let getWallets: GetWallets
     @ObservationIgnored private let updateBadge: @MainActor (Int) async -> Void
@@ -45,6 +53,10 @@ final class ReviewViewModel {
         confirmTransaction: ConfirmTransaction,
         confirmAllPendingTransactions: ConfirmAllPendingTransactions,
         deleteTransaction: DeleteTransaction,
+        findTransferMatches: FindTransferMatches,
+        mergeTransferMatch: MergeTransferMatch,
+        dismissTransferMatch: DismissTransferMatch,
+        deletePendingPromos: DeletePendingPromos,
         getCategories: GetCategories,
         getWallets: GetWallets,
         updateBadge: @escaping @MainActor (Int) async -> Void,
@@ -55,6 +67,10 @@ final class ReviewViewModel {
         self.confirmTransaction = confirmTransaction
         self.confirmAllPendingTransactions = confirmAllPendingTransactions
         self.deleteTransaction = deleteTransaction
+        self.findTransferMatches = findTransferMatches
+        self.mergeTransferMatch = mergeTransferMatch
+        self.dismissTransferMatch = dismissTransferMatch
+        self.deletePendingPromos = deletePendingPromos
         self.getCategories = getCategories
         self.getWallets = getWallets
         self.updateBadge = updateBadge
@@ -63,6 +79,11 @@ final class ReviewViewModel {
     }
 
     // MARK: - Derived
+
+    /// True when there are no transfer matches, regular rows, or possible promos left to review.
+    var isEmpty: Bool {
+        matches.isEmpty && rows.isEmpty && promoRows.isEmpty
+    }
 
     /// How many rows "Confirm All" would confirm (recognized rows with an amount).
     var confirmableCount: Int {
@@ -84,15 +105,25 @@ final class ReviewViewModel {
         transaction.canBeEdited
     }
 
+    /// True when `transaction` may be a transfer between own wallets and is not already in a match.
+    func showsOwnTransferMark(_ transaction: Transaction) -> Bool {
+        transaction.isOwnTransferCandidate && !matchedIDs.contains(transaction.id)
+    }
+
     // MARK: - Actions
 
     /// Loads the queue.
     func load() async {
         await loadWallets()
+        let foundMatches = await loadMatches()
         do {
             let categories = try await getCategories()
             categoriesByID = Dictionary(categories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-            rows = try await getPendingTransactions()
+            let pending = try await getPendingTransactions()
+            let matchedIDs = Set(foundMatches.flatMap { [$0.outgoing.id, $0.incoming.id] })
+            matches = foundMatches
+            promoRows = pending.filter { !matchedIDs.contains($0.id) && $0.possiblePromo }
+            rows = pending.filter { !matchedIDs.contains($0.id) && !$0.possiblePromo }
             hasLoaded = true
         } catch {
             Self.logger.error("Review queue failed: \(error.localizedDescription, privacy: .public)")
@@ -120,6 +151,27 @@ final class ReviewViewModel {
         }
     }
 
+    /// Merges a transfer match into one confirmed transfer and optional fee expense.
+    func merge(_ match: TransferMatch) async {
+        await perform("Merge transfer") {
+            try await mergeTransferMatch(match)
+        }
+    }
+
+    /// Dismisses a transfer match so both rows return to the regular Review queue.
+    func dismiss(_ match: TransferMatch) async {
+        await perform("Dismiss transfer") {
+            dismissTransferMatch(match)
+        }
+    }
+
+    /// Deletes every pending transaction flagged as a possible promo.
+    func deleteAllPromos() async {
+        await perform("Delete promos") {
+            _ = try await deletePendingPromos()
+        }
+    }
+
     /// Reloads after every store save until the calling task is cancelled.
     func observeStoreChanges() async {
         for await _ in changes.changes() {
@@ -128,6 +180,20 @@ final class ReviewViewModel {
     }
 
     // MARK: - Helpers
+
+    private var matchedIDs: Set<UUID> {
+        Set(matches.flatMap { [$0.outgoing.id, $0.incoming.id] })
+    }
+
+    /// Loads transfer matches; on failure no match cards are shown and the rows still load.
+    private func loadMatches() async -> [TransferMatch] {
+        do {
+            return try await findTransferMatches()
+        } catch {
+            Self.logger.error("Transfer matches failed: \(error.localizedDescription, privacy: .public)")
+            return []
+        }
+    }
 
     /// Loads every wallet for the rows' wallet names; on failure the rows show without them.
     private func loadWallets() async {

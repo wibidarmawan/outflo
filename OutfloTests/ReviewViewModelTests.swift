@@ -42,6 +42,10 @@ import Testing
             confirmTransaction: container.confirmTransaction,
             confirmAllPendingTransactions: container.confirmAllPendingTransactions,
             deleteTransaction: container.deleteTransaction,
+            findTransferMatches: container.findTransferMatches,
+            mergeTransferMatch: container.mergeTransferMatch,
+            dismissTransferMatch: container.dismissTransferMatch,
+            deletePendingPromos: container.deletePendingPromos,
             getCategories: container.getCategories,
             getWallets: container.getWallets,
             updateBadge: { count in recorder.counts.append(count) },
@@ -56,11 +60,16 @@ import Testing
         _ = try await container.logTransactionFromNotification(notification)
     }
 
+    private func logNotification(title: String, body: String, appName: String?, date: Date) async throws {
+        let notification = IncomingNotification(title: title, body: body, date: date, appName: appName)
+        _ = try await container.logTransactionFromNotification(notification)
+    }
+
     // MARK: - Tests
 
     @Test func loadsPendingInOrder() async throws {
         try await logNotification("You spent IDR 50,000.00 at Transportation.", hoursAgo: 3)
-        try await logNotification("You paid IDR 500,000.00 to someone.", hoursAgo: 5)
+        try await logNotification("Your card was used.", hoursAgo: 5)
         try await logNotification("You spent IDR 31,000.00 at Food & Beverage.", hoursAgo: 1)
         let viewModel = makeViewModel()
 
@@ -86,7 +95,7 @@ import Testing
 
     @Test func confirmAllLeavesUnrecognized() async throws {
         try await logNotification("You spent IDR 50,000.00 at Transportation.", hoursAgo: 3)
-        try await logNotification("You paid IDR 500,000.00 to someone.", hoursAgo: 5)
+        try await logNotification("Your card was used.", hoursAgo: 5)
         try await logNotification("You spent IDR 31,000.00 at Food & Beverage.", hoursAgo: 1)
         let viewModel = makeViewModel()
         await viewModel.load()
@@ -114,7 +123,7 @@ import Testing
     }
 
     @Test func unrecognizedCannotBeQuickConfirmed() async throws {
-        try await logNotification("You paid IDR 500,000.00 to someone.", hoursAgo: 5)
+        try await logNotification("Your card was used.", hoursAgo: 5)
         let viewModel = makeViewModel()
         await viewModel.load()
         let row = try #require(viewModel.rows.first)
@@ -126,7 +135,7 @@ import Testing
     }
 
     @Test func reviewCannotQuickConfirmUnknownKind() async throws {
-        try await logNotification("You paid IDR 500,000.00 to someone.", hoursAgo: 5)
+        try await logNotification("Your card was used.", hoursAgo: 5)
         var unknownKind = try #require(try await container.getPendingTransactions().first)
         unknownKind.amount = 500_000
         try await container.updateTransaction(unknownKind)
@@ -153,6 +162,151 @@ import Testing
         #expect(viewModel.rows.first?.walletID == bca.id)
         #expect(viewModel.walletsByID[bca.id]?.name == "BCA")
         #expect(viewModel.canEdit(try #require(viewModel.rows.first)))
+    }
+
+    @Test func matchedRowsMoveIntoACard() async throws {
+        let bca = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 200_000)
+        let goPay = try await container.addWallet(preset: WalletPresets.goPay, name: "", balance: 0)
+        let outgoingDate = try #require(calendar.date(byAdding: .minute, value: -10, to: now))
+        let incomingDate = try #require(calendar.date(byAdding: .minute, value: -8, to: now))
+        try await logNotification(
+            title: IntakeRules.transactionTitle,
+            body: "You spent IDR 101,000.00 at Account Transfer.",
+            appName: "myBCA",
+            date: outgoingDate
+        )
+        try await logNotification(
+            title: "GoPay",
+            body: "Dana masuk Rp100.000 dari BCA",
+            appName: "GoPay",
+            date: incomingDate
+        )
+        let viewModel = makeViewModel()
+
+        await viewModel.load()
+
+        #expect(viewModel.matches.count == 1)
+        #expect(viewModel.matches.first?.outgoing.walletID == bca.id)
+        #expect(viewModel.matches.first?.incoming.walletID == goPay.id)
+        #expect(viewModel.matches.first?.fee == 1_000)
+        #expect(viewModel.rows.isEmpty)
+        #expect(!viewModel.isEmpty)
+    }
+
+    @Test func mergeLeavesOneConfirmedTransfer() async throws {
+        _ = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 200_000)
+        _ = try await container.addWallet(preset: WalletPresets.goPay, name: "", balance: 0)
+        let outgoingDate = try #require(calendar.date(byAdding: .minute, value: -10, to: now))
+        let incomingDate = try #require(calendar.date(byAdding: .minute, value: -8, to: now))
+        try await logNotification(
+            title: IntakeRules.transactionTitle,
+            body: "You spent IDR 101,000.00 at Account Transfer.",
+            appName: "myBCA",
+            date: outgoingDate
+        )
+        try await logNotification(
+            title: "GoPay",
+            body: "Dana masuk Rp100.000 dari BCA",
+            appName: "GoPay",
+            date: incomingDate
+        )
+        let viewModel = makeViewModel()
+        await viewModel.load()
+        let match = try #require(viewModel.matches.first)
+
+        await viewModel.merge(match)
+
+        #expect(viewModel.matches.isEmpty)
+        #expect(viewModel.rows.isEmpty)
+        #expect(viewModel.isEmpty)
+        #expect(try await container.getPendingCount() == 0)
+        #expect(badgeCounts.counts.last == 0)
+    }
+
+    @Test func dismissKeepsBothRows() async throws {
+        _ = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 200_000)
+        _ = try await container.addWallet(preset: WalletPresets.goPay, name: "", balance: 0)
+        let outgoingDate = try #require(calendar.date(byAdding: .minute, value: -10, to: now))
+        let incomingDate = try #require(calendar.date(byAdding: .minute, value: -8, to: now))
+        try await logNotification(
+            title: IntakeRules.transactionTitle,
+            body: "You spent IDR 101,000.00 at Account Transfer.",
+            appName: "myBCA",
+            date: outgoingDate
+        )
+        try await logNotification(
+            title: "GoPay",
+            body: "Dana masuk Rp100.000 dari BCA",
+            appName: "GoPay",
+            date: incomingDate
+        )
+        let viewModel = makeViewModel()
+        await viewModel.load()
+        let match = try #require(viewModel.matches.first)
+
+        await viewModel.dismiss(match)
+
+        #expect(viewModel.matches.isEmpty)
+        #expect(viewModel.rows.count == 2)
+        #expect(badgeCounts.counts.last == 2)
+    }
+
+    @Test func promosAreGroupedAndDeleted() async throws {
+        try await logNotification("You spent IDR 31,000.00 at Food & Beverage.", hoursAgo: 1)
+        try await logNotification(
+            title: "GoPay",
+            body: "Dapatkan cashback hingga Rp50.000!",
+            appName: "GoPay",
+            date: now
+        )
+        let viewModel = makeViewModel()
+
+        await viewModel.load()
+
+        #expect(viewModel.rows.count == 1)
+        #expect(viewModel.promoRows.count == 1)
+        #expect(viewModel.promoRows.first?.possiblePromo == true)
+
+        await viewModel.deleteAllPromos()
+
+        #expect(viewModel.promoRows.isEmpty)
+        #expect(viewModel.rows.count == 1)
+        #expect(viewModel.rows.first?.amount == 31_000)
+        #expect(badgeCounts.counts.last == 1)
+    }
+
+    @Test func ownTransferMarkSkipsMatchedRows() async throws {
+        _ = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 500_000)
+        _ = try await container.addWallet(preset: WalletPresets.goPay, name: "", balance: 0)
+        let matchedOutgoingDate = try #require(calendar.date(byAdding: .minute, value: -10, to: now))
+        let matchedIncomingDate = try #require(calendar.date(byAdding: .minute, value: -8, to: now))
+        let unmatchedOutgoingDate = try #require(calendar.date(byAdding: .hour, value: -2, to: now))
+        try await logNotification(
+            title: IntakeRules.transactionTitle,
+            body: "You spent IDR 100,000.00 at Account Transfer.",
+            appName: "myBCA",
+            date: matchedOutgoingDate
+        )
+        try await logNotification(
+            title: "GoPay",
+            body: "Dana masuk Rp100.000 dari BCA",
+            appName: "GoPay",
+            date: matchedIncomingDate
+        )
+        try await logNotification(
+            title: IntakeRules.transactionTitle,
+            body: "You spent IDR 50,000.00 at Account Transfer.",
+            appName: "myBCA",
+            date: unmatchedOutgoingDate
+        )
+        let viewModel = makeViewModel()
+
+        await viewModel.load()
+
+        let matchedOutgoing = try #require(viewModel.matches.first?.outgoing)
+        let unmatchedOutgoing = try #require(viewModel.rows.first)
+        #expect(!viewModel.showsOwnTransferMark(matchedOutgoing))
+        #expect(viewModel.showsOwnTransferMark(unmatchedOutgoing))
     }
 }
 

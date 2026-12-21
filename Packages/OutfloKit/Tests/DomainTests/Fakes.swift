@@ -15,6 +15,8 @@ actor FakeTransactionRepository: TransactionRepository {
     private(set) var saveCount = 0
     /// How many times `saveAll` ran.
     private(set) var saveAllCount = 0
+    /// How many times `deleteAll` ran.
+    private(set) var deleteAllCount = 0
 
     init(_ transactions: [Transaction] = []) {
         stored = transactions
@@ -52,6 +54,12 @@ actor FakeTransactionRepository: TransactionRepository {
 
     func delete(id: UUID) {
         stored.removeAll { $0.id == id }
+    }
+
+    func deleteAll(ids: [UUID]) {
+        deleteAllCount += 1
+        let idSet = Set(ids)
+        stored.removeAll { idSet.contains($0.id) }
     }
 
     func uncategorize(categoryID: UUID) {
@@ -189,6 +197,7 @@ struct RangeFailingTransactionRepository: TransactionRepository {
     func save(_ transaction: Transaction) async { await base.save(transaction) }
     func saveAll(_ transactions: [Transaction]) async { await base.saveAll(transactions) }
     func delete(id: UUID) async { await base.delete(id: id) }
+    func deleteAll(ids: [UUID]) async { await base.deleteAll(ids: ids) }
     func uncategorize(categoryID: UUID) async { await base.uncategorize(categoryID: categoryID) }
 }
 
@@ -221,16 +230,45 @@ final class FakeSettingsRepository: SettingsRepository, @unchecked Sendable {
     }
 }
 
+/// In-memory dismissed transfer pairs; tests use it from one task at a time.
+final class FakeTransferDismissalRepository: TransferDismissalRepository, @unchecked Sendable {
+    private var stored: Set<TransferPair>
+
+    init(_ pairs: Set<TransferPair> = []) {
+        stored = pairs
+    }
+
+    func dismissedPairs() -> Set<TransferPair> { stored }
+
+    func dismiss(_ pair: TransferPair) {
+        stored.insert(pair)
+    }
+}
+
 /// Parser that returns scripted outcomes keyed by body.
-struct FakeParser: NotificationParsing {
+struct FakeParser: BankNotificationParser {
+    var appName = IntakeRules.bcaAppName
     var outcomes: [String: NotificationParseOutcome] = [:]
-    var bodiesWithAmount: Set<String> = []
+
+    func recognizes(title: String) -> Bool {
+        title == IntakeRules.transactionTitle
+    }
 
     func parse(body: String) -> NotificationParseOutcome {
         outcomes[body] ?? .unrecognized
     }
+}
+
+/// Generic reader that returns scripted suggestions and amount checks keyed by body.
+struct FakeGenericReader: GenericNotificationReading {
+    var suggestions: [String: NotificationSuggestion] = [:]
+    var amountTexts: Set<String> = []
+
+    func read(_ text: String) -> NotificationSuggestion {
+        suggestions[text] ?? NotificationSuggestion()
+    }
 
     func containsAmount(_ text: String) -> Bool {
-        bodiesWithAmount.contains(text)
+        amountTexts.contains(text)
     }
 }

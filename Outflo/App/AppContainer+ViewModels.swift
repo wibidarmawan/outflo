@@ -73,6 +73,10 @@ extension AppContainer {
             confirmTransaction: confirmTransaction,
             confirmAllPendingTransactions: confirmAllPendingTransactions,
             deleteTransaction: deleteTransaction,
+            findTransferMatches: findTransferMatches,
+            mergeTransferMatch: mergeTransferMatch,
+            dismissTransferMatch: dismissTransferMatch,
+            deletePendingPromos: deletePendingPromos,
             getCategories: getCategories,
             getWallets: getWallets,
             updateBadge: { count in await BadgeUpdater().refresh(pendingCount: count) },
@@ -134,6 +138,7 @@ extension AppContainer {
             getWallets: getWallets,
             adjustWalletBalance: adjustWalletBalance,
             renameWallet: renameWallet,
+            updateWalletSourceApps: updateWalletSourceApps,
             deleteWallet: deleteWallet,
             changes: StoreChangeSignal(),
             calendar: calendar

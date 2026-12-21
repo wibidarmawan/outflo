@@ -106,6 +106,13 @@ struct TransactionKindTests {
         #expect(TransactionFixtures.make(kind: nil).canBeEdited)
     }
 
+    @Test func ownTransferCandidateNeedsExpenseWithTransferLabel() {
+        #expect(TransactionFixtures.make(kind: .expense, label: " account transfer ").isOwnTransferCandidate)
+        #expect(!TransactionFixtures.make(kind: .income, label: " account transfer ").isOwnTransferCandidate)
+        #expect(!TransactionFixtures.make(kind: .expense, label: "Groceries").isOwnTransferCandidate)
+        #expect(!TransactionFixtures.make(kind: .expense, label: nil).isOwnTransferCandidate)
+    }
+
     @Test func presetsHaveUniqueKeysAndApps() {
         let keys = WalletPresets.all.map(\.key)
         #expect(Set(keys).count == keys.count)

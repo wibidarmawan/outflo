@@ -22,7 +22,7 @@ public struct Wallet: Equatable, Identifiable, Sendable {
     /// Transactions dated before this do not affect the balance.
     public let balanceStartDate: Date
     /// The notification app names whose transactions belong to this wallet.
-    public let sourceAppNames: [String]
+    public var sourceAppNames: [String]
 
     /// Creates a wallet.
     public init(
@@ -71,6 +71,17 @@ public extension Wallet {
     /// True when this wallet's name equals `name`, ignoring case.
     func isNamed(_ name: String) -> Bool {
         self.name.caseInsensitiveCompare(name) == .orderedSame
+    }
+
+    /// True when any `sourceAppNames` entry equals `name` trimmed of whitespace and newlines, ignoring case.
+    /// Blank names never match.
+    func ownsSourceApp(named name: String) -> Bool {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else { return false }
+        return sourceAppNames.contains {
+            $0.trimmingCharacters(in: .whitespacesAndNewlines)
+                .caseInsensitiveCompare(trimmedName) == .orderedSame
+        }
     }
 
     /// The opening balance plus the effects of the transactions dated on or after `balanceStartDate`.

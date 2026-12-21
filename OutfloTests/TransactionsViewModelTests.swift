@@ -62,7 +62,7 @@ import Testing
         try await logSpending("You spent IDR 50,000.00 at Transportation.", hoursAgo: 26)
         try await logSpending("You spent IDR 7,500.00 at Groceries.", hoursAgo: 2)
         try await logSpending("You spent IDR 31,000.00 at Food & Beverage.", hoursAgo: 1)
-        try await logSpending("You paid IDR 500,000.00 to someone.", hoursAgo: 3)
+        try await logSpending("Your card was used.", hoursAgo: 3)
         let viewModel = makeViewModel()
 
         await viewModel.load()

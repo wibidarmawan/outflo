@@ -44,6 +44,8 @@ public struct CategoryPreset: Hashable, Sendable {
 public enum CategoryPresets {
     /// The preset key reserved for each kind's catch-all Other category.
     public static let otherKey = "other"
+    /// The myBCA label used for account transfers.
+    public static let bcaTransferLabel = "Account Transfer"
 
     private static let expenseOther = CategoryPreset(
         key: otherKey,
@@ -119,5 +121,15 @@ public enum CategoryPresets {
     public static func presetKey(forBCALabel label: String) -> String? {
         let normalized = label.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return bcaLabelTable[normalized]
+    }
+
+    private static let bcaIncomeCategoryTable: [String: String] = [
+        "account transfer": "incomingTransfer",
+    ]
+
+    /// Maps a myBCA income notification category to its income preset key, ignoring edge spaces and case.
+    public static func incomePresetKey(forBCACategory category: String) -> String? {
+        let normalized = category.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return bcaIncomeCategoryTable[normalized]
     }
 }

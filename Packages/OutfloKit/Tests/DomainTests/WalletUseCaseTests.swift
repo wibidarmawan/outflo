@@ -303,4 +303,54 @@ import Testing
         #expect(await transactions.saveAllCount == 1)
         #expect(await transactions.saveCount == 0)
     }
+
+    // MARK: - Source apps
+
+    @Test func sourceAppsAreTrimmedAndDeduplicated() async throws {
+        let gopay = makeWallet(name: "GoPay", type: .ewallet)
+        let wallets = FakeWalletRepository([gopay])
+        let updateSourceApps = UpdateWalletSourceApps(wallets: wallets)
+
+        let updated = try await updateSourceApps(
+            walletID: gopay.id,
+            appNames: [" GoPay ", "gopay", "", "Gojek"]
+        )
+
+        #expect(updated.sourceAppNames == ["GoPay", "Gojek"])
+        #expect(await wallets.wallet(id: gopay.id)?.sourceAppNames == ["GoPay", "Gojek"])
+    }
+
+    @Test func sourceAppOfAnotherWalletIsRefused() async throws {
+        let bca = makeWallet(name: "BCA", sourceAppNames: ["myBCA"])
+        let gopay = makeWallet(name: "GoPay", type: .ewallet, sourceAppNames: ["GoPay"])
+        let wallets = FakeWalletRepository([bca, gopay])
+        let updateSourceApps = UpdateWalletSourceApps(wallets: wallets)
+
+        await #expect(throws: DomainError.sourceAppInUse) {
+            try await updateSourceApps(walletID: gopay.id, appNames: ["MYBCA"])
+        }
+        #expect(await wallets.wallet(id: gopay.id)?.sourceAppNames == ["GoPay"])
+    }
+
+    @Test func walletKeepsItsOwnSourceApps() async throws {
+        let bca = makeWallet(name: "BCA", sourceAppNames: ["myBCA"])
+        let wallets = FakeWalletRepository([bca])
+        let updateSourceApps = UpdateWalletSourceApps(wallets: wallets)
+
+        let updated = try await updateSourceApps(
+            walletID: bca.id,
+            appNames: ["MYBCA", "BCA mobile"]
+        )
+
+        #expect(updated.sourceAppNames == ["MYBCA", "BCA mobile"])
+        #expect(await wallets.wallet(id: bca.id)?.sourceAppNames == ["MYBCA", "BCA mobile"])
+    }
+
+    @Test func unknownWalletThrowsNotFound() async throws {
+        let updateSourceApps = UpdateWalletSourceApps(wallets: FakeWalletRepository())
+
+        await #expect(throws: DomainError.notFound) {
+            try await updateSourceApps(walletID: UUID(), appNames: ["myBCA"])
+        }
+    }
 }

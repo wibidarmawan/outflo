@@ -65,6 +65,53 @@ import Testing
         #expect(pending.map(\.id) == [unrecognized.id, unknownKind.id, duplicate.id, guessed.id, newest.id])
     }
 
+    @Test func pendingOrderPutsMissingWalletBeforeGuessed() async throws {
+        let walletID = UUID()
+        let newest = Fixtures.make(date: Fixtures.referenceDate, walletID: walletID)
+        let guessed = Fixtures.make(date: Fixtures.referenceDate.addingTimeInterval(-50), walletID: walletID, categoryGuessed: true)
+        let missingWallet = Fixtures.make(date: Fixtures.referenceDate.addingTimeInterval(-100), walletID: nil)
+        let duplicate = Fixtures.make(date: Fixtures.referenceDate.addingTimeInterval(-200), possibleDuplicate: true, walletID: walletID)
+        let repository = FakeTransactionRepository([newest, guessed, missingWallet, duplicate])
+
+        let pending = try await GetPendingTransactions(transactions: repository)()
+
+        #expect(pending.map(\.id) == [duplicate.id, missingWallet.id, guessed.id, newest.id])
+    }
+
+    @Test func pendingCountLeavesOutPromos() async throws {
+        let regular = Fixtures.make()
+        var pendingPromo = Fixtures.make()
+        pendingPromo.possiblePromo = true
+        let confirmed = Fixtures.make(status: .confirmed)
+        let repository = FakeTransactionRepository([regular, pendingPromo, confirmed])
+
+        let count = try await GetPendingCount(transactions: repository)()
+
+        #expect(count == 1)
+    }
+
+    @Test func deletePendingPromosKeepsConfirmedAndOtherRows() async throws {
+        let regularPending = Fixtures.make()
+        var firstPromo = Fixtures.make()
+        firstPromo.possiblePromo = true
+        var secondPromo = Fixtures.make()
+        secondPromo.possiblePromo = true
+        var confirmedPromo = Fixtures.make(status: .confirmed)
+        confirmedPromo.possiblePromo = true
+        let repository = FakeTransactionRepository([regularPending, firstPromo, secondPromo, confirmedPromo])
+        let deletePromos = DeletePendingPromos(transactions: repository)
+
+        let deleted = try await deletePromos()
+
+        #expect(deleted == 2)
+        #expect(await repository.all() == [regularPending, confirmedPromo])
+        #expect(await repository.deleteAllCount == 1)
+
+        let deletedAgain = try await deletePromos()
+        #expect(deletedAgain == 0)
+        #expect(await repository.deleteAllCount == 1)
+    }
+
     @Test func confirmRejectsMissingAmount() async throws {
         let unrecognized = Fixtures.make(amount: nil, parseResult: .unrecognized)
         let repository = FakeTransactionRepository([unrecognized])
@@ -82,8 +129,12 @@ import Testing
         let withAmounts = (0..<3).map { _ in Fixtures.make() }
         let unrecognized = Fixtures.make(amount: nil, parseResult: .unrecognized)
         let repository = FakeTransactionRepository(withAmounts + [unrecognized])
+        let findMatches = FindTransferMatches(transactions: repository, dismissals: FakeTransferDismissalRepository())
 
-        let confirmedCount = try await ConfirmAllPendingTransactions(transactions: repository)()
+        let confirmedCount = try await ConfirmAllPendingTransactions(
+            transactions: repository,
+            findTransferMatches: findMatches
+        )()
 
         #expect(confirmedCount == 3)
         let stillPending = try await GetPendingTransactions(transactions: repository)()
@@ -101,11 +152,50 @@ import Testing
 
     @Test func confirmAllWritesOnce() async throws {
         let repository = FakeTransactionRepository((0..<3).map { _ in Fixtures.make() })
+        let findMatches = FindTransferMatches(transactions: repository, dismissals: FakeTransferDismissalRepository())
 
-        _ = try await ConfirmAllPendingTransactions(transactions: repository)()
+        _ = try await ConfirmAllPendingTransactions(
+            transactions: repository,
+            findTransferMatches: findMatches
+        )()
 
         #expect(await repository.saveCount == 0)
         #expect(await repository.saveAllCount == 1)
+    }
+
+    @Test func confirmAllSkipsMatchedRows() async throws {
+        let bcaID = UUID()
+        let goPayID = UUID()
+        let outgoing = Fixtures.make(
+            amount: 101_000,
+            date: Fixtures.referenceDate,
+            kind: .expense,
+            walletID: bcaID
+        )
+        let incoming = Fixtures.make(
+            amount: 100_000,
+            date: Fixtures.referenceDate.addingTimeInterval(120),
+            kind: .income,
+            walletID: goPayID
+        )
+        let regular = Fixtures.make(
+            amount: 25_000,
+            date: Fixtures.referenceDate.addingTimeInterval(3_600),
+            kind: .expense,
+            walletID: bcaID
+        )
+        let repository = FakeTransactionRepository([outgoing, incoming, regular])
+        let findMatches = FindTransferMatches(transactions: repository, dismissals: FakeTransferDismissalRepository())
+
+        let confirmedCount = try await ConfirmAllPendingTransactions(
+            transactions: repository,
+            findTransferMatches: findMatches
+        )()
+
+        #expect(confirmedCount == 1)
+        #expect(await repository.transaction(id: regular.id)?.status == .confirmed)
+        #expect(await repository.transaction(id: outgoing.id)?.status == .pending)
+        #expect(await repository.transaction(id: incoming.id)?.status == .pending)
     }
 
     @Test func updateKeepsConfirmedStatus() async throws {

@@ -84,4 +84,29 @@ import Testing
 
         #expect(try await container.getCategories().count == 8)
     }
+
+    @Test func containerReadsAppName() async throws {
+        let store = try OutfloStore.makeContainer(inMemory: true)
+        let defaults = try #require(UserDefaults(suiteName: "test-\(UUID())"))
+        let container = AppContainer(store: store, defaults: defaults, now: { Self.fixedDate })
+        let created = try await container.addWallet(preset: nil, name: "GoPay", balance: 0)
+        let gopay = try await container.updateWalletSourceApps(walletID: created.id, appNames: ["GoPay"])
+        let notification = IncomingNotification(
+            title: "GoPay",
+            body: "Pembayaran Rp20.000 ke Toko A",
+            date: Self.fixedDate,
+            appName: "GoPay"
+        )
+
+        let result = try await container.logNotification(notification)
+
+        guard case .stored(let transaction) = result else {
+            Issue.record("Expected stored transaction, got \(result)")
+            return
+        }
+        #expect(transaction.parseResult == .unrecognized)
+        #expect(transaction.amount == 20_000)
+        #expect(transaction.kind == .expense)
+        #expect(transaction.walletID == gopay.id)
+    }
 }

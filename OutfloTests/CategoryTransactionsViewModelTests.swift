@@ -105,7 +105,7 @@ import Testing
 
     @Test func drillInSkipsUncountedRows() async throws {
         try await logSpending("You spent IDR 7,500.00 at Groceries.", hoursAgo: 1)
-        try await logSpending("You paid IDR 500,000.00 to someone.", hoursAgo: 2)
+        try await logSpending("Your card was used.", hoursAgo: 2)
         var unrecognized = try #require(try await transactions().first { $0.parseResult == .unrecognized })
         unrecognized.amount = 500_000
         unrecognized.kind = .expense
@@ -118,7 +118,7 @@ import Testing
     }
 
     @Test func unrecognizedWithoutAmountIsLeftOut() async throws {
-        try await logSpending("You paid IDR 500,000.00 to someone.", hoursAgo: 1)
+        try await logSpending("Your card was used.", hoursAgo: 1)
         let viewModel = makeViewModel(scope: .day(calendar.startOfDay(for: now), kind: .expense))
 
         await viewModel.load()

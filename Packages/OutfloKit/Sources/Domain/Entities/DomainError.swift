@@ -23,4 +23,6 @@ public enum DomainError: Error, Equatable, Sendable {
     case missingWallet
     case categoryKindMismatch
     case cannotChangeAdjustment
+    /// Another wallet already claims one of the source app names.
+    case sourceAppInUse
 }

@@ -224,9 +224,10 @@ struct TransactionFormView: View {
         isSaving = true
         defer { isSaving = false }
         do {
-            if case .review = viewModel.mode {
+            switch viewModel.mode {
+            case .review, .reviewAsTransfer:
                 try await viewModel.confirm()
-            } else {
+            case .add, .edit:
                 try await viewModel.save()
             }
             if viewModel.ruleSuggestion != nil {
@@ -279,7 +280,7 @@ struct TransactionFormView: View {
         switch viewModel.mode {
         case .add: "form.title.add"
         case .edit: "form.title.edit"
-        case .review: "form.title.review"
+        case .review, .reviewAsTransfer: "form.title.review"
         }
     }
 
@@ -287,7 +288,7 @@ struct TransactionFormView: View {
         switch viewModel.mode {
         case .add: "form.add"
         case .edit: "form.save"
-        case .review: "form.confirm"
+        case .review, .reviewAsTransfer: "form.confirm"
         }
     }
 

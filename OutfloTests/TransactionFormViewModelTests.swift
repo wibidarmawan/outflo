@@ -71,7 +71,7 @@ import Testing
     }
 
     @Test func reviewConfirmSavesThenConfirms() async throws {
-        let unrecognized = try await logNotification("You paid IDR 500,000.00 to someone.")
+        let unrecognized = try await logNotification("Your card was used.")
         let groceries = try await container.addCategory(name: "Groceries", kind: .expense)
         let viewModel = makeViewModel(mode: .review(unrecognized))
         await viewModel.load()
@@ -238,7 +238,7 @@ import Testing
     }
 
     @Test func reviewUnknownKindNeedsChoice() async throws {
-        let unrecognized = try await logNotification("You paid IDR 500,000.00 to someone.")
+        let unrecognized = try await logNotification("Your card was used.")
         #expect(unrecognized.kind == nil)
         let viewModel = makeViewModel(mode: .review(unrecognized))
         await viewModel.load()
@@ -414,5 +414,20 @@ import Testing
         let pending = try await container.getPendingTransactions()
         #expect(pending.first { $0.id == second.id }?.categoryID == food.id)
         #expect(pending.first { $0.id == third.id }?.categoryID == food.id)
+    }
+
+    @Test func reviewAsTransferStartsOnTransfer() async throws {
+        let bca = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 500_000)
+        let expense = try await logNotification("You spent IDR 100,000.00 at Account Transfer.")
+        #expect(expense.kind == .expense)
+        #expect(expense.walletID == bca.id)
+
+        let viewModel = makeViewModel(mode: .reviewAsTransfer(expense))
+        await viewModel.load()
+
+        #expect(viewModel.kind == .transfer)
+        #expect(viewModel.wallet == bca)
+        #expect(viewModel.destinationWallet == nil)
+        #expect(viewModel.category == nil)
     }
 }
