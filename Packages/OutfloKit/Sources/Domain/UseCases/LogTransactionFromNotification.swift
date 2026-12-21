@@ -18,6 +18,7 @@ public enum IntakeResult: Equatable, Sendable {
 public struct LogTransactionFromNotification: Sendable {
     private let transactions: any TransactionRepository
     private let categories: any CategoryRepository
+    private let resolveCategory: ResolveCategory
     private let wallets: any WalletRepository
     private let intakeStatus: any IntakeStatusRepository
     private let parser: any NotificationParsing
@@ -29,6 +30,7 @@ public struct LogTransactionFromNotification: Sendable {
     public init(
         transactions: any TransactionRepository,
         categories: any CategoryRepository,
+        categoryRules: any CategoryRuleRepository,
         wallets: any WalletRepository,
         intakeStatus: any IntakeStatusRepository,
         parser: any NotificationParsing,
@@ -36,6 +38,7 @@ public struct LogTransactionFromNotification: Sendable {
     ) {
         self.transactions = transactions
         self.categories = categories
+        resolveCategory = ResolveCategory(categories: categories, rules: categoryRules)
         self.wallets = wallets
         self.intakeStatus = intakeStatus
         self.parser = parser
@@ -130,8 +133,16 @@ public struct LogTransactionFromNotification: Sendable {
         transaction.kind = kind == .expense ? .expense : .income
         transaction.label = label
         transaction.parseResult = .ok
-        if kind == .expense {
-            transaction.categoryID = await findOrCreateExpenseCategoryID(named: label)
+        switch try? await resolveCategory(label: label, kind: kind) {
+        case .category(let id, let guessed):
+            transaction.categoryID = id
+            transaction.categoryGuessed = guessed
+        case .presetsNotApplied:
+            if kind == .expense {
+                transaction.categoryID = await findOrCreateExpenseCategoryID(named: label)
+            }
+        case nil:
+            break
         }
         return transaction
     }

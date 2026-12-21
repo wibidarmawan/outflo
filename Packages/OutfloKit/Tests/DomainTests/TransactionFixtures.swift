@@ -53,4 +53,18 @@ enum TransactionFixtures {
     static func jakarta(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 12, _ minute: Int = 0) -> Date {
         jakartaCalendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute)) ?? referenceDate
     }
+
+    /// Builds stored preset categories from `presets`.
+    static func presetCategories(_ presets: [CategoryPreset]) -> [Domain.Category] {
+        presets.map { preset in
+            Domain.Category(
+                name: preset.name,
+                origin: .preset,
+                colorKey: preset.colorKey,
+                symbolName: preset.symbolName,
+                kind: preset.kind,
+                presetKey: preset.key
+            )
+        }
+    }
 }

@@ -347,10 +347,12 @@ import Testing
         let container = try OutfloStore.makeContainer(inMemory: true)
         let transactions = SwiftDataTransactionRepository(modelContainer: container)
         let categories = SwiftDataCategoryRepository(modelContainer: container)
+        let categoryRules = SwiftDataCategoryRuleRepository(modelContainer: container)
         let wallets = SwiftDataWalletRepository(modelContainer: container)
         let intake = LogTransactionFromNotification(
             transactions: transactions,
             categories: categories,
+            categoryRules: categoryRules,
             wallets: wallets,
             intakeStatus: InMemoryIntakeStatusRepository(),
             parser: BCANotificationParser(),

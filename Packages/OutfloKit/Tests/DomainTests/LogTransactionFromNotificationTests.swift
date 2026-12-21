@@ -13,6 +13,7 @@ import Testing
     private static let fixedNow = Date(timeIntervalSince1970: 1_800_000_000)
     private let transactions = FakeTransactionRepository()
     private let categories = FakeCategoryRepository()
+    private let categoryRules = FakeCategoryRuleRepository()
     private let wallets = FakeWalletRepository()
     private let intakeStatus = FakeIntakeStatusRepository()
 
@@ -22,11 +23,13 @@ import Testing
         _ parser: FakeParser,
         transactions: (any TransactionRepository)? = nil,
         categories: (any CategoryRepository)? = nil,
+        categoryRules: (any CategoryRuleRepository)? = nil,
         wallets: (any WalletRepository)? = nil
     ) -> LogTransactionFromNotification {
         LogTransactionFromNotification(
             transactions: transactions ?? self.transactions,
             categories: categories ?? self.categories,
+            categoryRules: categoryRules ?? self.categoryRules,
             wallets: wallets ?? self.wallets,
             intakeStatus: intakeStatus,
             parser: parser,
@@ -198,7 +201,7 @@ import Testing
         #expect(transaction.parseResult == .ok)
     }
 
-    @Test func incomeGetsNoCategory() async throws {
+    @Test func incomeBeforePresetsGetsNoCategory() async throws {
         let existing = Domain.Category(name: "Groceries", origin: .user, colorKey: .pink, symbolName: CategoryCatalog.defaultSymbolName)
         await categories.save(existing)
         let before = await categories.all()
@@ -318,5 +321,67 @@ import Testing
         _ = try await makeUseCase(FakeParser())(notification)
 
         #expect(await intakeStatus.status().lastReceivedAt == Self.fixedNow)
+    }
+
+    // MARK: - Preset resolution
+
+    @Test func spendingAfterPresetsCreatesNoCategory() async throws {
+        let presets = TransactionFixtures.presetCategories(CategoryPresets.defaultSelection)
+        let food = try #require(presets.first { $0.kind == .expense && $0.presetKey == "food" })
+        let categories = FakeCategoryRepository(presets)
+
+        let transaction = try stored(
+            try await makeUseCase(foodParser, categories: categories)(financialDiary(foodBody, at: Self.fixedNow))
+        )
+
+        #expect(transaction.categoryID == food.id)
+        #expect(transaction.categoryGuessed == false)
+        #expect(await categories.all().count == presets.count)
+    }
+
+    @Test func incomeAfterPresetsGoesToOtherGuessed() async throws {
+        let presets = TransactionFixtures.presetCategories(CategoryPresets.defaultSelection)
+        let incomeOther = try #require(presets.first { $0.kind == .income && $0.isOther })
+        let categories = FakeCategoryRepository(presets)
+
+        let transaction = try stored(
+            try await makeUseCase(incomeParser, categories: categories)(financialDiary(incomeBody, at: Self.fixedNow))
+        )
+
+        #expect(transaction.categoryID == incomeOther.id)
+        #expect(transaction.categoryGuessed == true)
+        #expect(await categories.all().count == presets.count)
+    }
+
+    @Test func intakeBeforePresetsUsesLegacyCategories() async throws {
+        var parser = foodParser
+        parser.outcomes[incomeBody] = .transaction(kind: .income, amount: 11_000_000, label: "**PAY **BIT")
+        let useCase = makeUseCase(parser)
+
+        let spending = try stored(try await useCase(financialDiary(foodBody, at: Self.fixedNow)))
+        let income = try stored(try await useCase(financialDiary(incomeBody, at: Self.fixedNow.addingTimeInterval(1))))
+
+        let created = try #require(await categories.all().first)
+        #expect(await categories.all().count == 1)
+        #expect(created.origin == .bca)
+        #expect(created.name == "Food & Beverage")
+        #expect(spending.categoryID == created.id)
+        #expect(income.categoryID == nil)
+    }
+
+    @Test func failedRuleLookupStoresUncategorized() async throws {
+        let presets = TransactionFixtures.presetCategories(CategoryPresets.defaultSelection)
+        let categories = FakeCategoryRepository(presets)
+        let useCase = makeUseCase(
+            foodParser,
+            categories: categories,
+            categoryRules: FailingCategoryRuleRepository()
+        )
+
+        let transaction = try stored(try await useCase(financialDiary(foodBody, at: Self.fixedNow)))
+
+        #expect(transaction.categoryID == nil)
+        #expect(transaction.parseResult == .ok)
+        #expect(await transactions.all() == [transaction])
     }
 }

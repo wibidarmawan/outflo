@@ -73,6 +73,7 @@ final class AppContainer {
     ) {
         let transactions = SwiftDataTransactionRepository(modelContainer: store)
         let categories = SwiftDataCategoryRepository(modelContainer: store)
+        let categoryRules = SwiftDataCategoryRuleRepository(modelContainer: store)
         let wallets = SwiftDataWalletRepository(modelContainer: store)
         let settings = UserDefaultsSettingsRepository(defaults: defaults)
         let intakeStatus = UserDefaultsIntakeStatusRepository(defaults: defaults)
@@ -83,6 +84,7 @@ final class AppContainer {
         logTransactionFromNotification = LogTransactionFromNotification(
             transactions: transactions,
             categories: categories,
+            categoryRules: categoryRules,
             wallets: wallets,
             intakeStatus: intakeStatus,
             parser: BCANotificationParser(),
