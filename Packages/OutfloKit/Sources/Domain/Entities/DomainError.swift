@@ -15,6 +15,8 @@ public enum DomainError: Error, Equatable, Sendable {
     case notFound
     /// myBCA categories come back with the next notification, so only the owner's own can be deleted.
     case cannotDeleteBCACategory
+    /// Each kind's Other category is required as the fallback and cannot be deleted.
+    case cannotDeleteOtherCategory
     case duplicateWalletName
     case walletInUse
     case sameWallet
