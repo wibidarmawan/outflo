@@ -140,6 +140,11 @@ extension AppContainer {
 
     /// The first-run walkthrough's ViewModel.
     func makeOnboardingViewModel(settingsStore: AppSettingsStore) -> OnboardingViewModel {
-        OnboardingViewModel(settingsStore: settingsStore, requestBadgeAuthorization: { await BadgeUpdater().requestAuthorization() })
+        OnboardingViewModel(
+            settingsStore: settingsStore,
+            getWallets: getWallets,
+            applyCategoryPresets: applyCategoryPresets,
+            requestBadgeAuthorization: { await BadgeUpdater().requestAuthorization() }
+        )
     }
 }

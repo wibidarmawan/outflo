@@ -78,7 +78,7 @@ struct RootView: View {
             }
         }
         .fullScreenCover(isPresented: isShowingOnboarding) {
-            OnboardingView(viewModel: onboardingViewModel)
+            OnboardingView(viewModel: onboardingViewModel, makeAddWalletViewModel: makeAddWalletViewModel)
                 .appearance(settingsStore.settings)
         }
         .fullScreenCover(isPresented: isShowingWhatsNew) {

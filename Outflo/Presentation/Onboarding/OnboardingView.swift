@@ -14,6 +14,9 @@ struct OnboardingView: View {
     // MARK: - Properties
 
     @Bindable var viewModel: OnboardingViewModel
+    let makeAddWalletViewModel: () -> AddWalletViewModel
+    @State private var isAddingWallet = false
+    @State private var isShowingFailure = false
 
     // MARK: - Body
 
@@ -24,6 +27,19 @@ struct OnboardingView: View {
                     HowItWorksIllustration()
                 }
                 .tag(OnboardingViewModel.Page.howItWorks)
+
+                OnboardingPage(titleKey: "onboarding.wallets.title", bodyKey: "onboarding.wallets.body") {
+                    WalletsStepContent(wallets: viewModel.wallets) {
+                        isAddingWallet = true
+                    }
+                }
+                .tag(OnboardingViewModel.Page.addWallets)
+
+                OnboardingPage(titleKey: "onboarding.categories.title", bodyKey: "onboarding.categories.body") {
+                    CategoryPresetGrid(selection: $viewModel.selection)
+                        .disabled(viewModel.isFinishing)
+                }
+                .tag(OnboardingViewModel.Page.chooseCategories)
 
                 OnboardingPage(titleKey: "onboarding.automation.title", bodyKey: "onboarding.automation.body") {
                     AutomationSteps()
@@ -37,24 +53,42 @@ struct OnboardingView: View {
             }
             .tabViewStyle(.page(indexDisplayMode: .always))
             .indexViewStyle(.page(backgroundDisplayMode: .always))
+            .background(Color(.systemGroupedBackground))
             .safeAreaInset(edge: .bottom) {
                 primaryButton
                     .padding()
+                    .background(Color(.systemGroupedBackground))
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("onboarding.skip", action: viewModel.skip)
+                    Button("onboarding.skip") {
+                        Task { await skip() }
+                    }
+                    .disabled(viewModel.isFinishing)
                 }
+            }
+            .sheet(isPresented: $isAddingWallet) {
+                Task { await viewModel.loadWallets() }
+            } content: {
+                AddWalletView(viewModel: makeAddWalletViewModel())
+            }
+            .alert("form.error.save", isPresented: $isShowingFailure) {
+                Button("form.ok", role: .cancel) {}
             }
         }
         .interactiveDismissDisabled()
+        .task {
+            await viewModel.loadWallets()
+        }
     }
 
     // MARK: - Subviews
 
     /// One button that stays put while pages slide; only its title and action follow the page.
     private var primaryButton: some View {
-        Button(action: primaryAction) {
+        Button {
+            Task { await primaryAction() }
+        } label: {
             Text(primaryTitleKey)
                 .frame(maxWidth: .infinity)
                 // The fill is the label-color tint, so the title takes the background color to stay readable.
@@ -63,39 +97,55 @@ struct OnboardingView: View {
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
+        .disabled(viewModel.isFinishing)
         .animation(.default, value: viewModel.page)
+        .animation(.default, value: viewModel.wallets.isEmpty)
     }
 
     private var primaryTitleKey: LocalizedStringKey {
         switch viewModel.page {
-        case .howItWorks, .setUpAutomation: "onboarding.continue"
-        case .badgePermission: "onboarding.badge.allow"
+        case .addWallets:
+            viewModel.wallets.isEmpty ? "onboarding.wallets.skip" : "onboarding.continue"
+        case .howItWorks, .chooseCategories, .setUpAutomation:
+            "onboarding.continue"
+        case .badgePermission:
+            "onboarding.badge.allow"
         }
     }
 
     // MARK: - Actions
 
-    private func primaryAction() {
-        guard viewModel.page != .badgePermission else {
-            Task { await viewModel.requestBadgePermission() }
-            return
+    private func primaryAction() async {
+        do {
+            if viewModel.page == .badgePermission {
+                try await viewModel.requestBadgePermission()
+            } else {
+                try await viewModel.next()
+            }
+        } catch {
+            isShowingFailure = true
         }
-        withAnimation {
-            viewModel.next()
+    }
+
+    private func skip() async {
+        do {
+            try await viewModel.skip()
+        } catch {
+            isShowingFailure = true
         }
     }
 }
 
 // MARK: - Page
 
-/// One onboarding page: a title, one short paragraph, and an illustration.
-private struct OnboardingPage<Illustration: View>: View {
+/// One onboarding page: a title, one short paragraph, and its content.
+private struct OnboardingPage<Content: View>: View {
     /// Space under the content so the last line clears the page dots.
     private static var pageIndicatorClearance: CGFloat { 48 }
 
     let titleKey: LocalizedStringKey
     let bodyKey: LocalizedStringKey
-    @ViewBuilder let illustration: Illustration
+    @ViewBuilder let content: Content
 
     var body: some View {
         ScrollView {
@@ -104,13 +154,73 @@ private struct OnboardingPage<Illustration: View>: View {
                     .font(.largeTitle.bold())
                 Text(bodyKey)
                     .foregroundStyle(.secondary)
-                illustration
+                content
                     .padding(.top, 16)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal)
             .padding(.bottom, Self.pageIndicatorClearance)
         }
+    }
+}
+
+// MARK: - Wallets step
+
+/// Lists wallets added during onboarding with a button to add more.
+private struct WalletsStepContent: View {
+    private static let cardCornerRadius: CGFloat = 20
+
+    let wallets: [Wallet]
+    let onAddWallet: () -> Void
+    @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let language = AppLanguage(locale: locale)
+        VStack(alignment: .leading, spacing: 16) {
+            if !wallets.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(Array(wallets.enumerated()), id: \.element.id) { index, wallet in
+                        walletRow(wallet, language: language)
+                        if index < wallets.count - 1 {
+                            Divider()
+                                .padding(.leading, 56)
+                        }
+                    }
+                }
+                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
+            }
+
+            Button(action: onAddWallet) {
+                Label("wallets.add", systemImage: "plus")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+        }
+    }
+
+    private func walletRow(_ wallet: Wallet, language: AppLanguage) -> some View {
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let layout = isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            WalletIcon(wallet: wallet)
+                .accessibilityHidden(true)
+            Text(verbatim: WalletDisplayName.name(for: wallet, language: language))
+                .foregroundStyle(.primary)
+            if !isStacked {
+                Spacer(minLength: 8)
+            }
+            Text(verbatim: MoneyFormatter.signedString(wallet.openingBalance, language: language))
+                .fontWeight(.medium)
+                .monospacedDigit()
+                .foregroundStyle(.primary)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -159,7 +269,7 @@ private struct HowItWorksIllustration: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
-            .background(.background.secondary, in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
+            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
 
             Image(systemName: "arrow.down")
                 .font(.title3)
@@ -181,7 +291,7 @@ private struct HowItWorksIllustration: View {
                     .monospacedDigit()
             }
             .padding()
-            .background(.background.secondary, in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
+            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
         }
         .accessibilityElement(children: .combine)
     }
