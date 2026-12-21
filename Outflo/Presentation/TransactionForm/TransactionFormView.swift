@@ -20,6 +20,9 @@ struct TransactionFormView: View {
     @State private var viewModel: TransactionFormViewModel
     @State private var isSaving = false
     @State private var errorMessageKey: LocalizedStringKey?
+    @State private var shouldDismissAfterError = false
+    @State private var isShowingRulePrompt = false
+    @State private var isShowingApplyPrompt = false
     @FocusState private var isAmountFocused: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
@@ -45,7 +48,28 @@ struct TransactionFormView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
             .alert(errorMessageKey ?? "form.error.save", isPresented: isShowingError) {
-                Button("form.ok", role: .cancel) {}
+                Button("form.ok", role: .cancel) {
+                    if shouldDismissAfterError {
+                        shouldDismissAfterError = false
+                        dismiss()
+                    }
+                }
+            }
+            .alert(rulePromptTitle, isPresented: $isShowingRulePrompt) {
+                Button("rule.prompt.always") {
+                    Task { await rememberRule() }
+                }
+                Button("rule.prompt.once", role: .cancel) {
+                    dismiss()
+                }
+            }
+            .alert("rule.apply.title \(viewModel.pendingMatchCount)", isPresented: $isShowingApplyPrompt) {
+                Button("rule.apply.confirm") {
+                    Task { await applyRuleToPending() }
+                }
+                Button("rule.apply.skip", role: .cancel) {
+                    dismiss()
+                }
             }
             .disabled(isSaving)
         }
@@ -205,7 +229,11 @@ struct TransactionFormView: View {
             } else {
                 try await viewModel.save()
             }
-            dismiss()
+            if viewModel.ruleSuggestion != nil {
+                isShowingRulePrompt = true
+            } else {
+                dismiss()
+            }
         } catch DomainError.sameWallet {
             errorMessageKey = "form.error.sameWallet"
         } catch {
@@ -213,7 +241,39 @@ struct TransactionFormView: View {
         }
     }
 
+    private func rememberRule() async {
+        do {
+            try await viewModel.rememberSuggestedRule()
+            if viewModel.pendingMatchCount > 0 {
+                isShowingApplyPrompt = true
+            } else {
+                dismiss()
+            }
+        } catch {
+            shouldDismissAfterError = true
+            errorMessageKey = "form.error.save"
+        }
+    }
+
+    private func applyRuleToPending() async {
+        do {
+            try await viewModel.applySuggestedRuleToPending()
+            dismiss()
+        } catch {
+            shouldDismissAfterError = true
+            errorMessageKey = "form.error.save"
+        }
+    }
+
     // MARK: - Text
+
+    private var rulePromptTitle: Text {
+        guard let suggestion = viewModel.ruleSuggestion else {
+            return Text(verbatim: "")
+        }
+        let categoryName = CategoryDisplayName.name(for: viewModel.ruleSuggestionCategory, language: AppLanguage(locale: locale))
+        return Text("rule.prompt.title \(suggestion.label) \(categoryName)")
+    }
 
     private var titleKey: LocalizedStringKey {
         switch viewModel.mode {

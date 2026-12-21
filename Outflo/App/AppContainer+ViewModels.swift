@@ -93,6 +93,10 @@ extension AppContainer {
             addCategory: addCategory,
             deleteCategory: deleteCategory,
             countCategoryTransactions: countCategoryTransactions,
+            suggestCategoryRule: suggestCategoryRule,
+            rememberCategoryRule: rememberCategoryRule,
+            countRuleMatches: countRuleMatches,
+            applyCategoryRuleToPending: applyCategoryRuleToPending,
             now: now
         )
     }
