@@ -22,7 +22,7 @@ public struct Wallet: Equatable, Identifiable, Sendable {
     /// Transactions dated before this do not affect the balance.
     public let balanceStartDate: Date
     /// The notification app names whose transactions belong to this wallet.
-    public let sourceAppNames: [String]
+    public var sourceAppNames: [String]
 
     /// Creates a wallet.
     public init(
