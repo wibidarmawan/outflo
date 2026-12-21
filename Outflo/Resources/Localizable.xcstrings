@@ -17,6 +17,22 @@
         }
       }
     },
+    "App" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
+          }
+        }
+      }
+    },
     "Body" : {
       "localizations" : {
         "en" : {
@@ -1998,18 +2014,18 @@
         }
       }
     },
-    "Stores a myBCA notification in Outflo." : {
+    "Stores a bank or e-wallet notification in Outflo." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stores a myBCA notification in Outflo."
+            "value" : "Stores a bank or e-wallet notification in Outflo."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Menyimpan notifikasi myBCA ke Outflo."
+            "value" : "Menyimpan notifikasi bank atau e-wallet di Outflo."
           }
         }
       }

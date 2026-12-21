@@ -62,6 +62,11 @@ final class AppContainer {
     let getWalletTransactions: GetWalletTransactions
     let adjustWalletBalance: AdjustWalletBalance
     let addTransfer: AddTransfer
+    let findTransferMatches: FindTransferMatches
+    let mergeTransferMatch: MergeTransferMatch
+    let dismissTransferMatch: DismissTransferMatch
+    let deletePendingPromos: DeletePendingPromos
+    let updateWalletSourceApps: UpdateWalletSourceApps
     let migrateToWallets: MigrateToWallets
 
     // MARK: - Init
@@ -84,6 +89,8 @@ final class AppContainer {
         let wallets = SwiftDataWalletRepository(modelContainer: store)
         let settings = UserDefaultsSettingsRepository(defaults: defaults)
         let intakeStatus = UserDefaultsIntakeStatusRepository(defaults: defaults)
+        let transferDismissals = UserDefaultsTransferDismissalRepository(defaults: defaults)
+        let findTransferMatches = FindTransferMatches(transactions: transactions, dismissals: transferDismissals)
 
         self.storeFailed = storeFailed
         self.now = now
@@ -103,10 +110,7 @@ final class AppContainer {
         confirmTransaction = ConfirmTransaction(transactions: transactions)
         confirmAllPendingTransactions = ConfirmAllPendingTransactions(
             transactions: transactions,
-            findTransferMatches: FindTransferMatches(
-                transactions: transactions,
-                dismissals: UserDefaultsTransferDismissalRepository(defaults: defaults)
-            )
+            findTransferMatches: findTransferMatches
         )
         updateTransaction = UpdateTransaction(transactions: transactions, categories: categories)
         deleteTransaction = DeleteTransaction(transactions: transactions)
@@ -135,6 +139,11 @@ final class AppContainer {
         getWalletTransactions = GetWalletTransactions(transactions: transactions)
         adjustWalletBalance = AdjustWalletBalance(wallets: wallets, transactions: transactions, now: now)
         addTransfer = AddTransfer(transactions: transactions, wallets: wallets, now: now)
+        self.findTransferMatches = findTransferMatches
+        mergeTransferMatch = MergeTransferMatch(transactions: transactions, categories: categories)
+        dismissTransferMatch = DismissTransferMatch(dismissals: transferDismissals)
+        deletePendingPromos = DeletePendingPromos(transactions: transactions)
+        updateWalletSourceApps = UpdateWalletSourceApps(wallets: wallets)
         migrateToWallets = MigrateToWallets(wallets: wallets, transactions: transactions, now: now)
     }
 
