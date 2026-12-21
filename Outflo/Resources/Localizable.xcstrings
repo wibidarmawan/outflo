@@ -34,7 +34,6 @@
       }
     },
     "categories.other.footer" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -51,7 +50,6 @@
       }
     },
     "categories.preset.add %@" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -68,7 +66,6 @@
       }
     },
     "categories.rules.empty" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -85,7 +82,6 @@
       }
     },
     "categories.rules.footer" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -102,7 +98,6 @@
       }
     },
     "categories.section.recommended" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -119,7 +114,6 @@
       }
     },
     "categories.section.rules" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1281,7 +1275,6 @@
       }
     },
     "onboarding.categories.body" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1298,7 +1291,6 @@
       }
     },
     "onboarding.categories.title" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1443,7 +1435,6 @@
       }
     },
     "onboarding.wallets.body" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1460,7 +1451,6 @@
       }
     },
     "onboarding.wallets.skip" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1477,7 +1467,6 @@
       }
     },
     "onboarding.wallets.title" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1526,7 +1515,6 @@
       }
     },
     "review.categoryGuessed" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1687,7 +1675,6 @@
       }
     },
     "rule.apply.confirm" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1704,7 +1691,6 @@
       }
     },
     "rule.apply.skip" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1721,7 +1707,6 @@
       }
     },
     "rule.apply.title %lld" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1756,7 +1741,6 @@
       }
     },
     "rule.prompt.always" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1773,7 +1757,6 @@
       }
     },
     "rule.prompt.once" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1790,7 +1773,6 @@
       }
     },
     "rule.prompt.title %@ %@" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1807,7 +1789,6 @@
       }
     },
     "settings.categories" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {

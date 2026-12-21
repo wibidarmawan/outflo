@@ -25,6 +25,22 @@ extension AppContainer {
         SettingsViewModel(settingsStore: settingsStore, getIntakeStatus: getIntakeStatus, storeFailed: storeFailed)
     }
 
+    /// The Settings → Categories screen's ViewModel.
+    func makeCategorySettingsViewModel(language: AppLanguage) -> CategorySettingsViewModel {
+        CategorySettingsViewModel(
+            language: language,
+            getCategories: getCategories,
+            addCategory: addCategory,
+            deleteCategory: deleteCategory,
+            countCategoryTransactions: countCategoryTransactions,
+            applyCategoryPresets: applyCategoryPresets,
+            getCategoryRules: getCategoryRules,
+            rememberCategoryRule: rememberCategoryRule,
+            deleteCategoryRule: deleteCategoryRule,
+            changes: StoreChangeSignal()
+        )
+    }
+
     /// The Summary tab's ViewModel.
     func makeSummaryViewModel(settingsStore: AppSettingsStore) -> SummaryViewModel {
         SummaryViewModel(
