@@ -221,6 +221,21 @@ final class FakeSettingsRepository: SettingsRepository, @unchecked Sendable {
     }
 }
 
+/// In-memory dismissed transfer pairs; tests use it from one task at a time.
+final class FakeTransferDismissalRepository: TransferDismissalRepository, @unchecked Sendable {
+    private var stored: Set<TransferPair>
+
+    init(_ pairs: Set<TransferPair> = []) {
+        stored = pairs
+    }
+
+    func dismissedPairs() -> Set<TransferPair> { stored }
+
+    func dismiss(_ pair: TransferPair) {
+        stored.insert(pair)
+    }
+}
+
 /// Parser that returns scripted outcomes keyed by body.
 struct FakeParser: BankNotificationParser {
     var appName = IntakeRules.bcaAppName

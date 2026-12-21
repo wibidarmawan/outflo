@@ -81,4 +81,26 @@ import Testing
 
         #expect(status == IntakeStatus())
     }
+
+    @Test func dismissedPairsRoundTrip() throws {
+        let defaults = try makeDefaults()
+        let pairA = TransferPair(outgoingID: UUID(), incomingID: UUID())
+        let pairB = TransferPair(outgoingID: UUID(), incomingID: UUID())
+        let repository = UserDefaultsTransferDismissalRepository(defaults: defaults)
+
+        #expect(repository.dismissedPairs().isEmpty)
+
+        repository.dismiss(pairA)
+        repository.dismiss(pairB)
+        repository.dismiss(pairA)
+
+        let reloaded = UserDefaultsTransferDismissalRepository(defaults: defaults)
+        #expect(reloaded.dismissedPairs() == [pairA, pairB])
+
+        defaults.set(
+            ["not-a-pair", "bad|uuid", "\(pairA.outgoingID.uuidString)|\(pairA.incomingID.uuidString)"],
+            forKey: "dismissedTransferPairs"
+        )
+        #expect(reloaded.dismissedPairs() == [pairA])
+    }
 }

@@ -82,8 +82,12 @@ import Testing
         let withAmounts = (0..<3).map { _ in Fixtures.make() }
         let unrecognized = Fixtures.make(amount: nil, parseResult: .unrecognized)
         let repository = FakeTransactionRepository(withAmounts + [unrecognized])
+        let findMatches = FindTransferMatches(transactions: repository, dismissals: FakeTransferDismissalRepository())
 
-        let confirmedCount = try await ConfirmAllPendingTransactions(transactions: repository)()
+        let confirmedCount = try await ConfirmAllPendingTransactions(
+            transactions: repository,
+            findTransferMatches: findMatches
+        )()
 
         #expect(confirmedCount == 3)
         let stillPending = try await GetPendingTransactions(transactions: repository)()
@@ -101,11 +105,50 @@ import Testing
 
     @Test func confirmAllWritesOnce() async throws {
         let repository = FakeTransactionRepository((0..<3).map { _ in Fixtures.make() })
+        let findMatches = FindTransferMatches(transactions: repository, dismissals: FakeTransferDismissalRepository())
 
-        _ = try await ConfirmAllPendingTransactions(transactions: repository)()
+        _ = try await ConfirmAllPendingTransactions(
+            transactions: repository,
+            findTransferMatches: findMatches
+        )()
 
         #expect(await repository.saveCount == 0)
         #expect(await repository.saveAllCount == 1)
+    }
+
+    @Test func confirmAllSkipsMatchedRows() async throws {
+        let bcaID = UUID()
+        let goPayID = UUID()
+        let outgoing = Fixtures.make(
+            amount: 101_000,
+            date: Fixtures.referenceDate,
+            kind: .expense,
+            walletID: bcaID
+        )
+        let incoming = Fixtures.make(
+            amount: 100_000,
+            date: Fixtures.referenceDate.addingTimeInterval(120),
+            kind: .income,
+            walletID: goPayID
+        )
+        let regular = Fixtures.make(
+            amount: 25_000,
+            date: Fixtures.referenceDate.addingTimeInterval(3_600),
+            kind: .expense,
+            walletID: bcaID
+        )
+        let repository = FakeTransactionRepository([outgoing, incoming, regular])
+        let findMatches = FindTransferMatches(transactions: repository, dismissals: FakeTransferDismissalRepository())
+
+        let confirmedCount = try await ConfirmAllPendingTransactions(
+            transactions: repository,
+            findTransferMatches: findMatches
+        )()
+
+        #expect(confirmedCount == 1)
+        #expect(await repository.transaction(id: regular.id)?.status == .confirmed)
+        #expect(await repository.transaction(id: outgoing.id)?.status == .pending)
+        #expect(await repository.transaction(id: incoming.id)?.status == .pending)
     }
 
     @Test func updateKeepsConfirmedStatus() async throws {

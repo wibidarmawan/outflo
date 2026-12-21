@@ -101,7 +101,13 @@ final class AppContainer {
         getPendingTransactions = GetPendingTransactions(transactions: transactions)
         getPendingCount = GetPendingCount(transactions: transactions)
         confirmTransaction = ConfirmTransaction(transactions: transactions)
-        confirmAllPendingTransactions = ConfirmAllPendingTransactions(transactions: transactions)
+        confirmAllPendingTransactions = ConfirmAllPendingTransactions(
+            transactions: transactions,
+            findTransferMatches: FindTransferMatches(
+                transactions: transactions,
+                dismissals: UserDefaultsTransferDismissalRepository(defaults: defaults)
+            )
+        )
         updateTransaction = UpdateTransaction(transactions: transactions, categories: categories)
         deleteTransaction = DeleteTransaction(transactions: transactions)
         addManualTransaction = AddManualTransaction(transactions: transactions, categories: categories, now: now)
