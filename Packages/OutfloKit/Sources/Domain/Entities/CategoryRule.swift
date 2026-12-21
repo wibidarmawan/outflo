@@ -48,4 +48,18 @@ public struct CategoryRuleSuggestion: Equatable, Sendable {
         self.kind = kind
         self.categoryID = categoryID
     }
+
+    /// Whether `transaction` is a pending row of the same kind and label not yet in `categoryID`.
+    func matchesPending(_ transaction: Transaction) -> Bool {
+        guard transaction.status == .pending,
+              transaction.kind?.categoryKind == kind,
+              transaction.categoryID != categoryID,
+              let rawLabel = transaction.label
+        else {
+            return false
+        }
+        let trimmed = rawLabel.trimmingCharacters(in: .whitespacesAndNewlines)
+        let target = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !trimmed.isEmpty && trimmed.caseInsensitiveCompare(target) == .orderedSame
+    }
 }

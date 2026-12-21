@@ -23,7 +23,9 @@ enum TransactionFixtures {
         kind: TransactionKind? = .expense,
         walletID: UUID? = nil,
         destinationWalletID: UUID? = nil,
-        source: TransactionSource = .notification
+        source: TransactionSource = .notification,
+        label: String? = nil,
+        categoryGuessed: Bool = false
     ) -> Transaction {
         Transaction(
             amount: amount,
@@ -38,7 +40,9 @@ enum TransactionFixtures {
             createdAt: referenceDate,
             kind: kind,
             walletID: walletID,
-            destinationWalletID: destinationWalletID
+            destinationWalletID: destinationWalletID,
+            label: label,
+            categoryGuessed: categoryGuessed
         )
     }
 

@@ -52,6 +52,19 @@ import Testing
         #expect(pending.map(\.id) == [unrecognized.id, unknownKind.id, duplicate.id, newest.id])
     }
 
+    @Test func pendingOrderPutsGuessedAfterDuplicates() async throws {
+        let newest = Fixtures.make(date: Fixtures.referenceDate)
+        let guessed = Fixtures.make(date: Fixtures.referenceDate.addingTimeInterval(-50), categoryGuessed: true)
+        let duplicate = Fixtures.make(date: Fixtures.referenceDate.addingTimeInterval(-100), possibleDuplicate: true)
+        let unknownKind = Fixtures.make(date: Fixtures.referenceDate.addingTimeInterval(-200), kind: nil)
+        let unrecognized = Fixtures.make(amount: nil, date: Fixtures.referenceDate.addingTimeInterval(-300), parseResult: .unrecognized, kind: nil)
+        let repository = FakeTransactionRepository([newest, guessed, duplicate, unknownKind, unrecognized])
+
+        let pending = try await GetPendingTransactions(transactions: repository)()
+
+        #expect(pending.map(\.id) == [unrecognized.id, unknownKind.id, duplicate.id, guessed.id, newest.id])
+    }
+
     @Test func confirmRejectsMissingAmount() async throws {
         let unrecognized = Fixtures.make(amount: nil, parseResult: .unrecognized)
         let repository = FakeTransactionRepository([unrecognized])
