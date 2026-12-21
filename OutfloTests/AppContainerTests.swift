@@ -30,6 +30,22 @@ import Testing
         #expect(try await container.getPendingCount() == 1)
     }
 
+    @Test func activationMovesStrayBCACategoryIntoPresets() async throws {
+        let store = try OutfloStore.makeContainer(inMemory: true)
+        let defaults = try #require(UserDefaults(suiteName: "test-\(UUID())"))
+        let container = AppContainer(store: store, defaults: defaults, now: { Self.fixedDate })
+        try await container.applyCategoryPresets(CategoryPresets.defaultSelection)
+        container.makeSettingsStore().update { $0.hasCompletedCategorySetup = true }
+        let stray = Domain.Category(name: "Food & Beverage", origin: .bca, colorKey: .orange, symbolName: "fork.knife", kind: .expense)
+        try await SwiftDataCategoryRepository(modelContainer: store).save(stray)
+
+        await container.finishCategoryMigrationIfNeeded()
+
+        let categories = try await container.getCategories()
+        #expect(categories.contains { $0.origin == .bca } == false)
+        #expect(categories.contains { $0.id == stray.id } == false)
+    }
+
     @Test func intentPathRefusesWhenStoreFailed() async throws {
         let store = try OutfloStore.makeContainer(inMemory: true)
         let defaults = try #require(UserDefaults(suiteName: "test-\(UUID())"))
@@ -57,5 +73,15 @@ import Testing
 
         let balances = try await container.getWalletBalances()
         #expect(balances == [WalletBalance(wallet: wallet, balance: 250_000)])
+    }
+
+    @Test func containerWiresCategoryPresets() async throws {
+        let store = try OutfloStore.makeContainer(inMemory: true)
+        let defaults = try #require(UserDefaults(suiteName: "test-\(UUID())"))
+        let container = AppContainer(store: store, defaults: defaults, now: { Self.fixedDate })
+
+        try await container.applyCategoryPresets(CategoryPresets.defaultSelection)
+
+        #expect(try await container.getCategories().count == 8)
     }
 }

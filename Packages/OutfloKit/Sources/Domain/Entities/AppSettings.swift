@@ -17,6 +17,8 @@ public struct AppSettings: Equatable, Sendable {
     public var summaryKind: CategoryKind
     /// Whether the What's New wallet step is done.
     public var hasCompletedWalletSetup: Bool
+    /// Whether the What's New category step is done.
+    public var hasCompletedCategorySetup: Bool
 
     /// Creates settings.
     public init(
@@ -25,7 +27,8 @@ public struct AppSettings: Equatable, Sendable {
         summaryChartMode: SummaryChartMode,
         hasCompletedOnboarding: Bool,
         summaryKind: CategoryKind = .expense,
-        hasCompletedWalletSetup: Bool = false
+        hasCompletedWalletSetup: Bool = false,
+        hasCompletedCategorySetup: Bool = false
     ) {
         self.language = language
         self.theme = theme
@@ -33,6 +36,7 @@ public struct AppSettings: Equatable, Sendable {
         self.hasCompletedOnboarding = hasCompletedOnboarding
         self.summaryKind = summaryKind
         self.hasCompletedWalletSetup = hasCompletedWalletSetup
+        self.hasCompletedCategorySetup = hasCompletedCategorySetup
     }
 
     /// English, Dark, Categories chart, expenses, onboarding and wallet setup not completed.

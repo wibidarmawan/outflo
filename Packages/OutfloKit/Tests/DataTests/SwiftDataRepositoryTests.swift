@@ -290,14 +290,69 @@ import Testing
         #expect(model.entity.colorKey == CategoryCatalog.rotation[0])
     }
 
+    // MARK: - Category rules and presets
+
+    @Test func categoryRuleRepositoryCRUD() async throws {
+        let container = try OutfloStore.makeContainer(inMemory: true)
+        let rules = SwiftDataCategoryRuleRepository(modelContainer: container)
+        let categoryA = UUID()
+        let categoryB = UUID()
+        let categoryC = UUID()
+
+        var firstA = CategoryRule(label: "Groceries", kind: .expense, categoryID: categoryA)
+        let secondA = CategoryRule(label: "Minimarket", kind: .expense, categoryID: categoryA)
+        let forB = CategoryRule(label: "PT MAJU", kind: .income, categoryID: categoryB)
+
+        try await rules.save(firstA)
+        try await rules.save(secondA)
+        try await rules.save(forB)
+        #expect(try await rules.all().count == 3)
+
+        firstA.categoryID = categoryC
+        try await rules.save(firstA)
+        let afterUpdate = try await rules.all()
+        #expect(afterUpdate.count == 3)
+        #expect(afterUpdate.first { $0.id == firstA.id }?.categoryID == categoryC)
+
+        firstA.categoryID = categoryA
+        try await rules.save(firstA)
+
+        try await rules.deleteAll(categoryID: categoryA)
+        #expect(try await rules.all() == [forB])
+
+        try await rules.delete(id: UUID())
+        #expect(try await rules.all() == [forB])
+
+        try await rules.delete(id: forB.id)
+        #expect(try await rules.all().isEmpty)
+    }
+
+    @Test func presetCategoryRoundTrips() async throws {
+        let (_, categories) = try makeRepositories()
+        let salary = Domain.Category(
+            name: "Salary",
+            origin: .preset,
+            colorKey: .green,
+            symbolName: "banknote.fill",
+            kind: .income,
+            presetKey: "salary"
+        )
+
+        try await categories.save(salary)
+
+        #expect(try await categories.all() == [salary])
+    }
+
     @Test func concurrentIntakeStoresBoth() async throws {
         let container = try OutfloStore.makeContainer(inMemory: true)
         let transactions = SwiftDataTransactionRepository(modelContainer: container)
         let categories = SwiftDataCategoryRepository(modelContainer: container)
+        let categoryRules = SwiftDataCategoryRuleRepository(modelContainer: container)
         let wallets = SwiftDataWalletRepository(modelContainer: container)
         let intake = LogTransactionFromNotification(
             transactions: transactions,
             categories: categories,
+            categoryRules: categoryRules,
             wallets: wallets,
             intakeStatus: InMemoryIntakeStatusRepository(),
             parser: BCANotificationParser(),

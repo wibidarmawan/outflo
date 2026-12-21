@@ -48,6 +48,21 @@ public extension Category {
     func isNamed(_ name: String) -> Bool {
         self.name.caseInsensitiveCompare(name) == .orderedSame
     }
+
+    /// Whether this category is its kind's required Other preset.
+    var isOther: Bool {
+        presetKey == CategoryPresets.otherKey
+    }
+
+    /// Whether the owner can delete this category: myBCA categories and Other cannot be deleted.
+    var canBeDeleted: Bool {
+        origin != .bca && !isOther
+    }
+
+    /// Whether this category represents the given preset.
+    func matches(_ preset: CategoryPreset) -> Bool {
+        kind == preset.kind && presetKey == preset.key
+    }
 }
 
 /// Whether a category came from myBCA, from the built-in presets or from the owner.

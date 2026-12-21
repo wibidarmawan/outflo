@@ -25,6 +25,22 @@ extension AppContainer {
         SettingsViewModel(settingsStore: settingsStore, getIntakeStatus: getIntakeStatus, storeFailed: storeFailed)
     }
 
+    /// The Settings → Categories screen's ViewModel.
+    func makeCategorySettingsViewModel(language: AppLanguage) -> CategorySettingsViewModel {
+        CategorySettingsViewModel(
+            language: language,
+            getCategories: getCategories,
+            addCategory: addCategory,
+            deleteCategory: deleteCategory,
+            countCategoryTransactions: countCategoryTransactions,
+            applyCategoryPresets: applyCategoryPresets,
+            getCategoryRules: getCategoryRules,
+            rememberCategoryRule: rememberCategoryRule,
+            deleteCategoryRule: deleteCategoryRule,
+            changes: StoreChangeSignal()
+        )
+    }
+
     /// The Summary tab's ViewModel.
     func makeSummaryViewModel(settingsStore: AppSettingsStore) -> SummaryViewModel {
         SummaryViewModel(
@@ -93,6 +109,10 @@ extension AppContainer {
             addCategory: addCategory,
             deleteCategory: deleteCategory,
             countCategoryTransactions: countCategoryTransactions,
+            suggestCategoryRule: suggestCategoryRule,
+            rememberCategoryRule: rememberCategoryRule,
+            countRuleMatches: countRuleMatches,
+            applyCategoryRuleToPending: applyCategoryRuleToPending,
             now: now
         )
     }
@@ -126,14 +146,26 @@ extension AppContainer {
         AddWalletViewModel(language: language, addWallet: addWallet)
     }
 
-    /// The one-time What's New wallet step's ViewModel.
+    /// The one-time What's New update flow's ViewModel.
     /// - Parameter language: decides the balance's separators.
     func makeWhatsNewViewModel(settingsStore: AppSettingsStore, language: AppLanguage) -> WhatsNewViewModel {
-        WhatsNewViewModel(language: language, settingsStore: settingsStore, migrateToWallets: migrateToWallets, storeFailed: storeFailed)
+        WhatsNewViewModel(
+            language: language,
+            settingsStore: settingsStore,
+            migrateToWallets: migrateToWallets,
+            applyCategoryPresets: applyCategoryPresets,
+            storeFailed: storeFailed
+        )
     }
 
     /// The first-run walkthrough's ViewModel.
     func makeOnboardingViewModel(settingsStore: AppSettingsStore) -> OnboardingViewModel {
-        OnboardingViewModel(settingsStore: settingsStore, requestBadgeAuthorization: { await BadgeUpdater().requestAuthorization() })
+        OnboardingViewModel(
+            settingsStore: settingsStore,
+            getWallets: getWallets,
+            applyCategoryPresets: applyCategoryPresets,
+            requestBadgeAuthorization: { await BadgeUpdater().requestAuthorization() },
+            storeFailed: storeFailed
+        )
     }
 }

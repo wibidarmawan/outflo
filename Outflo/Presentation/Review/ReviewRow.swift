@@ -74,6 +74,7 @@ struct ReviewRow: View {
                 noteText
                 dateText
                 duplicateLabel
+                guessedLabel
             }
             if !isStacked {
                 Spacer(minLength: 8)
@@ -129,6 +130,15 @@ struct ReviewRow: View {
     private var duplicateLabel: some View {
         if transaction.possibleDuplicate {
             NeedsCheckLabel("review.possibleDuplicate")
+                .font(.footnote)
+        }
+    }
+
+    /// "Category guessed" for rows whose label fell back to Other.
+    @ViewBuilder
+    private var guessedLabel: some View {
+        if transaction.categoryGuessed {
+            NeedsCheckLabel("review.categoryGuessed")
                 .font(.footnote)
         }
     }

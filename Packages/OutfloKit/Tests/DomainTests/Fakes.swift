@@ -88,6 +88,43 @@ actor FakeCategoryRepository: CategoryRepository {
     }
 }
 
+/// In-memory category rule store.
+actor FakeCategoryRuleRepository: CategoryRuleRepository {
+    private var stored: [CategoryRule]
+
+    init(_ rules: [CategoryRule] = []) {
+        stored = rules
+    }
+
+    func all() -> [CategoryRule] { stored }
+
+    func save(_ rule: CategoryRule) {
+        if let index = stored.firstIndex(where: { $0.id == rule.id }) {
+            stored[index] = rule
+        } else {
+            stored.append(rule)
+        }
+    }
+
+    func delete(id: UUID) {
+        stored.removeAll { $0.id == id }
+    }
+
+    func deleteAll(categoryID: UUID) {
+        stored.removeAll { $0.categoryID == categoryID }
+    }
+}
+
+/// A category rule store whose every call fails.
+struct FailingCategoryRuleRepository: CategoryRuleRepository {
+    struct Failure: Error {}
+
+    func all() throws -> [CategoryRule] { throw Failure() }
+    func save(_ rule: CategoryRule) throws { throw Failure() }
+    func delete(id: UUID) throws { throw Failure() }
+    func deleteAll(categoryID: UUID) throws { throw Failure() }
+}
+
 /// In-memory wallet store.
 actor FakeWalletRepository: WalletRepository {
     private var stored: [Wallet]

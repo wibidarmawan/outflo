@@ -328,6 +328,10 @@ import Testing
             addCategory: container.addCategory,
             deleteCategory: container.deleteCategory,
             countCategoryTransactions: container.countCategoryTransactions,
+            suggestCategoryRule: container.suggestCategoryRule,
+            rememberCategoryRule: container.rememberCategoryRule,
+            countRuleMatches: container.countRuleMatches,
+            applyCategoryRuleToPending: container.applyCategoryRuleToPending,
             now: { [now] in now }
         )
         await viewModel.load()
@@ -339,5 +343,76 @@ import Testing
         let stored = try #require(try await container.getTransactions(monthContaining: now).first)
         #expect(stored.note == "Market")
         #expect(stored.walletID == walletA.id)
+    }
+
+    // MARK: - Label memory
+
+    @Test func pickingCategoryClearsGuess() async throws {
+        try await container.applyCategoryPresets(CategoryPresets.defaultSelection)
+        let guessed = try await logNotification("You spent IDR 200,000.00 at Business Expense.")
+        #expect(guessed.categoryGuessed)
+        let other = try #require(try await container.getCategories().first { $0.kind == .expense && $0.isOther })
+
+        let viewModel = makeViewModel(mode: .review(guessed))
+        await viewModel.load()
+        viewModel.pick(other)
+        try await viewModel.save()
+
+        let stored = try #require(try await container.getTransactions(monthContaining: now).first { $0.id == guessed.id })
+        #expect(stored.categoryGuessed == false)
+        #expect(stored.categoryID == other.id)
+    }
+
+    @Test func reviewChangeOffersRule() async throws {
+        try await container.applyCategoryPresets(CategoryPresets.defaultSelection)
+        let row = try await logNotification("You spent IDR 45,000.00 at Groceries.")
+        let food = try #require(try await container.getCategories().first { $0.kind == .expense && $0.presetKey == "food" })
+
+        let viewModel = makeViewModel(mode: .review(row))
+        await viewModel.load()
+        viewModel.pick(food)
+        try await viewModel.confirm()
+
+        #expect(viewModel.ruleSuggestion == CategoryRuleSuggestion(label: "Groceries", kind: .expense, categoryID: food.id))
+        #expect(viewModel.ruleSuggestionCategory == food)
+    }
+
+    @Test func noRuleOfferWithoutLabel() async throws {
+        try await container.applyCategoryPresets(CategoryPresets.defaultSelection)
+        let categories = try await container.getCategories()
+        let groceries = try #require(categories.first { $0.kind == .expense && $0.presetKey == "groceries" })
+        let food = try #require(categories.first { $0.kind == .expense && $0.presetKey == "food" })
+        let manual = try await container.addManualTransaction(
+            kind: .expense, amount: 30_000, categoryID: groceries.id, walletID: nil, note: "Lunch", date: now
+        )
+
+        let viewModel = makeViewModel(mode: .edit(manual))
+        await viewModel.load()
+        viewModel.pick(food)
+        try await viewModel.save()
+
+        #expect(viewModel.ruleSuggestion == nil)
+    }
+
+    @Test func rememberThenApplyUpdatesOtherPending() async throws {
+        try await container.applyCategoryPresets(CategoryPresets.defaultSelection)
+        let first = try await logNotification("You spent IDR 45,000.00 at Groceries.", hoursAgo: 3)
+        let second = try await logNotification("You spent IDR 25,000.00 at Groceries.", hoursAgo: 2)
+        let third = try await logNotification("You spent IDR 15,000.00 at Groceries.", hoursAgo: 1)
+        let food = try #require(try await container.getCategories().first { $0.kind == .expense && $0.presetKey == "food" })
+
+        let viewModel = makeViewModel(mode: .review(first))
+        await viewModel.load()
+        viewModel.pick(food)
+        try await viewModel.confirm()
+
+        try await viewModel.rememberSuggestedRule()
+        #expect(viewModel.pendingMatchCount == 2)
+
+        try await viewModel.applySuggestedRuleToPending()
+
+        let pending = try await container.getPendingTransactions()
+        #expect(pending.first { $0.id == second.id }?.categoryID == food.id)
+        #expect(pending.first { $0.id == third.id }?.categoryID == food.id)
     }
 }

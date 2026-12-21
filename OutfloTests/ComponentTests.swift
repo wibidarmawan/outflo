@@ -106,4 +106,56 @@ import Testing
         #expect(Localizer.string("tab.settings", language: .indonesian) == "Pengaturan")
         #expect(Localizer.string("tab.settings", language: .english) == "Settings")
     }
+
+    @Test func presetCategoriesShowTranslatedNames() {
+        let food = Domain.Category(
+            name: "Food & Drinks", origin: .preset, colorKey: .orange, symbolName: "fork.knife", kind: .expense, presetKey: "food"
+        )
+        let kopi = Domain.Category(name: "Kopi", origin: .user, colorKey: .pink, symbolName: "tag.fill")
+        let bcaFood = bcaCategory("Food & Beverage")
+
+        #expect(CategoryDisplayName.name(for: food, language: .english) == "Food & Drinks")
+        #expect(CategoryDisplayName.name(for: food, language: .indonesian) == "Makan & Minum")
+        #expect(CategoryDisplayName.name(for: kopi, language: .indonesian) == "Kopi")
+        #expect(CategoryDisplayName.name(for: bcaFood, language: .indonesian) == "Makanan & Minuman")
+    }
+
+    @Test func sortedPutsOtherLast() {
+        let other = Domain.Category(
+            name: "Other", origin: .preset, colorKey: .indigo, symbolName: "square.grid.2x2.fill", kind: .expense, presetKey: CategoryPresets.otherKey
+        )
+        let transport = Domain.Category(
+            name: "Transport", origin: .preset, colorKey: .blue, symbolName: "car.fill", kind: .expense, presetKey: "transport"
+        )
+        let food = Domain.Category(
+            name: "Food & Drinks", origin: .preset, colorKey: .orange, symbolName: "fork.knife", kind: .expense, presetKey: "food"
+        )
+
+        let sorted = CategoryDisplayName.sorted([other, transport, food], language: .indonesian)
+
+        #expect(sorted.map { CategoryDisplayName.name(for: $0, language: .indonesian) } == [
+            "Makan & Minum",
+            "Transportasi",
+            "Lainnya",
+        ])
+    }
+
+    @Test func presetSelectionStartsWithDefaultsAndLocksOther() throws {
+        var selection = CategoryPresetSelection()
+        let expenseOther = CategoryPresets.other(.expense)
+        let shopping = try #require(CategoryPresets.all.first { $0.kind == .expense && $0.key == "shopping" })
+
+        #expect(selection.presets == CategoryPresets.defaultSelection)
+        #expect(selection.contains(expenseOther))
+        #expect(!selection.contains(shopping))
+
+        selection.toggle(expenseOther)
+        #expect(selection.contains(expenseOther))
+
+        selection.toggle(shopping)
+        #expect(selection.contains(shopping))
+
+        selection.toggle(shopping)
+        #expect(!selection.contains(shopping))
+    }
 }

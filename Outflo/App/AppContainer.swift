@@ -43,6 +43,13 @@ final class AppContainer {
     let addCategory: AddCategory
     let deleteCategory: DeleteCategory
     let countCategoryTransactions: CountCategoryTransactions
+    let applyCategoryPresets: ApplyCategoryPresets
+    let suggestCategoryRule: SuggestCategoryRule
+    let rememberCategoryRule: RememberCategoryRule
+    let countRuleMatches: CountRuleMatches
+    let applyCategoryRuleToPending: ApplyCategoryRuleToPending
+    let getCategoryRules: GetCategoryRules
+    let deleteCategoryRule: DeleteCategoryRule
     let loadSettings: LoadSettings
     let saveSettings: SaveSettings
     let getIntakeStatus: GetIntakeStatus
@@ -73,6 +80,7 @@ final class AppContainer {
     ) {
         let transactions = SwiftDataTransactionRepository(modelContainer: store)
         let categories = SwiftDataCategoryRepository(modelContainer: store)
+        let categoryRules = SwiftDataCategoryRuleRepository(modelContainer: store)
         let wallets = SwiftDataWalletRepository(modelContainer: store)
         let settings = UserDefaultsSettingsRepository(defaults: defaults)
         let intakeStatus = UserDefaultsIntakeStatusRepository(defaults: defaults)
@@ -83,6 +91,7 @@ final class AppContainer {
         logTransactionFromNotification = LogTransactionFromNotification(
             transactions: transactions,
             categories: categories,
+            categoryRules: categoryRules,
             wallets: wallets,
             intakeStatus: intakeStatus,
             parser: BCANotificationParser(),
@@ -98,8 +107,15 @@ final class AppContainer {
         getTransactions = GetTransactions(transactions: transactions, calendar: calendar)
         getCategories = GetCategories(categories: categories)
         addCategory = AddCategory(categories: categories)
-        deleteCategory = DeleteCategory(categories: categories, transactions: transactions)
+        deleteCategory = DeleteCategory(categories: categories, transactions: transactions, rules: categoryRules)
         countCategoryTransactions = CountCategoryTransactions(transactions: transactions)
+        applyCategoryPresets = ApplyCategoryPresets(categories: categories, transactions: transactions)
+        suggestCategoryRule = SuggestCategoryRule(rules: categoryRules)
+        rememberCategoryRule = RememberCategoryRule(rules: categoryRules, categories: categories)
+        countRuleMatches = CountRuleMatches(transactions: transactions)
+        applyCategoryRuleToPending = ApplyCategoryRuleToPending(transactions: transactions)
+        getCategoryRules = GetCategoryRules(rules: categoryRules)
+        deleteCategoryRule = DeleteCategoryRule(rules: categoryRules)
         loadSettings = LoadSettings(settings: settings)
         saveSettings = SaveSettings(settings: settings)
         getIntakeStatus = GetIntakeStatus(intakeStatus: intakeStatus)
@@ -124,6 +140,21 @@ final class AppContainer {
             throw StoreUnavailableError()
         }
         return try await logTransactionFromNotification(notification)
+    }
+
+    // MARK: - Category migration
+
+    /// Once the category step is done, moves myBCA categories that intake created during it into the presets.
+    /// Idempotent and cheap when none are left, so it runs on every activation; a failure waits for the next one.
+    func finishCategoryMigrationIfNeeded() async {
+        guard !storeFailed, loadSettings().hasCompletedCategorySetup else {
+            return
+        }
+        do {
+            try await applyCategoryPresets([])
+        } catch {
+            Self.logger.error("Category migration failed: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     // MARK: - Factory

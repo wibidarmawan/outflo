@@ -78,7 +78,7 @@ struct CategoryPickerView: View {
 
     private func categoryRow(_ category: Domain.Category) -> some View {
         Button {
-            viewModel.category = category
+            viewModel.pick(category)
             dismiss()
         } label: {
             HStack(spacing: 12) {

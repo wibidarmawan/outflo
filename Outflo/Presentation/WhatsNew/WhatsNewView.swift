@@ -8,7 +8,7 @@
 import Domain
 import SwiftUI
 
-/// The one-time full-screen wallet step: what changed, the BCA wallet, its current balance, and Continue.
+/// The one-time full-screen update flow: wallet balance setup, then category preset selection.
 struct WhatsNewView: View {
     // MARK: - Constants
 
@@ -21,6 +21,7 @@ struct WhatsNewView: View {
     @State private var isShowingFailure = false
     @FocusState private var isBalanceFocused: Bool
     @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // MARK: - Body
 
@@ -29,29 +30,58 @@ struct WhatsNewView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("whatsNew.title")
                     .font(.largeTitle.bold())
-                Text("whatsNew.wallet.body")
-                    .foregroundStyle(.secondary)
-                walletCard
-                    .padding(.top, 16)
+
+                stepContent
+                    .id(viewModel.step)
+                    .transition(.opacity)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
         }
+        .background(Color(.systemGroupedBackground))
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
             continueButton
                 .padding()
+                .background(Color(.systemGroupedBackground))
         }
         .interactiveDismissDisabled()
+        .animation(reduceMotion ? .easeInOut : .snappy, value: viewModel.step)
         .alert("form.error.save", isPresented: $isShowingFailure) {
             Button("form.ok", role: .cancel) {}
         }
         .onAppear {
-            isBalanceFocused = true
+            if viewModel.step == .wallet {
+                isBalanceFocused = true
+            }
+        }
+        .onChange(of: viewModel.step) { _, newStep in
+            isBalanceFocused = (newStep == .wallet)
         }
     }
 
     // MARK: - Subviews
+
+    @ViewBuilder
+    private var stepContent: some View {
+        switch viewModel.step {
+        case .wallet:
+            Text("whatsNew.wallet.body")
+                .foregroundStyle(.secondary)
+            walletCard
+                .padding(.top, 16)
+        case .categories:
+            Text("whatsNew.categories.body")
+                .foregroundStyle(.secondary)
+            CategoryPresetGrid(selection: $viewModel.selection)
+                .padding(.top, 8)
+                .disabled(viewModel.isFinishing)
+        case nil:
+            EmptyView()
+        }
+    }
 
     /// The BCA chip and name over the balance field, on the onboarding card surface.
     private var walletCard: some View {
@@ -81,14 +111,14 @@ struct WhatsNewView: View {
             }
         }
         .padding()
-        .background(.background.secondary, in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
+        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
         .disabled(viewModel.isFinishing)
     }
 
     /// The one primary action, pinned above the keyboard and the home indicator.
     private var continueButton: some View {
         Button {
-            Task { await finish() }
+            Task { await finishCurrentStep() }
         } label: {
             Text("whatsNew.continue")
                 .frame(maxWidth: .infinity)
@@ -97,15 +127,29 @@ struct WhatsNewView: View {
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
-        .disabled(!viewModel.canContinue || viewModel.isFinishing)
+        .disabled(isContinueDisabled)
+    }
+
+    private var isContinueDisabled: Bool {
+        if viewModel.isFinishing {
+            return true
+        }
+        return viewModel.step == .wallet && !viewModel.canContinue
     }
 
     // MARK: - Actions
 
-    /// Runs the step; on success RootView closes the cover, on failure the alert shows and the step stays.
-    private func finish() async {
+    /// Runs the active step; on success the flow advances or RootView closes the cover, on failure the alert shows.
+    private func finishCurrentStep() async {
         do {
-            try await viewModel.finish()
+            switch viewModel.step {
+            case .wallet:
+                try await viewModel.finishWallet()
+            case .categories:
+                try await viewModel.finishCategories()
+            case nil:
+                break
+            }
         } catch {
             isShowingFailure = true
         }

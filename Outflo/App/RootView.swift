@@ -74,11 +74,14 @@ struct RootView: View {
                 )
             }
             Tab("tab.settings", systemImage: "gearshape", value: AppTab.settings) {
-                SettingsView(viewModel: settingsViewModel)
+                SettingsView(
+                    viewModel: settingsViewModel,
+                    makeCategorySettingsViewModel: makeCategorySettingsViewModel
+                )
             }
         }
         .fullScreenCover(isPresented: isShowingOnboarding) {
-            OnboardingView(viewModel: onboardingViewModel)
+            OnboardingView(viewModel: onboardingViewModel, makeAddWalletViewModel: makeAddWalletViewModel)
                 .appearance(settingsStore.settings)
         }
         .fullScreenCover(isPresented: isShowingWhatsNew) {
@@ -93,6 +96,7 @@ struct RootView: View {
             guard scenePhase == .active else {
                 return
             }
+            await container.finishCategoryMigrationIfNeeded()
             await rootViewModel.refresh()
         }
     }
@@ -112,6 +116,11 @@ struct RootView: View {
     /// Builds a wallet screen's ViewModel in the language chosen now.
     private func makeWalletDetailViewModel(walletID: UUID) -> WalletDetailViewModel {
         container.makeWalletDetailViewModel(walletID: walletID, language: settingsStore.settings.language)
+    }
+
+    /// Builds Settings → Categories' ViewModel in the language chosen now.
+    private func makeCategorySettingsViewModel() -> CategorySettingsViewModel {
+        container.makeCategorySettingsViewModel(language: settingsStore.settings.language)
     }
 
     // MARK: - Bindings

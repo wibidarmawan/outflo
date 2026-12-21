@@ -18,6 +18,7 @@ struct SettingsView: View {
     // MARK: - Properties
 
     @Bindable var viewModel: SettingsViewModel
+    let makeCategorySettingsViewModel: () -> CategorySettingsViewModel
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.locale) private var locale
 
@@ -27,6 +28,7 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 preferencesSection
+                categoriesSection
                 automationSection
             }
             .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))
@@ -57,6 +59,14 @@ struct SettingsView: View {
             Text("settings.section.preferences")
         } footer: {
             Text("settings.language.footer")
+        }
+    }
+
+    private var categoriesSection: some View {
+        Section {
+            NavigationLink("settings.categories") {
+                CategorySettingsView(viewModel: makeCategorySettingsViewModel())
+            }
         }
     }
 

@@ -79,9 +79,15 @@ final class TransactionFormViewModel: Identifiable {
     private(set) var categories: [Domain.Category] = []
     /// Every wallet, in display order, for the wallet picker.
     private(set) var wallets: [Wallet] = []
+    /// Rule offered after saving a labeled transaction whose category changed or whose guess was confirmed.
+    private(set) var ruleSuggestion: CategoryRuleSuggestion?
+    /// Other pending transactions that match `ruleSuggestion` after it is remembered.
+    private(set) var pendingMatchCount = 0
 
     /// False until the wallets load; saving then keeps the stored wallets instead of the empty pickers.
     @ObservationIgnored private var walletsLoaded = false
+    /// True once the owner explicitly picks a category in the picker.
+    @ObservationIgnored private var didPickCategory = false
 
     /// Categories deleted while the form was open, so saving never writes one back.
     @ObservationIgnored private var deletedCategoryIDs: Set<UUID> = []
@@ -96,6 +102,10 @@ final class TransactionFormViewModel: Identifiable {
     /// Named apart from `deleteCategory(_:)`, which wraps it.
     @ObservationIgnored private let categoryDeletion: DeleteCategory
     @ObservationIgnored private let countCategoryTransactions: CountCategoryTransactions
+    @ObservationIgnored private let suggestCategoryRule: SuggestCategoryRule
+    @ObservationIgnored private let rememberCategoryRule: RememberCategoryRule
+    @ObservationIgnored private let countRuleMatches: CountRuleMatches
+    @ObservationIgnored private let applyCategoryRuleToPending: ApplyCategoryRuleToPending
     private static let logger = Logger(subsystem: "com.wibisono.Outflo", category: "TransactionFormViewModel")
 
     // MARK: - Init
@@ -116,6 +126,10 @@ final class TransactionFormViewModel: Identifiable {
         addCategory: AddCategory,
         deleteCategory: DeleteCategory,
         countCategoryTransactions: CountCategoryTransactions,
+        suggestCategoryRule: SuggestCategoryRule,
+        rememberCategoryRule: RememberCategoryRule,
+        countRuleMatches: CountRuleMatches,
+        applyCategoryRuleToPending: ApplyCategoryRuleToPending,
         now: @Sendable () -> Date
     ) {
         self.mode = mode
@@ -129,6 +143,10 @@ final class TransactionFormViewModel: Identifiable {
         self.addCategory = addCategory
         categoryDeletion = deleteCategory
         self.countCategoryTransactions = countCategoryTransactions
+        self.suggestCategoryRule = suggestCategoryRule
+        self.rememberCategoryRule = rememberCategoryRule
+        self.countRuleMatches = countRuleMatches
+        self.applyCategoryRuleToPending = applyCategoryRuleToPending
         date = now()
         guard let transaction = existingTransaction else {
             kind = .expense
@@ -157,12 +175,20 @@ final class TransactionFormViewModel: Identifiable {
         AmountInput.parse(amountText, language: language)
     }
 
-    /// The categories of the chosen kind; empty for a transfer or an unchosen kind.
+    /// The categories of the chosen kind, sorted by display name with Other last; empty for a transfer or an unchosen kind.
     var visibleCategories: [Domain.Category] {
         guard let categoryKind = kind?.categoryKind else {
             return []
         }
-        return categories.filter { $0.kind == categoryKind }
+        return CategoryDisplayName.sorted(categories.filter { $0.kind == categoryKind }, language: language)
+    }
+
+    /// The category pointed to by `ruleSuggestion`, if loaded.
+    var ruleSuggestionCategory: Domain.Category? {
+        guard let suggestion = ruleSuggestion else {
+            return nil
+        }
+        return categories.first { $0.id == suggestion.categoryID }
     }
 
     /// True when the amount is above zero, a kind is chosen, and its rows are complete:
@@ -211,6 +237,12 @@ final class TransactionFormViewModel: Identifiable {
         }
     }
 
+    /// Selects `category` and marks it as explicitly chosen by the owner, clearing any guessed flag on save.
+    func pick(_ category: Domain.Category) {
+        self.category = category
+        didPickCategory = true
+    }
+
     /// Creates a category of the chosen kind named `name`, adds it to the picker and selects it.
     /// - Throws: `DomainError.duplicateCategoryName` when the name is taken, `.categoryKindMismatch` for a transfer.
     func createCategory(named name: String) async throws {
@@ -220,12 +252,12 @@ final class TransactionFormViewModel: Identifiable {
         let created = try await addCategory(name: name, kind: categoryKind)
         categories.append(created)
         categories.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        category = created
+        pick(created)
     }
 
-    /// True for categories the owner created; myBCA categories come back with the next notification.
+    /// True for categories that can be deleted: owner-created and removable presets, never myBCA or Other.
     func canDelete(_ category: Domain.Category) -> Bool {
-        category.origin == .user
+        category.canBeDeleted
     }
 
     /// How many transactions use `category`, for the delete confirmation; 0 when counting fails.
@@ -265,12 +297,16 @@ final class TransactionFormViewModel: Identifiable {
         transaction.date = date
         if kind != .transfer {
             transaction.categoryID = category?.id ?? transaction.categoryID.flatMap { deletedCategoryIDs.contains($0) ? nil : $0 }
+            if didPickCategory {
+                transaction.categoryGuessed = false
+            }
         }
         if walletsLoaded {
             transaction.walletID = wallet?.id
             transaction.destinationWalletID = kind == .transfer ? destinationWallet?.id : nil
         }
         try await updateTransaction(transaction)
+        await evaluateRuleSuggestion(before: existing, after: transaction)
     }
 
     /// Saves the form, then confirms the transaction (the Review "Confirm" button).
@@ -282,7 +318,33 @@ final class TransactionFormViewModel: Identifiable {
         try await confirmTransaction(id: transaction.id)
     }
 
+    /// Remembers `ruleSuggestion` and counts other pending transactions it can update.
+    func rememberSuggestedRule() async throws {
+        guard let suggestion = ruleSuggestion else {
+            return
+        }
+        _ = try await rememberCategoryRule(suggestion)
+        pendingMatchCount = try await countRuleMatches(suggestion)
+    }
+
+    /// Applies `ruleSuggestion` to other matching pending transactions.
+    func applySuggestedRuleToPending() async throws {
+        guard let suggestion = ruleSuggestion else {
+            return
+        }
+        _ = try await applyCategoryRuleToPending(suggestion)
+    }
+
     // MARK: - Helpers
+
+    private func evaluateRuleSuggestion(before: Transaction, after: Transaction) async {
+        do {
+            ruleSuggestion = try await suggestCategoryRule(before: before, after: after)
+        } catch {
+            Self.logger.error("Rule suggestion failed: \(error.localizedDescription, privacy: .public)")
+            ruleSuggestion = nil
+        }
+    }
 
     private func add(_ kind: FormKind, amount: Decimal) async throws {
         switch kind {

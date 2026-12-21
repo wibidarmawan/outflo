@@ -36,12 +36,14 @@ import Testing
 
     private func makeViewModel(
         settingsStore: AppSettingsStore? = nil,
-        migrateToWallets: MigrateToWallets? = nil
+        migrateToWallets: MigrateToWallets? = nil,
+        applyCategoryPresets: ApplyCategoryPresets? = nil
     ) -> WhatsNewViewModel {
         WhatsNewViewModel(
             language: .english,
             settingsStore: settingsStore ?? container.makeSettingsStore(),
-            migrateToWallets: migrateToWallets ?? container.migrateToWallets
+            migrateToWallets: migrateToWallets ?? container.migrateToWallets,
+            applyCategoryPresets: applyCategoryPresets ?? container.applyCategoryPresets
         )
     }
 
@@ -52,6 +54,14 @@ import Testing
             wallets: FailingWalletRepository(),
             transactions: SwiftDataTransactionRepository(modelContainer: store),
             now: { fixedNow }
+        )
+    }
+
+    /// A preset applier whose category store fails, as when the store can't be written.
+    private func makeFailingApply() -> ApplyCategoryPresets {
+        ApplyCategoryPresets(
+            categories: FailingCategoryRepository(),
+            transactions: SwiftDataTransactionRepository(modelContainer: store)
         )
     }
 
@@ -68,8 +78,35 @@ import Testing
         #expect(!viewModel.isNeeded)
         completeOnboarding(in: settingsStore)
         #expect(viewModel.isNeeded)
-        settingsStore.update { $0.hasCompletedWalletSetup = true }
+        settingsStore.update {
+            $0.hasCompletedWalletSetup = true
+            $0.hasCompletedCategorySetup = true
+        }
         #expect(!viewModel.isNeeded)
+    }
+
+    @Test func ownerAfterWalletUpdateSeesOnlyCategories() {
+        let settingsStore = container.makeSettingsStore()
+        settingsStore.update {
+            $0.hasCompletedOnboarding = true
+            $0.hasCompletedWalletSetup = true
+        }
+        let viewModel = makeViewModel(settingsStore: settingsStore)
+
+        #expect(viewModel.step == .categories)
+        #expect(viewModel.isNeeded)
+    }
+
+    @Test func olderDataSeesWalletThenCategories() async throws {
+        let settingsStore = container.makeSettingsStore()
+        completeOnboarding(in: settingsStore)
+        let viewModel = makeViewModel(settingsStore: settingsStore)
+        viewModel.balanceText = "1,000,000"
+
+        #expect(viewModel.step == .wallet)
+        try await viewModel.finishWallet()
+        #expect(viewModel.step == .categories)
+        #expect(viewModel.isNeeded)
     }
 
     @Test func continueNeedsABalanceOfZeroOrMore() {
@@ -98,7 +135,7 @@ import Testing
         let viewModel = makeViewModel(settingsStore: settingsStore)
         viewModel.balanceText = "2,500,000"
 
-        try await viewModel.finish()
+        try await viewModel.finishWallet()
 
         let wallets = try await container.getWallets()
         let bca = try #require(wallets.first)
@@ -109,6 +146,30 @@ import Testing
         #expect(transactions.map(\.walletID) == [bca.id])
         #expect(settingsStore.settings.hasCompletedWalletSetup)
         #expect(container.makeSettingsStore().settings.hasCompletedWalletSetup)
+        #expect(viewModel.step == .categories)
+        #expect(!viewModel.isFinishing)
+    }
+
+    @Test func finishCategoriesAppliesSelectionThenSetsFlag() async throws {
+        let settingsStore = container.makeSettingsStore()
+        settingsStore.update {
+            $0.hasCompletedOnboarding = true
+            $0.hasCompletedWalletSetup = true
+        }
+        let viewModel = makeViewModel(settingsStore: settingsStore)
+        let shopping = try #require(CategoryPresets.all.first { $0.kind == .expense && $0.key == "shopping" })
+        viewModel.selection.toggle(shopping)
+
+        try await viewModel.finishCategories()
+
+        let expenseKeys = Set(
+            try await container.getCategories()
+                .filter { $0.kind == .expense }
+                .compactMap(\.presetKey)
+        )
+        #expect(expenseKeys == ["food", "groceries", "transport", "bills", "shopping", "other"])
+        #expect(settingsStore.settings.hasCompletedCategorySetup)
+        #expect(container.makeSettingsStore().settings.hasCompletedCategorySetup)
         #expect(!viewModel.isNeeded)
         #expect(!viewModel.isFinishing)
     }
@@ -120,7 +181,7 @@ import Testing
         viewModel.balanceText = "100,000"
 
         await #expect(throws: FailingWalletRepository.ReadFailure.self) {
-            try await viewModel.finish()
+            try await viewModel.finishWallet()
         }
 
         #expect(!settingsStore.settings.hasCompletedWalletSetup)
@@ -128,6 +189,24 @@ import Testing
         #expect(viewModel.isNeeded)
         #expect(!viewModel.isFinishing)
         #expect(viewModel.canContinue)
+    }
+
+    @Test func failedApplyKeepsCategoryStepPending() async {
+        let settingsStore = container.makeSettingsStore()
+        settingsStore.update {
+            $0.hasCompletedOnboarding = true
+            $0.hasCompletedWalletSetup = true
+        }
+        let viewModel = makeViewModel(settingsStore: settingsStore, applyCategoryPresets: makeFailingApply())
+
+        await #expect(throws: FailingCategoryRepository.Failure.self) {
+            try await viewModel.finishCategories()
+        }
+
+        #expect(!settingsStore.settings.hasCompletedCategorySetup)
+        #expect(!container.makeSettingsStore().settings.hasCompletedCategorySetup)
+        #expect(viewModel.isNeeded)
+        #expect(!viewModel.isFinishing)
     }
 
     @Test func failedStoreHoldsTheStepForALaterLaunch() async throws {
@@ -140,10 +219,14 @@ import Testing
 
         #expect(!viewModel.isNeeded)
         await #expect(throws: StoreUnavailableError.self) {
-            try await viewModel.finish()
+            try await viewModel.finishWallet()
+        }
+        await #expect(throws: StoreUnavailableError.self) {
+            try await viewModel.finishCategories()
         }
 
         #expect(!settingsStore.settings.hasCompletedWalletSetup)
+        #expect(!settingsStore.settings.hasCompletedCategorySetup)
         #expect(try await failedContainer.getWallets().isEmpty)
         #expect(makeViewModel(settingsStore: container.makeSettingsStore()).isNeeded)
     }
@@ -155,7 +238,7 @@ import Testing
         viewModel.balanceText = "abc"
 
         await #expect(throws: DomainError.invalidAmount) {
-            try await viewModel.finish()
+            try await viewModel.finishWallet()
         }
 
         #expect(!settingsStore.settings.hasCompletedWalletSetup)
