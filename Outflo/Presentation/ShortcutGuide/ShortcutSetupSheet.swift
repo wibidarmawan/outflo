@@ -9,6 +9,11 @@ import SwiftUI
 
 /// Guided four-step sheet for installing and enabling the Outflo Shortcuts automation.
 struct ShortcutSetupSheet: View {
+    // MARK: - Constants
+
+    /// Corner radius of the automation example screenshot.
+    private static let exampleCornerRadius: CGFloat = 20
+
     // MARK: - Properties
 
     /// The setup mode that determines the step sequence and primary button action.
@@ -118,9 +123,9 @@ struct ShortcutSetupSheet: View {
             .resizable()
             .aspectRatio(contentMode: .fit)
             .frame(maxWidth: .infinity)
-            .clipShape(.rect(cornerRadius: 20, style: .continuous))
+            .clipShape(.rect(cornerRadius: Self.exampleCornerRadius, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                RoundedRectangle(cornerRadius: Self.exampleCornerRadius, style: .continuous)
                     .strokeBorder(.separator, lineWidth: 0.5)
             }
             .accessibilityLabel("setup.enable.imageLabel")

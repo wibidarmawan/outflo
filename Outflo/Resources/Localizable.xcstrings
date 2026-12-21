@@ -2257,7 +2257,7 @@
       }
     },
     "setup.footer.check" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2274,7 +2274,7 @@
       }
     },
     "setup.footer.oldAutomation" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
