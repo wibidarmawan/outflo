@@ -16,6 +16,7 @@ struct OnboardingView: View {
     @Bindable var viewModel: OnboardingViewModel
     let makeAddWalletViewModel: () -> AddWalletViewModel
     @State private var isAddingWallet = false
+    @State private var isShowingShortcutSetup = false
     @State private var isShowingFailure = false
 
     // MARK: - Body
@@ -42,7 +43,9 @@ struct OnboardingView: View {
                 .tag(OnboardingViewModel.Page.chooseCategories)
 
                 OnboardingPage(titleKey: "onboarding.automation.title", bodyKey: "onboarding.automation.body") {
-                    AutomationSteps()
+                    AutomationSteps {
+                        isShowingShortcutSetup = true
+                    }
                 }
                 .tag(OnboardingViewModel.Page.setUpAutomation)
 
@@ -71,6 +74,9 @@ struct OnboardingView: View {
                 Task { await viewModel.loadWallets() }
             } content: {
                 AddWalletView(viewModel: makeAddWalletViewModel())
+            }
+            .sheet(isPresented: $isShowingShortcutSetup) {
+                ShortcutSetupSheet()
             }
             .alert("form.error.save", isPresented: $isShowingFailure) {
                 Button("form.ok", role: .cancel) {}
@@ -297,32 +303,39 @@ private struct HowItWorksIllustration: View {
     }
 }
 
-/// The first five guide steps, numbered, with a button that opens Shortcuts.
+/// A preview of the four shortcut setup steps with a button that opens the setup sheet.
 private struct AutomationSteps: View {
-    private static let onboardingStepCount = 5
+    private static let cardCornerRadius: CGFloat = 20
 
-    @Environment(\.openURL) private var openURL
+    let onOpenSetup: () -> Void
 
     var body: some View {
+        let steps = ShortcutSetup.steps(for: ShortcutSetup.currentMode)
+
         VStack(alignment: .leading, spacing: 16) {
-            ForEach(Array(ShortcutGuide.steps.prefix(Self.onboardingStepCount).enumerated()), id: \.offset) { index, step in
-                Label {
-                    Text(step)
-                } icon: {
-                    Image(systemName: ShortcutGuide.numberSymbol(forStepAt: index))
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Image(systemName: ShortcutSetup.numberSymbol(forStepAt: index))
+                            .foregroundStyle(.primary)
+                            .accessibilityHidden(true)
+
+                        Text(step.title)
+                            .foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
-            if let shortcutsURL = ShortcutGuide.shortcutsURL {
-                Button {
-                    openURL(shortcutsURL)
-                } label: {
-                    Label("guide.openShortcuts", systemImage: "arrow.up.forward.app")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                .padding(.top, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding()
+            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
+
+            Button(action: onOpenSetup) {
+                Text("setup.title")
+                    .frame(maxWidth: .infinity)
             }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
         }
     }
 }
