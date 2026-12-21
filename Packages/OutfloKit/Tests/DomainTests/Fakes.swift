@@ -15,6 +15,8 @@ actor FakeTransactionRepository: TransactionRepository {
     private(set) var saveCount = 0
     /// How many times `saveAll` ran.
     private(set) var saveAllCount = 0
+    /// How many times `deleteAll` ran.
+    private(set) var deleteAllCount = 0
 
     init(_ transactions: [Transaction] = []) {
         stored = transactions
@@ -52,6 +54,12 @@ actor FakeTransactionRepository: TransactionRepository {
 
     func delete(id: UUID) {
         stored.removeAll { $0.id == id }
+    }
+
+    func deleteAll(ids: [UUID]) {
+        deleteAllCount += 1
+        let idSet = Set(ids)
+        stored.removeAll { idSet.contains($0.id) }
     }
 
     func uncategorize(categoryID: UUID) {
@@ -189,6 +197,7 @@ struct RangeFailingTransactionRepository: TransactionRepository {
     func save(_ transaction: Transaction) async { await base.save(transaction) }
     func saveAll(_ transactions: [Transaction]) async { await base.saveAll(transactions) }
     func delete(id: UUID) async { await base.delete(id: id) }
+    func deleteAll(ids: [UUID]) async { await base.deleteAll(ids: ids) }
     func uncategorize(categoryID: UUID) async { await base.uncategorize(categoryID: categoryID) }
 }
 

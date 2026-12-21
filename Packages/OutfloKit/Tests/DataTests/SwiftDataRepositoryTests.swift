@@ -88,6 +88,22 @@ import Testing
         #expect(try await transactions.all() == [kept])
     }
 
+    @Test func deleteAllRemovesOnlyGivenIDs() async throws {
+        let (transactions, _) = try makeRepositories()
+        let kept = transaction()
+        let firstRemoved = transaction(amount: 20_000)
+        let secondRemoved = transaction(amount: 30_000)
+        try await transactions.saveAll([kept, firstRemoved, secondRemoved])
+
+        try await transactions.deleteAll(ids: [firstRemoved.id, secondRemoved.id, UUID()])
+
+        #expect(try await transactions.all() == [kept])
+
+        try await transactions.deleteAll(ids: [])
+        try await transactions.deleteAll(ids: [UUID()])
+        #expect(try await transactions.all() == [kept])
+    }
+
     @Test func saveAllInsertsAndUpdates() async throws {
         let (transactions, _) = try makeRepositories()
         var existing = transaction()

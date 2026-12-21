@@ -48,6 +48,22 @@ public actor SwiftDataTransactionRepository: TransactionRepository {
         try modelContext.save()
     }
 
+    public func deleteAll(ids: [UUID]) throws {
+        guard !ids.isEmpty else {
+            return
+        }
+        var deletedAny = false
+        for id in Set(ids) {
+            if let existing = try model(id: id) {
+                modelContext.delete(existing)
+                deletedAny = true
+            }
+        }
+        if deletedAny {
+            try modelContext.save()
+        }
+    }
+
     public func uncategorize(categoryID: UUID) throws {
         let descriptor = FetchDescriptor<TransactionModel>(predicate: #Predicate { $0.categoryID == categoryID })
         let models = try modelContext.fetch(descriptor)
