@@ -39,22 +39,27 @@ final class OnboardingViewModel {
     @ObservationIgnored private let getWallets: GetWallets
     @ObservationIgnored private let applyCategoryPresets: ApplyCategoryPresets
     @ObservationIgnored private let requestBadgeAuthorization: @MainActor () async -> Void
+    @ObservationIgnored private let storeFailed: Bool
     private static let logger = Logger(subsystem: "com.wibisono.Outflo", category: "OnboardingViewModel")
 
     // MARK: - Init
 
     /// Creates the view model.
-    /// - Parameter requestBadgeAuthorization: shows the system badge permission prompt.
+    /// - Parameters:
+    ///   - requestBadgeAuthorization: shows the system badge permission prompt.
+    ///   - storeFailed: true when only the in-memory fallback store is open; the category step then waits for What's New.
     init(
         settingsStore: AppSettingsStore,
         getWallets: GetWallets,
         applyCategoryPresets: ApplyCategoryPresets,
-        requestBadgeAuthorization: @escaping @MainActor () async -> Void
+        requestBadgeAuthorization: @escaping @MainActor () async -> Void,
+        storeFailed: Bool = false
     ) {
         self.settingsStore = settingsStore
         self.getWallets = getWallets
         self.applyCategoryPresets = applyCategoryPresets
         self.requestBadgeAuthorization = requestBadgeAuthorization
+        self.storeFailed = storeFailed
     }
 
     // MARK: - Actions
@@ -89,17 +94,21 @@ final class OnboardingViewModel {
     }
 
     /// Applies the chosen presets, then marks onboarding and both What's New steps done in one save.
+    /// On the in-memory fallback store the presets are not applied, so What's New offers the category step later.
     private func finish() async throws {
         guard !isFinishing else {
             return
         }
         isFinishing = true
         defer { isFinishing = false }
-        try await applyCategoryPresets(selection.presets)
+        if !storeFailed {
+            try await applyCategoryPresets(selection.presets)
+        }
+        let appliedPresets = !storeFailed
         settingsStore.update { settings in
             settings.hasCompletedOnboarding = true
             settings.hasCompletedWalletSetup = true
-            settings.hasCompletedCategorySetup = true
+            settings.hasCompletedCategorySetup = appliedPresets
         }
     }
 }

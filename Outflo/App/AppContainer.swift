@@ -142,6 +142,21 @@ final class AppContainer {
         return try await logTransactionFromNotification(notification)
     }
 
+    // MARK: - Category migration
+
+    /// Once the category step is done, moves myBCA categories that intake created during it into the presets.
+    /// Idempotent and cheap when none are left, so it runs on every activation; a failure waits for the next one.
+    func finishCategoryMigrationIfNeeded() async {
+        guard !storeFailed, loadSettings().hasCompletedCategorySetup else {
+            return
+        }
+        do {
+            try await applyCategoryPresets([])
+        } catch {
+            Self.logger.error("Category migration failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
     // MARK: - Factory
 
     private static func makeShared() -> AppContainer {

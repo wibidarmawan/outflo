@@ -49,11 +49,11 @@ public struct CategoryRuleSuggestion: Equatable, Sendable {
         self.categoryID = categoryID
     }
 
-    /// Whether `transaction` is a pending row of the same kind and label not yet in `categoryID`.
+    /// Whether `transaction` is a pending row of the same kind and label not yet in `categoryID`, or still guessed there.
     func matchesPending(_ transaction: Transaction) -> Bool {
         guard transaction.status == .pending,
               transaction.kind?.categoryKind == kind,
-              transaction.categoryID != categoryID,
+              transaction.categoryID != categoryID || transaction.categoryGuessed,
               let rawLabel = transaction.label
         else {
             return false

@@ -132,6 +132,31 @@ import Testing
         #expect(untouchedConfirmed.categoryID == groceries.id)
     }
 
+    @Test func noSuggestionWhenGuessIsKeptUntouched() async throws {
+        let before = Fixtures.make(categoryID: expenseOther.id, label: "Kopi Kenangan", categoryGuessed: true)
+        var after = before
+        after.note = "Coffee"
+
+        let suggestion = try await SuggestCategoryRule(rules: FakeCategoryRuleRepository())(before: before, after: after)
+
+        #expect(suggestion == nil)
+    }
+
+    @Test func applyToPendingClearsGuessesAlreadyInTarget() async throws {
+        let guessedInOther = Fixtures.make(categoryID: expenseOther.id, status: .pending, label: "Alfamart", categoryGuessed: true)
+        let transactions = FakeTransactionRepository([guessedInOther])
+        let suggestion = CategoryRuleSuggestion(label: "Alfamart", kind: .expense, categoryID: expenseOther.id)
+
+        let matchCount = try await CountRuleMatches(transactions: transactions)(suggestion)
+        let appliedCount = try await ApplyCategoryRuleToPending(transactions: transactions)(suggestion)
+
+        #expect(matchCount == 1)
+        #expect(appliedCount == 1)
+        let updated = try #require(await transactions.transaction(id: guessedInOther.id))
+        #expect(updated.categoryID == expenseOther.id)
+        #expect(updated.categoryGuessed == false)
+    }
+
     @Test func getRulesSortsByLabelAndDeleteRemoves() async throws {
         let zRule = CategoryRule(label: "Zara", kind: .expense, categoryID: food.id)
         let aRule = CategoryRule(label: "Alfamart", kind: .expense, categoryID: groceries.id)

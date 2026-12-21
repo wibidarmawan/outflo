@@ -164,7 +164,8 @@ extension AppContainer {
             settingsStore: settingsStore,
             getWallets: getWallets,
             applyCategoryPresets: applyCategoryPresets,
-            requestBadgeAuthorization: { await BadgeUpdater().requestAuthorization() }
+            requestBadgeAuthorization: { await BadgeUpdater().requestAuthorization() },
+            storeFailed: storeFailed
         )
     }
 }

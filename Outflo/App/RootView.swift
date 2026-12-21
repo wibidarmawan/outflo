@@ -96,6 +96,7 @@ struct RootView: View {
             guard scenePhase == .active else {
                 return
             }
+            await container.finishCategoryMigrationIfNeeded()
             await rootViewModel.refresh()
         }
     }

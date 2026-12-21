@@ -24,7 +24,7 @@ public struct SuggestCategoryRule: Sendable {
         guard !label.isEmpty,
               let kind = after.kind?.categoryKind,
               let categoryID = after.categoryID,
-              after.categoryID != before.categoryID || before.categoryGuessed
+              after.categoryID != before.categoryID || (before.categoryGuessed && !after.categoryGuessed)
         else {
             return nil
         }

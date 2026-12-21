@@ -30,13 +30,15 @@ import Testing
 
     private func makeViewModel(
         settingsStore: AppSettingsStore? = nil,
-        applyCategoryPresets: ApplyCategoryPresets? = nil
+        applyCategoryPresets: ApplyCategoryPresets? = nil,
+        storeFailed: Bool = false
     ) -> OnboardingViewModel {
         OnboardingViewModel(
             settingsStore: settingsStore ?? makeStore(),
             getWallets: container.getWallets,
             applyCategoryPresets: applyCategoryPresets ?? container.applyCategoryPresets,
-            requestBadgeAuthorization: {}
+            requestBadgeAuthorization: {},
+            storeFailed: storeFailed
         )
     }
 
@@ -79,6 +81,18 @@ import Testing
         )
         #expect(expenseKeys == ["food", "transport", "bills", "shopping", "other"])
         #expect(viewModel.isFinished)
+    }
+
+    @Test func fallbackStoreLeavesCategoryStepForWhatsNew() async throws {
+        let viewModel = makeViewModel(storeFailed: true)
+
+        try await viewModel.skip()
+
+        #expect(try await container.getCategories().isEmpty)
+        #expect(viewModel.isFinished)
+        #expect(makeStore().settings.hasCompletedOnboarding)
+        #expect(makeStore().settings.hasCompletedWalletSetup)
+        #expect(makeStore().settings.hasCompletedCategorySetup == false)
     }
 
     @Test func failedApplyKeepsOnboardingOpen() async {

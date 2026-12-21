@@ -16,7 +16,7 @@ public struct CountRuleMatches: Sendable {
         self.transactions = transactions
     }
 
-    /// Returns the number of pending rows matching `suggestion` whose category differs.
+    /// Returns the number of pending rows matching `suggestion` whose category differs or is still guessed.
     public func callAsFunction(_ suggestion: CategoryRuleSuggestion) async throws -> Int {
         try await transactions.all().count { suggestion.matchesPending($0) }
     }
