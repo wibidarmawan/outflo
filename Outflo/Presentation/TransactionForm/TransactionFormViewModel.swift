@@ -157,12 +157,12 @@ final class TransactionFormViewModel: Identifiable {
         AmountInput.parse(amountText, language: language)
     }
 
-    /// The categories of the chosen kind; empty for a transfer or an unchosen kind.
+    /// The categories of the chosen kind, sorted by display name with Other last; empty for a transfer or an unchosen kind.
     var visibleCategories: [Domain.Category] {
         guard let categoryKind = kind?.categoryKind else {
             return []
         }
-        return categories.filter { $0.kind == categoryKind }
+        return CategoryDisplayName.sorted(categories.filter { $0.kind == categoryKind }, language: language)
     }
 
     /// True when the amount is above zero, a kind is chosen, and its rows are complete:
@@ -223,9 +223,9 @@ final class TransactionFormViewModel: Identifiable {
         category = created
     }
 
-    /// True for categories the owner created; myBCA categories come back with the next notification.
+    /// True for categories that can be deleted: owner-created and removable presets, never myBCA or Other.
     func canDelete(_ category: Domain.Category) -> Bool {
-        category.origin == .user
+        category.canBeDeleted
     }
 
     /// How many transactions use `category`, for the delete confirmation; 0 when counting fails.

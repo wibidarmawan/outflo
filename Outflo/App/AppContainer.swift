@@ -43,6 +43,13 @@ final class AppContainer {
     let addCategory: AddCategory
     let deleteCategory: DeleteCategory
     let countCategoryTransactions: CountCategoryTransactions
+    let applyCategoryPresets: ApplyCategoryPresets
+    let suggestCategoryRule: SuggestCategoryRule
+    let rememberCategoryRule: RememberCategoryRule
+    let countRuleMatches: CountRuleMatches
+    let applyCategoryRuleToPending: ApplyCategoryRuleToPending
+    let getCategoryRules: GetCategoryRules
+    let deleteCategoryRule: DeleteCategoryRule
     let loadSettings: LoadSettings
     let saveSettings: SaveSettings
     let getIntakeStatus: GetIntakeStatus
@@ -102,6 +109,13 @@ final class AppContainer {
         addCategory = AddCategory(categories: categories)
         deleteCategory = DeleteCategory(categories: categories, transactions: transactions, rules: categoryRules)
         countCategoryTransactions = CountCategoryTransactions(transactions: transactions)
+        applyCategoryPresets = ApplyCategoryPresets(categories: categories, transactions: transactions)
+        suggestCategoryRule = SuggestCategoryRule(rules: categoryRules)
+        rememberCategoryRule = RememberCategoryRule(rules: categoryRules, categories: categories)
+        countRuleMatches = CountRuleMatches(transactions: transactions)
+        applyCategoryRuleToPending = ApplyCategoryRuleToPending(transactions: transactions)
+        getCategoryRules = GetCategoryRules(rules: categoryRules)
+        deleteCategoryRule = DeleteCategoryRule(rules: categoryRules)
         loadSettings = LoadSettings(settings: settings)
         saveSettings = SaveSettings(settings: settings)
         getIntakeStatus = GetIntakeStatus(intakeStatus: intakeStatus)

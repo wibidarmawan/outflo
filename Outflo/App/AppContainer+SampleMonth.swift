@@ -126,7 +126,9 @@ extension AppContainer {
         if let bca, let gopay {
             _ = try await addTransfer(fromWalletID: bca.id, toWalletID: gopay.id, amount: Self.sampleTopUpAmount, note: nil, date: now())
         }
-        let food = try await getCategories().first { $0.kind == .expense && $0.name == Self.sampleCashLunchCategory }
+        let allCategories = try await getCategories()
+        let food = allCategories.first { $0.kind == .expense && $0.presetKey == "food" }
+            ?? allCategories.first { $0.kind == .expense && $0.name == Self.sampleCashLunchCategory }
         if let cash, let food {
             _ = try await addManualTransaction(
                 kind: .expense,

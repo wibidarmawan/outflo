@@ -118,15 +118,31 @@ private struct OnboardingPage<Illustration: View>: View {
 
 /// A real-looking myBCA notification turning into a recorded Outflo row.
 private struct HowItWorksIllustration: View {
-    private static let sampleCategoryName = "Food & Beverage"
+    private static let samplePresetKey = "food"
     private static let sampleAmount: Decimal = 31_000
     private static let cardCornerRadius: CGFloat = 20
 
     @Environment(\.locale) private var locale
 
     private var sampleCategory: Domain.Category {
-        let style = CategoryCatalog.style(forName: Self.sampleCategoryName, existing: [])
-        return Domain.Category(name: Self.sampleCategoryName, origin: .bca, colorKey: style.colorKey, symbolName: style.symbolName)
+        if let food = CategoryPresets.presets(of: .expense).first(where: { $0.key == Self.samplePresetKey }) {
+            return Domain.Category(
+                name: food.name,
+                origin: .preset,
+                colorKey: food.colorKey,
+                symbolName: food.symbolName,
+                kind: food.kind,
+                presetKey: food.key
+            )
+        }
+        return Domain.Category(
+            name: "Food & Drinks",
+            origin: .preset,
+            colorKey: .orange,
+            symbolName: "fork.knife",
+            kind: .expense,
+            presetKey: Self.samplePresetKey
+        )
     }
 
     var body: some View {

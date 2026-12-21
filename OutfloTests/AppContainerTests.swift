@@ -58,4 +58,14 @@ import Testing
         let balances = try await container.getWalletBalances()
         #expect(balances == [WalletBalance(wallet: wallet, balance: 250_000)])
     }
+
+    @Test func containerWiresCategoryPresets() async throws {
+        let store = try OutfloStore.makeContainer(inMemory: true)
+        let defaults = try #require(UserDefaults(suiteName: "test-\(UUID())"))
+        let container = AppContainer(store: store, defaults: defaults, now: { Self.fixedDate })
+
+        try await container.applyCategoryPresets(CategoryPresets.defaultSelection)
+
+        #expect(try await container.getCategories().count == 8)
+    }
 }
