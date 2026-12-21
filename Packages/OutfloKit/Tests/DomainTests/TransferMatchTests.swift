@@ -210,6 +210,18 @@ import Testing
         #expect(try await find().isEmpty)
     }
 
+    @Test func possiblePromoIsNoMatch() async throws {
+        let outgoing = makeRow(kind: .expense, amount: 55_000, date: baseDate, walletID: bca.id)
+        var promo = makeRow(kind: .income, amount: 50_000, date: baseDate.addingTimeInterval(120), walletID: goPay.id)
+        promo.possiblePromo = true
+        let find = FindTransferMatches(
+            transactions: FakeTransactionRepository([outgoing, promo]),
+            dismissals: FakeTransferDismissalRepository()
+        )
+
+        #expect(try await find().isEmpty)
+    }
+
     // MARK: - Merging matches
 
     @Test func mergeMakesTransferAndFee() async throws {

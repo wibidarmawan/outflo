@@ -93,21 +93,25 @@ public struct LogTransactionFromNotification: Sendable {
     }
 
     /// Transactions with the same text dated within the duplicate window, both ends included.
+    /// A merged transfer's `counterpartRawText` gets the duplicate window plus the match window, since the transfer keeps its outgoing date.
     /// Text is compared trimmed, as the parser reads it; the stored `rawText` stays verbatim.
     /// A failed lookup yields `.failed`, so the notification is still stored (flagged) rather than lost.
     private func transactionsWithSameText(near notification: IncomingNotification) async -> DuplicateLookup {
-        let window = IntakeRules.duplicateWindow
-        let start = notification.date.addingTimeInterval(-window)
+        let rawTextWindow = IntakeRules.duplicateWindow
+        let counterpartWindow = IntakeRules.duplicateWindow + TransferRules.matchWindow
+        let start = notification.date.addingTimeInterval(-counterpartWindow)
         let inclusiveEnd = Date(
-            timeIntervalSinceReferenceDate: notification.date.addingTimeInterval(window).timeIntervalSinceReferenceDate.nextUp
+            timeIntervalSinceReferenceDate: notification.date.addingTimeInterval(counterpartWindow).timeIntervalSinceReferenceDate.nextUp
         )
         let text = Self.comparableText(notification.body)
         guard let inWindow = try? await transactions.transactions(from: start, to: inclusiveEnd) else {
             return .failed
         }
-        return .found(inWindow.filter {
-            $0.rawText.map(Self.comparableText) == text
-                || $0.counterpartRawText.map(Self.comparableText) == text
+        return .found(inWindow.filter { transaction in
+            let gap = abs(transaction.date.timeIntervalSince(notification.date))
+            let sameRawText = gap <= rawTextWindow && transaction.rawText.map(Self.comparableText) == text
+            let sameCounterpartText = transaction.counterpartRawText.map(Self.comparableText) == text
+            return sameRawText || sameCounterpartText
         })
     }
 

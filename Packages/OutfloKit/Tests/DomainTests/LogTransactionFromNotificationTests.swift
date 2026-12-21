@@ -550,4 +550,63 @@ import Testing
         #expect(near.possibleDuplicate == true)
         #expect(exact == .ignoredDuplicate)
     }
+
+    /// A merged transfer is dated like its outgoing side, so the incoming text can return up to the match window later.
+    @Test func mergedCounterpartTextIsDuplicateAcrossTheMatchWindow() async throws {
+        let body = "Dana masuk Rp100.000 dari BCA"
+        let transfer = Transaction(
+            amount: 100_000,
+            date: Self.fixedNow,
+            status: .confirmed,
+            source: .notification,
+            parseResult: .ok,
+            rawText: "You spent IDR 101,000.00 at Account Transfer.",
+            createdAt: Self.fixedNow,
+            kind: .transfer,
+            counterpartRawText: body
+        )
+        await transactions.save(transfer)
+        let reader = FakeGenericReader(amountTexts: [body])
+        let useCase = makeUseCase(FakeParser(), genericReader: reader)
+        let edge = IntakeRules.duplicateWindow + TransferRules.matchWindow
+
+        let outside = try stored(
+            try await useCase(IncomingNotification(title: "GoPay", body: body, date: Self.fixedNow.addingTimeInterval(edge + 1), appName: "GoPay"))
+        )
+        let atEdge = try stored(
+            try await useCase(IncomingNotification(title: "GoPay", body: body, date: Self.fixedNow.addingTimeInterval(-edge), appName: "GoPay"))
+        )
+
+        #expect(outside.possibleDuplicate == false)
+        #expect(atEdge.possibleDuplicate == true)
+    }
+
+    /// Only a merged transfer's counterpart text gets the longer window; the same text in `rawText` keeps the duplicate window.
+    @Test func rawTextKeepsTheDuplicateWindow() async throws {
+        let body = "Dana masuk Rp100.000 dari BCA"
+        let earlier = Transaction(
+            amount: 100_000,
+            date: Self.fixedNow,
+            status: .pending,
+            source: .notification,
+            parseResult: .unrecognized,
+            rawText: body,
+            createdAt: Self.fixedNow,
+            kind: .income
+        )
+        await transactions.save(earlier)
+        let reader = FakeGenericReader(amountTexts: [body])
+        let useCase = makeUseCase(FakeParser(), genericReader: reader)
+
+        let later = try stored(
+            try await useCase(IncomingNotification(
+                title: "GoPay",
+                body: body,
+                date: Self.fixedNow.addingTimeInterval(IntakeRules.duplicateWindow + 1),
+                appName: "GoPay"
+            ))
+        )
+
+        #expect(later.possibleDuplicate == false)
+    }
 }

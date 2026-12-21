@@ -97,6 +97,7 @@ public struct FindTransferMatches: Sendable {
         transaction.kind == expectedKind
             && transaction.status == .pending
             && transaction.source == .notification
+            && !transaction.possiblePromo
             && transaction.amount != nil
             && transaction.walletID != nil
     }
