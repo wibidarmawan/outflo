@@ -20,6 +20,8 @@ struct ReviewView: View {
     @State private var viewModel: ReviewViewModel
     @State private var formViewModel: TransactionFormViewModel?
     @State private var pendingDeletion: Domain.Transaction?
+    @State private var promosExpanded = false
+    @State private var showingDeletePromosAlert = false
     private let makeFormViewModel: @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
     @Environment(\.locale) private var locale
     @Environment(\.scenePhase) private var scenePhase
@@ -38,12 +40,47 @@ struct ReviewView: View {
 
     var body: some View {
         NavigationStack {
-            List(viewModel.rows) { transaction in
-                row(transaction)
+            List {
+                if !viewModel.matches.isEmpty {
+                    Section {
+                        ForEach(viewModel.matches) { match in
+                            TransferMatchCard(
+                                match: match,
+                                wallets: viewModel.walletsByID,
+                                onMerge: { Task { await viewModel.merge(match) } },
+                                onDismiss: { Task { await viewModel.dismiss(match) } }
+                            )
+                        }
+                    }
+                }
+
+                if !viewModel.rows.isEmpty {
+                    Section {
+                        ForEach(viewModel.rows) { transaction in
+                            row(transaction)
+                        }
+                    }
+                }
+
+                if !viewModel.promoRows.isEmpty {
+                    Section {
+                        DisclosureGroup(isExpanded: $promosExpanded) {
+                            ForEach(viewModel.promoRows) { transaction in
+                                row(transaction)
+                            }
+                            Button("review.promos.deleteAll", role: .destructive) {
+                                showingDeletePromosAlert = true
+                            }
+                        } label: {
+                            Text("review.promos \(viewModel.promoRows.count)")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
             }
             .listStyle(.insetGrouped)
             .overlay {
-                if viewModel.hasLoaded && viewModel.rows.isEmpty {
+                if viewModel.hasLoaded && viewModel.isEmpty {
                     ContentUnavailableView("review.empty.title", systemImage: "checkmark.circle", description: Text("review.empty.body"))
                 }
             }
@@ -66,6 +103,14 @@ struct ReviewView: View {
                 Button("form.cancel", role: .cancel) {}
             } message: { _ in
                 Text("review.delete.message")
+            }
+            .alert("review.promos.delete.title", isPresented: $showingDeletePromosAlert) {
+                Button("review.delete", role: .destructive) {
+                    Task { await viewModel.deleteAllPromos() }
+                }
+                Button("form.cancel", role: .cancel) {}
+            } message: {
+                Text("review.promos.delete.message")
             }
         }
         .sheet(item: $formViewModel) { formViewModel in
@@ -107,10 +152,19 @@ struct ReviewView: View {
 
     @ViewBuilder
     private func tappableRow(_ transaction: Domain.Transaction) -> some View {
-        let reviewRow = ReviewRow(transaction: transaction, category: viewModel.category(for: transaction), wallets: viewModel.walletsByID)
+        let showsOwnTransferMark = viewModel.showsOwnTransferMark(transaction)
+        let reviewRow = ReviewRow(
+            transaction: transaction,
+            category: viewModel.category(for: transaction),
+            wallets: viewModel.walletsByID,
+            showsOwnTransferMark: showsOwnTransferMark
+        )
         if viewModel.canEdit(transaction) {
             Button {
-                formViewModel = makeFormViewModel(.review(transaction))
+                let mode: TransactionFormViewModel.Mode = showsOwnTransferMark
+                    ? .reviewAsTransfer(transaction)
+                    : .review(transaction)
+                formViewModel = makeFormViewModel(mode)
             } label: {
                 reviewRow
             }

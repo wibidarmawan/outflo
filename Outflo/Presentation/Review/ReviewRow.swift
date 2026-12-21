@@ -17,6 +17,8 @@ struct ReviewRow: View {
     let category: Domain.Category?
     /// Every wallet by id, for the wallet name and a transfer's title; empty hides them.
     let wallets: [UUID: Wallet]
+    /// True when the row should show the own-transfer prompt.
+    var showsOwnTransferMark = false
     @Environment(\.locale) private var locale
     /// At accessibility text sizes the amount moves under the text instead of squeezing it.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -37,15 +39,25 @@ struct ReviewRow: View {
     // MARK: - Subviews
 
     private var unrecognizedContent: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .top) {
+        let isStacked = dynamicTypeSize.isAccessibilitySize
+        let headerLayout = isStacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .top))
+        return VStack(alignment: .leading, spacing: 2) {
+            headerLayout {
                 NeedsCheckLabel()
                     .font(.headline)
-                Spacer(minLength: 8)
+                if !isStacked {
+                    Spacer(minLength: 8)
+                }
                 if let amount = transaction.amount {
-                    Text(MoneyFormatter.string(amount, language: language))
+                    Text(verbatim: TransactionRow.amountString(amount, kind: transaction.kind, language: language))
                         .fontWeight(.medium)
                         .monospacedDigit()
+                } else {
+                    Text(verbatim: "—")
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
                 }
             }
             if let rawText = transaction.rawText {
@@ -55,7 +67,7 @@ struct ReviewRow: View {
                     .lineLimit(1)
             }
             dateText
-            duplicateLabel
+            reviewMarks
         }
         .padding(.vertical, 2)
     }
@@ -73,8 +85,7 @@ struct ReviewRow: View {
                     .lineLimit(1)
                 noteText
                 dateText
-                duplicateLabel
-                guessedLabel
+                reviewMarks
             }
             if !isStacked {
                 Spacer(minLength: 8)
@@ -125,20 +136,31 @@ struct ReviewRow: View {
         }
     }
 
-    /// "Possible duplicate" for rows whose text arrived twice within the duplicate window, recognized or not.
+    /// Warning marks shown in footnote size for rows that still need the owner's input.
     @ViewBuilder
-    private var duplicateLabel: some View {
+    private var reviewMarks: some View {
+        if transaction.parseResult == .unrecognized && transaction.amount != nil {
+            NeedsCheckLabel("review.notCounted")
+                .font(.footnote)
+        }
+        if transaction.kind == nil {
+            NeedsCheckLabel("review.chooseKind")
+                .font(.footnote)
+        }
+        if transaction.walletID == nil {
+            NeedsCheckLabel("review.noWallet")
+                .font(.footnote)
+        }
         if transaction.possibleDuplicate {
             NeedsCheckLabel("review.possibleDuplicate")
                 .font(.footnote)
         }
-    }
-
-    /// "Category guessed" for rows whose label fell back to Other.
-    @ViewBuilder
-    private var guessedLabel: some View {
         if transaction.categoryGuessed {
             NeedsCheckLabel("review.categoryGuessed")
+                .font(.footnote)
+        }
+        if showsOwnTransferMark {
+            NeedsCheckLabel("review.ownTransfer")
                 .font(.footnote)
         }
     }

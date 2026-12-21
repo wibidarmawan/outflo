@@ -24,6 +24,8 @@ final class TransactionFormViewModel: Identifiable {
         case edit(Transaction)
         /// A pending transaction from the Review queue; the primary action saves, then confirms.
         case review(Transaction)
+        /// A pending transaction from the Review queue opened pre-switched to a transfer.
+        case reviewAsTransfer(Transaction)
     }
 
     /// What the owner records; adjustments never open the form.
@@ -152,7 +154,11 @@ final class TransactionFormViewModel: Identifiable {
             kind = .expense
             return
         }
-        kind = FormKind(transaction.kind)
+        if case .reviewAsTransfer = mode {
+            kind = .transfer
+        } else {
+            kind = FormKind(transaction.kind)
+        }
         date = transaction.date
         note = transaction.note ?? ""
         if let amount = transaction.amount {
@@ -166,7 +172,7 @@ final class TransactionFormViewModel: Identifiable {
     var existingTransaction: Transaction? {
         switch mode {
         case .add: nil
-        case .edit(let transaction), .review(let transaction): transaction
+        case .edit(let transaction), .review(let transaction), .reviewAsTransfer(let transaction): transaction
         }
     }
 
@@ -226,13 +232,18 @@ final class TransactionFormViewModel: Identifiable {
         guard let transaction = existingTransaction else {
             return
         }
-        if category == nil, let categoryID = transaction.categoryID {
+        let initial: Transaction = if case .reviewAsTransfer = mode {
+            transaction.convertingKind(to: .transfer)
+        } else {
+            transaction
+        }
+        if category == nil, let categoryID = initial.categoryID {
             category = categories.first { $0.id == categoryID }
         }
-        if wallet == nil, let walletID = transaction.walletID {
+        if wallet == nil, let walletID = initial.walletID {
             wallet = wallets.first { $0.id == walletID }
         }
-        if destinationWallet == nil, let destinationWalletID = transaction.destinationWalletID {
+        if destinationWallet == nil, let destinationWalletID = initial.destinationWalletID {
             destinationWallet = wallets.first { $0.id == destinationWalletID }
         }
     }
