@@ -8,11 +8,11 @@
 import Domain
 import SwiftUI
 
-/// One category in the Summary list: icon chip, name, share of the month and amount; stacked at accessibility text sizes.
+/// One full-width category row in Summary's panel: icon chip, name, share of the month and amount; stacked at accessibility text sizes.
 struct CategoryTotalRow: View {
     // MARK: - Constants
 
-    private static let shareFractionDigits = 1
+    private static let iconSize: CGFloat = 40
 
     // MARK: - Properties
 
@@ -26,30 +26,29 @@ struct CategoryTotalRow: View {
 
     var body: some View {
         let language = AppLanguage(locale: locale)
+        let name = CategoryDisplayName.name(for: item.category, language: language)
         let isStacked = dynamicTypeSize.isAccessibilitySize
         let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
         layout {
-            CategoryIcon(category: item.category)
+            CategoryIcon(category: item.category, size: Self.iconSize)
                 .accessibilityHidden(true)
             // A flexible frame instead of a Spacer: the Spacer's minimum length made long names wrap.
             VStack(alignment: .leading, spacing: 2) {
-                Text(CategoryDisplayName.name(for: item.category, language: language))
-                Text(item.share, format: shareFormat(language))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Text(name)
+                    .font(.body.weight(.semibold))
+                Text(verbatim: item.shareText(language: language))
+                    .font(.subheadline)
+                    .foregroundStyle(Color(.inkSecondary))
                     .monospacedDigit()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text(MoneyFormatter.string(item.total, language: language))
-                .fontWeight(.medium)
+            Text(verbatim: MoneyFormatter.plain(item.total, language: language))
+                .font(.body.weight(.semibold))
                 .monospacedDigit()
         }
-        .accessibilityElement(children: .combine)
-    }
-
-    // MARK: - Helpers
-
-    private func shareFormat(_ language: AppLanguage) -> FloatingPointFormatStyle<Double>.Percent {
-        .percent.precision(.fractionLength(Self.shareFractionDigits)).locale(language.formattingLocale)
+        .foregroundStyle(Color(.ink))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: name))
+        .accessibilityValue(Text(verbatim: item.spokenValue(language: language)))
     }
 }

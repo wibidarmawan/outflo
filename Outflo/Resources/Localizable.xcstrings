@@ -113,6 +113,9 @@
         }
       }
     },
+    "Average" : {
+
+    },
     "Body" : {
       "localizations" : {
         "en" : {
@@ -2949,6 +2952,23 @@
         }
       }
     },
+    "summary.average %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average **%@**/day"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rata-rata **%@**/hari"
+          }
+        }
+      }
+    },
     "summary.averagePerDay %@" : {
       "localizations" : {
         "en" : {
@@ -3073,22 +3093,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Grafik"
-          }
-        }
-      }
-    },
-    "summary.daily.stats %@ %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "avg %1$@ a day · peak %2$@"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "rata-rata %1$@ per hari · tertinggi %2$@"
           }
         }
       }
@@ -3281,6 +3285,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bulan Berikutnya"
+          }
+        }
+      }
+    },
+    "summary.peak %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highest **%@**"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tertinggi **%@**"
           }
         }
       }

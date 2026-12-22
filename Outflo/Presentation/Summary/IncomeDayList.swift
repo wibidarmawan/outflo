@@ -1,0 +1,105 @@
+//
+//  IncomeDayList.swift
+//  Outflo
+//
+//  Created by Wibi Darmawan on 22/12/26.
+//
+
+import Domain
+import SwiftUI
+
+/// The Daily view of income: one row per day and category, with a bar compared with the month's largest row.
+struct IncomeDayList: View {
+    // MARK: - Constants
+
+    private static let rowHeight: CGFloat = 44
+    private static let columnSpacing: CGFloat = 8
+    private static let lineSpacing: CGFloat = 5
+    private static let barHeight: CGFloat = 7
+    /// Keeps the bar of a small amount visible.
+    private static let minimumBarWidth: CGFloat = 5
+
+    // MARK: - Properties
+
+    /// The rows, in day order.
+    let rows: [IncomeDayRow]
+    /// Called with the start of the tapped row's day.
+    let onSelect: @MainActor (Date) -> Void
+    /// Room for two digits; grows with Dynamic Type.
+    @ScaledMetric(relativeTo: .subheadline) private var dayWidth: CGFloat = 22
+    @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    // MARK: - Body
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(rows) { row in
+                Button {
+                    onSelect(row.day)
+                } label: {
+                    rowLabel(row)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: spokenName(row)))
+                .accessibilityValue(Text(verbatim: MoneyFormatter.string(row.amount, language: language)))
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("summary.chart.daily.income")
+    }
+
+    // MARK: - Subviews
+
+    private func rowLabel(_ row: IncomeDayRow) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Self.columnSpacing) {
+            Text(row.day, format: .dateTime.day())
+                .fontWeight(.bold)
+                .lineLimit(1)
+                .frame(width: dayWidth, alignment: .leading)
+            VStack(alignment: .leading, spacing: Self.lineSpacing) {
+                nameAndAmount(row)
+                bar(row)
+            }
+        }
+        .font(.subheadline)
+        .monospacedDigit()
+        .foregroundStyle(Color(.ink))
+        .frame(minHeight: Self.rowHeight)
+        .contentShape(.rect)
+    }
+
+    /// The amount moves under the name at accessibility sizes instead of squeezing it.
+    private func nameAndAmount(_ row: IncomeDayRow) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Self.columnSpacing))
+        return layout {
+            Text(verbatim: CategoryDisplayName.name(for: row.category, language: language))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: MoneyFormatter.plain(row.amount, language: language))
+                .fontWeight(.semibold)
+        }
+    }
+
+    private func bar(_ row: IncomeDayRow) -> some View {
+        GeometryReader { geometry in
+            Capsule()
+                .fill(CategoryStyle.color(row.category?.colorKey))
+                .frame(width: max(geometry.size.width * row.fraction, Self.minimumBarWidth))
+        }
+        .frame(height: Self.barHeight)
+    }
+
+    // MARK: - Text
+
+    private var language: AppLanguage {
+        AppLanguage(locale: locale)
+    }
+
+    /// The day and the category, as VoiceOver reads them.
+    private func spokenName(_ row: IncomeDayRow) -> String {
+        let day = row.day.formatted(.dateTime.day().month(.wide).locale(locale))
+        return "\(day), \(CategoryDisplayName.name(for: row.category, language: language))"
+    }
+}

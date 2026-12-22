@@ -15,20 +15,17 @@ struct TransactionListRoute: Hashable {
     let title: String
 }
 
-/// The Summary tab: the month in the toolbar, expenses/income/net, the spending calendar, the Categories/Daily charts,
-/// the category list and the "to review" banner.
+/// The Summary tab: the month in the toolbar, expenses/income/net, the spending calendar, the
+/// Categories/Daily panel and the "to review" banner.
 struct SummaryView: View {
     // MARK: - Constants
 
-    /// Both charts share this height so the list below never moves when the mode changes.
-    private static let chartHeight: CGFloat = 220
-    private static let modeTransitionScale: CGFloat = 0.92
+    private static let loadingHeight: CGFloat = 220
     private static let screenMargin: CGFloat = 20
     private static let sectionSpacing: CGFloat = 16
     private static let cardInset: CGFloat = 16
-    private static let categoryRowInset: CGFloat = 10
-    /// The calendar and the chart area have a fixed height, so their text stops growing here; the list below keeps every size.
-    private static let chartMaximumTypeSize = DynamicTypeSize.xxxLarge
+    /// The calendar has a fixed height, so its text stops growing here.
+    private static let calendarMaximumTypeSize = DynamicTypeSize.xxxLarge
 
     // MARK: - Properties
 
@@ -75,8 +72,6 @@ struct SummaryView: View {
                     storeFailedCard
                     content
                 }
-                .padding(.horizontal, Self.screenMargin)
-                .padding(.bottom, Self.sectionSpacing)
             }
             .groundBackground()
             .safeAreaBar(edge: .bottom) {
@@ -159,22 +154,27 @@ struct SummaryView: View {
         switch viewModel.state {
         case .loading:
             ProgressView()
-                .frame(maxWidth: .infinity, minHeight: Self.chartHeight)
+                .frame(maxWidth: .infinity, minHeight: Self.loadingHeight)
         case .neverReceived:
             guideCard
         case .emptyMonth:
-            emptyLine(for: viewModel.summaryKind)
-                .frame(maxWidth: .infinity, alignment: .center)
+            SummaryEmptyLine(kind: viewModel.summaryKind, month: viewModel.month)
+                .padding(.horizontal, Self.screenMargin)
                 .padding(.top, Self.sectionSpacing)
         case .loaded(let summary):
             SummaryFigures(summary: summary, selectedKind: viewModel.summaryKind, onSelect: selectKind)
+                .padding(.horizontal, Self.screenMargin)
             SpendingCalendar(summary: summary) { day in
                 path.append(route(forDay: day, kind: summary.kind))
             }
-            .dynamicTypeSize(...Self.chartMaximumTypeSize)
-            modePicker
-            chartArea(summary)
-            categoryRows(summary)
+            .dynamicTypeSize(...Self.calendarMaximumTypeSize)
+            .padding(.horizontal, Self.screenMargin)
+            SummaryPanel(
+                summary: summary,
+                mode: chartModeBinding,
+                onSelectCategory: { path.append(route(for: $0, in: summary)) },
+                onSelectDay: { path.append(route(forDay: $0, kind: summary.kind)) }
+            )
         }
     }
 
@@ -193,19 +193,6 @@ struct SummaryView: View {
     private var reviewBanner: some View {
         if viewModel.pendingCount > 0 {
             ReviewBanner(pendingCount: viewModel.pendingCount, openReview: openReview)
-        }
-    }
-
-    private func categoryRows(_ summary: MonthlySummary) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(summary.categories.enumerated()), id: \.offset) { _, item in
-                NavigationLink(value: route(for: item, in: summary)) {
-                    CategoryTotalRow(item: item)
-                        .padding(.vertical, Self.categoryRowInset)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-            }
         }
     }
 
@@ -236,78 +223,7 @@ struct SummaryView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Self.cardInset)
         .background(Color(.surface), in: .rect(cornerRadius: SurfaceRadius.card, style: .continuous))
-    }
-
-    // MARK: - Controls
-
-    private var modePicker: some View {
-        Picker("summary.chartMode", selection: chartModeBinding) {
-            Text("summary.mode.categories").tag(SummaryChartMode.categories)
-            Text("summary.mode.daily").tag(SummaryChartMode.daily)
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-    }
-
-    // MARK: - Chart
-
-    /// The chosen kind's chart, or its empty line when the month has nothing of that kind; the height never changes.
-    private func chartArea(_ summary: MonthlySummary) -> some View {
-        ZStack {
-            kindContent(summary)
-                .id(summary.kind)
-                .transition(modeTransition)
-        }
-        .frame(height: Self.chartHeight)
-        .dynamicTypeSize(...Self.chartMaximumTypeSize)
-    }
-
-    /// One kind's chart or empty line; a new kind replaces it whole, so the two kinds' charts never morph into each other.
-    @ViewBuilder
-    private func kindContent(_ summary: MonthlySummary) -> some View {
-        if summary.total == 0 {
-            emptyLine(for: summary.kind)
-        } else {
-            chart(summary)
-        }
-    }
-
-    @ViewBuilder
-    private func chart(_ summary: MonthlySummary) -> some View {
-        switch viewModel.chartMode {
-        case .categories:
-            CategoryDonutChart(summary: summary) { item in
-                path.append(route(for: item, in: summary))
-            }
-            .transition(modeTransition)
-        case .daily:
-            DailyBarsChart(summary: summary) { day in
-                path.append(route(forDay: day, kind: summary.kind))
-            }
-            .transition(modeTransition)
-        }
-    }
-
-    @ViewBuilder
-    private func emptyLine(for kind: CategoryKind) -> some View {
-        switch kind {
-        case .expense:
-            Text("summary.empty \(monthName)")
-                .foregroundStyle(Color(.inkSecondary))
-        case .income:
-            Text("summary.empty.income \(monthName)")
-                .foregroundStyle(Color(.inkSecondary))
-        }
-    }
-
-    /// Scale and fade between the charts; a plain crossfade under Reduce Motion.
-    private var modeTransition: AnyTransition {
-        reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: Self.modeTransitionScale))
-    }
-
-    /// Shared by the kind and chart-mode switches; a plain ease under Reduce Motion.
-    private var switchAnimation: Animation {
-        reduceMotion ? .easeInOut : .snappy
+        .padding(.horizontal, Self.screenMargin)
     }
 
     // MARK: - Actions
@@ -320,6 +236,11 @@ struct SummaryView: View {
         withAnimation(switchAnimation) {
             viewModel.setSummaryKind(kind)
         }
+    }
+
+    /// Shared by the kind and chart-mode switches; a plain ease under Reduce Motion.
+    private var switchAnimation: Animation {
+        reduceMotion ? .easeInOut : .snappy
     }
 
     // MARK: - Bindings
@@ -349,11 +270,5 @@ struct SummaryView: View {
             scope: .day(day, kind: kind),
             title: day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale))
         )
-    }
-
-    // MARK: - Text
-
-    private var monthName: String {
-        viewModel.month.formatted(.dateTime.month(.wide).locale(locale))
     }
 }

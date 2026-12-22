@@ -56,6 +56,15 @@ import Testing
         #expect(MoneyFormatter.plainWhole(Decimal(string: "101556.5") ?? 0, language: .indonesian) == "101.557")
     }
 
+    @Test func spokenAverageRoundsLikeTheShownOne() {
+        for average in ["101554.5", "101556.5", "101555.49"].compactMap({ Decimal(string: $0) }) {
+            let shown = MoneyFormatter.plainWhole(average, language: .indonesian)
+            #expect(MoneyFormatter.wholeString(average, language: .indonesian) == "Rp" + shown)
+        }
+        #expect(MoneyFormatter.wholeString(Decimal(string: "101554.5") ?? 0, language: .indonesian) == "Rp101.555")
+        #expect(MoneyFormatter.wholeString(Decimal(string: "101556.5") ?? 0, language: .indonesian) == "Rp101.557")
+    }
+
     @Test func compactCellBoundariesInBothLanguages() {
         let boundaries: [(amount: Decimal, english: String, indonesian: String)] = [
             (499, "<1", "<1"),

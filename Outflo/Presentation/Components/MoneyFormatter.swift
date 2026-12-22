@@ -53,10 +53,10 @@ enum MoneyFormatter {
         return plusSign + string(amount, language: language)
     }
 
-    /// Returns `amount` as whole rupiah, for averages where cents are noise ("avg Rp122,178/day").
+    /// Returns `amount` as whole rupiah, for averages where cents are noise ("avg Rp122,178/day"),
+    /// rounded like `plainWhole` so VoiceOver reads the average that is shown.
     static func wholeString(_ amount: Decimal, language: AppLanguage) -> String {
-        let number = amount.formatted(.number.locale(language.formattingLocale).precision(.fractionLength(0)))
-        return currencyPrefix + number
+        currencyPrefix + plainWhole(amount, language: language)
     }
 
     // MARK: - Without "Rp"
