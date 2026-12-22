@@ -60,6 +60,16 @@ enum SummaryMotion {
         )
     }
 
+    /// How a pushed list opens and closes: a zoom from the calendar day `day`, or the system push when it is nil.
+    static func listOpening(from day: Date?, in namespace: Namespace.ID, reduceMotion: Bool) -> AnyNavigationTransition {
+        guard let day else {
+            return AnyNavigationTransition(.automatic)
+        }
+        return reduceMotion
+            ? AnyNavigationTransition(.crossFade)
+            : AnyNavigationTransition(.zoom(sourceID: day, in: namespace))
+    }
+
     /// Digits that change roll into place.
     static func changingNumber(reduceMotion: Bool) -> ContentTransition {
         reduceMotion ? .opacity : .numericText()

@@ -8,11 +8,13 @@
 import Domain
 import SwiftUI
 
-/// A list a Summary slice, bar or row pushes.
+/// A list opened from a calendar day, slice, bar or row on Summary.
 struct TransactionListRoute: Hashable {
     let scope: TransactionScope
     /// The category name or the day, in the language chosen when it was opened.
     let title: String
+    /// The calendar day the list zooms out of; nil for a slice, bar or row, which use the system push.
+    let zoomSource: Date?
 }
 
 /// The Summary tab: the month in the toolbar, expenses/income/net, the spending calendar, the
@@ -37,6 +39,8 @@ struct SummaryView: View {
     /// The camera or photo picker opened from the + menu.
     @State private var receiptSource: ReceiptSource?
     @State private var monthStep = MonthStep()
+    /// Links a calendar day with the list that zooms out of it.
+    @Namespace private var dayZoom
     private let makeTransactionsViewModel: @MainActor (TransactionScope) -> CategoryTransactionsViewModel
     private let makeFormViewModel: @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
     private let openReview: @MainActor () -> Void
@@ -107,6 +111,9 @@ struct SummaryView: View {
                     scope: route.scope,
                     makeFormViewModel: makeFormViewModel
                 )
+                .navigationTransition(
+                    SummaryMotion.listOpening(from: route.zoomSource, in: dayZoom, reduceMotion: reduceMotion)
+                )
             }
         }
         .sheet(item: $addFormViewModel) { formViewModel in
@@ -174,8 +181,8 @@ struct SummaryView: View {
         case .loaded(let summary):
             SummaryFigures(summary: summary, selectedKind: viewModel.summaryKind, onSelect: selectKind)
                 .padding(.horizontal, Self.screenMargin)
-            SpendingCalendar(summary: summary, monthStep: monthStep) { day in
-                path.append(route(forDay: day, kind: summary.kind))
+            SpendingCalendar(summary: summary, monthStep: monthStep, zoomNamespace: dayZoom) { day in
+                path.append(route(forDay: day, kind: summary.kind, zoomSource: day))
             }
             .dynamicTypeSize(...Self.calendarMaximumTypeSize)
             .padding(.horizontal, Self.screenMargin)
@@ -291,14 +298,16 @@ struct SummaryView: View {
     private func route(for item: CategoryTotal, in summary: MonthlySummary) -> TransactionListRoute {
         TransactionListRoute(
             scope: .category(id: item.category?.id, monthStart: summary.monthStart, kind: summary.kind),
-            title: CategoryDisplayName.name(for: item.category, language: AppLanguage(locale: locale))
+            title: CategoryDisplayName.name(for: item.category, language: AppLanguage(locale: locale)),
+            zoomSource: nil
         )
     }
 
-    private func route(forDay day: Date, kind: CategoryKind) -> TransactionListRoute {
+    private func route(forDay day: Date, kind: CategoryKind, zoomSource: Date? = nil) -> TransactionListRoute {
         TransactionListRoute(
             scope: .day(day, kind: kind),
-            title: day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale))
+            title: day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale)),
+            zoomSource: zoomSource
         )
     }
 }

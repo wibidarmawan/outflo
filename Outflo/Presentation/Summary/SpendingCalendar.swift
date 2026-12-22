@@ -26,6 +26,8 @@ struct SpendingCalendar: View {
     let summary: MonthlySummary
     /// The direction of the owner's last month step.
     let monthStep: MonthStep
+    /// Where each day is registered as the source of its list's zoom.
+    let zoomNamespace: Namespace.ID
     /// Called with the start of the tapped day, only for days with a total.
     let onSelect: @MainActor (Date) -> Void
     @ScaledMetric(relativeTo: .caption) private var textScale: CGFloat = 1
@@ -115,7 +117,11 @@ struct SpendingCalendar: View {
         return Button {
             onSelect(day.date)
         } label: {
+            // Every day is a source, even one without a total: its last transaction can be deleted while its list is open.
             dayLabel(day, style: style)
+                .matchedTransitionSource(id: day.date, in: zoomNamespace) { source in
+                    source.clipShape(.rect(cornerRadius: SurfaceRadius.calendarCell, style: .continuous))
+                }
                 .padding(MonthGrid.cellGap / 2)
                 .contentShape(.rect)
         }
