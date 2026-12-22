@@ -39,6 +39,7 @@ struct ReviewPromptRow: View {
                     .accessibilityHidden(true)
             }
         }
+        .foregroundStyle(.primary)
         .accessibilityHint("summary.toReview.hint")
     }
 }

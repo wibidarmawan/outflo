@@ -69,10 +69,13 @@ struct SummaryView: View {
         NavigationStack(path: $path) {
             List {
                 storeFailedSection
+                    .surfaceRows()
                 controlsSection
                 content
+                    .surfaceRows()
             }
             .listStyle(.insetGrouped)
+            .groundBackground()
             .listSectionSpacing(.compact)
             .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))
             .navigationBarTitleDisplayMode(.large)

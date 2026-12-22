@@ -152,10 +152,10 @@ struct RootView: View {
 // MARK: - Appearance
 
 private extension View {
-    /// Applies the chosen language, theme and the label-color tint (DESIGN.md "Label Tint Rule").
+    /// Applies the chosen language, theme and the blue accent tint.
     func appearance(_ settings: AppSettings) -> some View {
         self
-            .tint(.primary)
+            .tint(.accentColor)
             .environment(\.locale, settings.language.locale)
             .preferredColorScheme(settings.theme.colorScheme)
     }

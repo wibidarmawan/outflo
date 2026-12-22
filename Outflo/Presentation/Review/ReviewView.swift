@@ -52,6 +52,7 @@ struct ReviewView: View {
                             )
                         }
                     }
+                    .surfaceRows()
                 }
 
                 if !viewModel.rows.isEmpty {
@@ -60,6 +61,7 @@ struct ReviewView: View {
                             row(transaction)
                         }
                     }
+                    .surfaceRows()
                 }
 
                 if !viewModel.promoRows.isEmpty {
@@ -76,9 +78,11 @@ struct ReviewView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
+                    .surfaceRows()
                 }
             }
             .listStyle(.insetGrouped)
+            .groundBackground()
             .overlay {
                 if viewModel.hasLoaded && viewModel.isEmpty {
                     ContentUnavailableView("review.empty.title", systemImage: "checkmark.circle", description: Text("review.empty.body"))

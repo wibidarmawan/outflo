@@ -46,13 +46,17 @@ struct WalletDetailView: View {
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
-                manageSection
-                sourceAppsSection(for: balance.wallet)
-                historySections
-                deleteSection
+                Group {
+                    manageSection
+                    sourceAppsSection(for: balance.wallet)
+                    historySections
+                    deleteSection
+                }
+                .surfaceRows()
             }
         }
         .listStyle(.insetGrouped)
+        .groundBackground()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $isAdjusting) {
@@ -325,7 +329,9 @@ private struct AdjustBalanceView: View {
                 } footer: {
                     Text("wallet.adjust.footer")
                 }
+                .surfaceRows()
             }
+            .groundBackground()
             .navigationTitle(Text("wallet.adjust"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

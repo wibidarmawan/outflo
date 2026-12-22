@@ -41,8 +41,10 @@ struct CategoryTransactionsView: View {
     var body: some View {
         List(viewModel.rows) { row in
             listRow(row)
+                .surfaceRows()
         }
         .listStyle(.insetGrouped)
+        .groundBackground()
         .overlay {
             if viewModel.hasLoaded && viewModel.rows.isEmpty {
                 ContentUnavailableView("transactions.empty", systemImage: "list.bullet")

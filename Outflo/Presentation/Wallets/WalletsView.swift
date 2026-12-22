@@ -57,9 +57,11 @@ struct WalletsView: View {
                             }
                         }
                     }
+                    .surfaceRows()
                 }
             }
             .listStyle(.insetGrouped)
+            .groundBackground()
             .overlay {
                 if viewModel.hasLoaded && viewModel.balances.isEmpty {
                     emptyState
@@ -107,8 +109,12 @@ struct WalletsView: View {
         } description: {
             Text("wallets.empty")
         } actions: {
-            Button("wallets.add", action: showAddWallet)
-                .buttonStyle(.borderedProminent)
+            Button(action: showAddWallet) {
+                Text("wallets.add")
+                    // The fill is the accent tint, so the title takes the background color to stay readable.
+                    .foregroundStyle(.background)
+            }
+            .buttonStyle(.borderedProminent)
         }
     }
 

@@ -204,11 +204,11 @@ struct TransactionRow: View {
 
 // MARK: - Kind icon
 
-/// The chip of a transfer or an adjustment: its symbol on the label color, since neither has a category color.
+/// The chip of a transfer or an adjustment: its symbol on a neutral square, since neither has a category color.
 struct KindIcon: View {
     // MARK: - Constants
 
-    private static let cornerRatio: CGFloat = 0.22
+    private static let cornerRatio: CGFloat = 0.32
     private static let glyphRatio: CGFloat = 0.5
     private static let baseSize: CGFloat = 28
 
@@ -223,15 +223,15 @@ struct KindIcon: View {
         let side = Self.baseSize * scale
         Image(systemName: symbolName)
             .font(.system(size: side * Self.glyphRatio, weight: .semibold))
-            .foregroundStyle(.background)
+            .foregroundStyle(Color(.ink))
             .frame(width: side, height: side)
-            .background(.primary, in: .rect(cornerRadius: side * Self.cornerRatio, style: .continuous))
+            .background(Color(.hairline), in: .rect(cornerRadius: side * Self.cornerRatio, style: .continuous))
     }
 }
 
 // MARK: - Date line
 
-/// A yellow warning triangle for a pending (unconfirmed) transaction, then its date and wallet, in footnote gray.
+/// An `Attention` warning triangle for a pending (unconfirmed) transaction, then its date and wallet, in footnote gray.
 /// A row without an amount already shows the "Needs a check" triangle, so it gets no second one;
 /// a row with an amount that doesn't count yet shows "Not counted yet" in place of the triangle.
 private struct TransactionDateLine: View {
@@ -257,7 +257,7 @@ private struct TransactionDateLine: View {
                 NeedsCheckLabel("transactions.notCounted")
             } else if transaction.status == .pending && transaction.amount != nil {
                 Image(systemName: Self.pendingSymbol)
-                    .foregroundStyle(.yellow)
+                    .foregroundStyle(Color(.attention))
                     .accessibilityLabel(Text("transactions.pending"))
             }
             Text(transaction.date, format: dateFormat)

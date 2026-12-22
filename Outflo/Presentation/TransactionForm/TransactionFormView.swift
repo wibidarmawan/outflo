@@ -44,14 +44,19 @@ struct TransactionFormView: View {
                 Form {
                     receiptImageSection
                     receiptMatchSection
+                        .surfaceRows()
                     kindSection
-                    amountSection
-                    rawTextSection
-                    detailsSection
-                    storeSection
-                    noteSection
-                    dateSection
+                    Group {
+                        amountSection
+                        rawTextSection
+                        detailsSection
+                        storeSection
+                        noteSection
+                        dateSection
+                    }
+                    .surfaceRows()
                 }
+                .groundBackground()
                 .onChange(of: viewModel.receiptMatch?.id) { _, matchID in
                     guard let matchID else { return }
                     withAnimation(reduceMotion ? nil : .default) {

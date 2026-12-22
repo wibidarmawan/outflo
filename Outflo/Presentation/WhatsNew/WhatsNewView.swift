@@ -40,12 +40,12 @@ struct WhatsNewView: View {
             .padding(.top, 8)
             .padding(.bottom, 16)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Color(.ground))
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
             continueButton
                 .padding()
-                .background(Color(.systemGroupedBackground))
+                .background(Color(.ground))
         }
         .interactiveDismissDisabled()
         .animation(reduceMotion ? .easeInOut : .snappy, value: viewModel.step)
@@ -111,7 +111,7 @@ struct WhatsNewView: View {
             }
         }
         .padding()
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
+        .background(Color(.surface), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
         .disabled(viewModel.isFinishing)
     }
 
@@ -122,7 +122,7 @@ struct WhatsNewView: View {
         } label: {
             Text("whatsNew.continue")
                 .frame(maxWidth: .infinity)
-                // The fill is the label-color tint, so the title takes the background color to stay readable.
+                // The fill is the accent tint, so the title takes the background color to stay readable.
                 .foregroundStyle(.background)
         }
         .buttonStyle(.borderedProminent)

@@ -87,7 +87,7 @@ struct TransferMatchCard: View {
             Button(action: onMerge) {
                 Text("review.transferMatch.merge")
                     .frame(maxWidth: .infinity)
-                    // The fill is the label-color tint, so the title takes the background color to stay readable.
+                    // The fill is the accent tint, so the title takes the background color to stay readable.
                     .foregroundStyle(.background)
             }
             .buttonStyle(.borderedProminent)

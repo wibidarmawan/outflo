@@ -58,8 +58,10 @@ struct TransactionsView: View {
                         Text(section.day, format: .dateTime.weekday(.wide).day().month(.wide))
                     }
                 }
+                .surfaceRows()
             }
             .listStyle(.insetGrouped)
+            .groundBackground()
             .listSectionSpacing(.compact)
             .overlay {
                 if viewModel.hasLoaded && viewModel.sections.isEmpty {

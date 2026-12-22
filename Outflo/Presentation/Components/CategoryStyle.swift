@@ -9,7 +9,7 @@ import Domain
 import SwiftUI
 
 /// Maps a category color key to its Asset Catalog color (DESIGN.md "Category palette").
-/// Every palette color keeps a white glyph at 3:1 or more, so glyphs are always white.
+/// Every palette color keeps the dark `GlyphInk` glyph at 3:1 or more, so glyphs are always dark.
 enum CategoryStyle {
     /// The chip color for `key`; gray when the category is missing.
     static func color(_ key: CategoryColorKey?) -> Color {

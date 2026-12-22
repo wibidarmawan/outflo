@@ -56,11 +56,11 @@ struct OnboardingView: View {
             }
             .tabViewStyle(.page(indexDisplayMode: .always))
             .indexViewStyle(.page(backgroundDisplayMode: .always))
-            .background(Color(.systemGroupedBackground))
+            .background(Color(.ground))
             .safeAreaInset(edge: .bottom) {
                 primaryButton
                     .padding()
-                    .background(Color(.systemGroupedBackground))
+                    .background(Color(.ground))
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -97,7 +97,7 @@ struct OnboardingView: View {
         } label: {
             Text(primaryTitleKey)
                 .frame(maxWidth: .infinity)
-                // The fill is the label-color tint, so the title takes the background color to stay readable.
+                // The fill is the accent tint, so the title takes the background color to stay readable.
                 .foregroundStyle(.background)
                 .contentTransition(.opacity)
         }
@@ -194,7 +194,7 @@ private struct WalletsStepContent: View {
                         }
                     }
                 }
-                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
+                .background(Color(.surface), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
             }
 
             Button(action: onAddWallet) {
@@ -275,7 +275,7 @@ private struct HowItWorksIllustration: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
+            .background(Color(.surface), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
 
             Image(systemName: "arrow.down")
                 .font(.title3)
@@ -297,7 +297,7 @@ private struct HowItWorksIllustration: View {
                     .monospacedDigit()
             }
             .padding()
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
+            .background(Color(.surface), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
         }
         .accessibilityElement(children: .combine)
     }
@@ -328,7 +328,7 @@ private struct AutomationSteps: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
+            .background(Color(.surface), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
 
             Button(action: onOpenSetup) {
                 Text("setup.title")
