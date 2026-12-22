@@ -12,8 +12,11 @@ import Foundation
 struct ReviewQueue: Equatable {
     // MARK: - Properties
 
+    /// Suggested transfers, shown first.
     var matches: [TransferMatch] = []
+    /// The regular pending transactions, in Review order.
     var rows: [Domain.Transaction] = []
+    /// Possible promos, shown in the collapsed group.
     var promoRows: [Domain.Transaction] = []
 
     // MARK: - Derived

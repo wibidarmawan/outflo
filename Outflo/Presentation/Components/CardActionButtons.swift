@@ -18,10 +18,15 @@ struct CardActionButtons: View {
 
     // MARK: - Properties
 
+    /// The title of the answer that leaves things as they are.
     let secondaryKey: LocalizedStringKey
+    /// The title of the suggested answer.
     let primaryKey: LocalizedStringKey
+    /// False while the suggested answer still needs something from the owner.
     var isPrimaryEnabled = true
+    /// Called when the owner taps the first button.
     let onSecondary: () -> Void
+    /// Called when the owner taps the second, accent button.
     let onPrimary: () -> Void
     /// At accessibility text sizes the buttons stack vertically so labels never truncate.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize

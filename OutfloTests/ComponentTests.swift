@@ -130,6 +130,14 @@ import Testing
         #expect(AmountInput.grouped("31a000", previous: "31000", language: .english) == "31a000")
     }
 
+    @Test func groupingKeepsAPastedMisplacedSeparator() {
+        #expect(AmountInput.grouped("12.50", previous: "50.000", language: .indonesian) == "12.50")
+        #expect(AmountInput.grouped("3.5", previous: "50.000", language: .indonesian) == "3.5")
+        #expect(AmountInput.grouped("12,5", previous: "7,500", language: .english) == "12,5")
+        #expect(AmountInput.grouped("1,967", previous: "1,234,567", language: .english) == "1,967")
+        #expect(AmountInput.grouped("1111,111", previous: "111,111", language: .english) == "1,111,111")
+    }
+
     @Test func groupingKeepsTheCaretBetweenTheSameDigits() {
         #expect(AmountInput.caretOffset(4, in: "1231", movedTo: "1,231", language: .english) == 5)
         #expect(AmountInput.caretOffset(2, in: "19,234", movedTo: "19,234", language: .english) == 2)

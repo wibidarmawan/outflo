@@ -50,7 +50,7 @@ enum AmountInput {
     }
 
     /// Adds grouping separators after an edit: "123123" becomes "123,123" in English.
-    /// A separator the owner typed in the wrong place stays, so "1,5" is still rejected instead of becoming 15.
+    /// A separator the owner typed or pasted in the wrong place stays, so "1,5" is still rejected instead of becoming 15.
     /// - Parameters:
     ///   - text: the text after the edit.
     ///   - previous: the text before it.
@@ -60,9 +60,9 @@ enum AmountInput {
         guard let result = regrouped(text, language: language) else {
             return text
         }
-        let typedSeparator = separatorCount(in: text, separator: separator) > separatorCount(in: previous, separator: separator)
+        let addedSeparator = insertedText(in: text, previous: previous).contains(separator)
         let previousWasGrouped = previous.isEmpty || regrouped(previous, language: language) == previous
-        guard !text.contains(separator) || (previousWasGrouped && !typedSeparator) else {
+        guard !text.contains(separator) || (previousWasGrouped && !addedSeparator) else {
             return text
         }
         return result
@@ -114,8 +114,12 @@ enum AmountInput {
         return ([groupedDigits] + parts.dropFirst()).joined(separator: decimalSeparator)
     }
 
-    private static func separatorCount(in text: String, separator: String) -> Int {
-        text.components(separatedBy: separator).count - 1
+    /// The part of `text` that isn't in `previous`, taking the edit as one change in one place.
+    private static func insertedText(in text: String, previous: String) -> Substring {
+        let prefixLength = zip(text, previous).prefix { $0 == $1 }.count
+        let rest = text.dropFirst(prefixLength)
+        let suffixLength = zip(rest.reversed(), previous.dropFirst(prefixLength).reversed()).prefix { $0 == $1 }.count
+        return rest.dropLast(suffixLength)
     }
 
     /// The digits of `text` when its grouping is valid ("1,000,000" in English): groups after the first have exactly 3 digits.

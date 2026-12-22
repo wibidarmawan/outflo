@@ -20,12 +20,15 @@ struct AmountField: View {
 
     // MARK: - Properties
 
+    /// The amount as typed, in the chosen language's number format.
     @Binding var text: String
+    /// Whether the keyboard types into this field.
     let isFocused: FocusState<Bool>.Binding
     @ScaledMetric(relativeTo: .largeTitle) private var fontSize: CGFloat = 60
     /// The width left for the digits, and the width they want at full size.
     @State private var availableWidth: CGFloat = 0
     @State private var fullWidth: CGFloat = 0
+    /// The caret, so grouping can keep it between the same digits.
     @State private var selection: TextSelection?
     @Environment(\.locale) private var locale
 

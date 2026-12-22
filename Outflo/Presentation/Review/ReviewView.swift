@@ -24,6 +24,7 @@ struct ReviewView: View {
     @State private var showingDeletePromosAlert = false
     /// The queue on screen; it follows the ViewModel's at the moments chosen in "Queue on screen" below.
     @State private var shownQueue = ReviewQueue()
+    /// How many of the owner's actions are still saving.
     @State private var runningActionCount = 0
     /// The row whose form is open.
     @State private var openedTransactionID: UUID?
