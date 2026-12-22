@@ -52,6 +52,7 @@ struct ReviewRow: View {
                 }
                 if let amount = transaction.amount {
                     Text(verbatim: TransactionRow.amountString(amount, kind: transaction.kind, language: language))
+                        .accessibilityLabel(Text(verbatim: TransactionRow.spokenAmountString(amount, kind: transaction.kind, language: language)))
                         .fontWeight(.medium)
                         .monospacedDigit()
                 } else {
@@ -91,6 +92,9 @@ struct ReviewRow: View {
                 Spacer(minLength: 8)
             }
             Text(verbatim: TransactionRow.amountString(transaction.amount ?? 0, kind: transaction.kind, language: language))
+                .accessibilityLabel(
+                    Text(verbatim: TransactionRow.spokenAmountString(transaction.amount ?? 0, kind: transaction.kind, language: language))
+                )
                 .fontWeight(.medium)
                 .monospacedDigit()
         }

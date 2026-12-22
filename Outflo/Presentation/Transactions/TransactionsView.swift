@@ -12,8 +12,8 @@ import SwiftUI
 struct TransactionsView: View {
     // MARK: - Constants
 
-    /// A resolved string, not a key: the navigation bar keeps a key's old translation after an in-app language change.
-    private static let titleKey = "tab.transactions"
+    private static let headerTopInset: CGFloat = 14
+    private static let headerBottomInset: CGFloat = 2
 
     // MARK: - Properties
 
@@ -39,37 +39,35 @@ struct TransactionsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    MonthStepper(
-                        month: viewModel.month,
-                        canGoToNextMonth: viewModel.canGoToNextMonth,
-                        previousMonth: viewModel.previousMonth,
-                        nextMonth: viewModel.nextMonth
-                    )
-                }
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
                 ForEach(viewModel.sections) { section in
                     Section {
                         ForEach(section.transactions) { transaction in
                             row(transaction)
+                                .groundRows()
                         }
                     } header: {
-                        Text(section.day, format: .dateTime.weekday(.wide).day().month(.wide))
+                        dayHeader(section.day)
                     }
+                    .listSectionSeparator(.hidden)
                 }
-                .surfaceRows()
             }
-            .listStyle(.insetGrouped)
+            .listStyle(.plain)
             .groundBackground()
-            .listSectionSpacing(.compact)
+            .listSectionSpacing(0)
             .overlay {
                 if viewModel.hasLoaded && viewModel.sections.isEmpty {
                     ContentUnavailableView("transactions.empty", systemImage: "list.bullet")
                 }
             }
-            .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))
-            .navigationBarTitleDisplayMode(.large)
+            .navigationTitle(MonthTitle.string(viewModel.month, language: AppLanguage(locale: locale)))
+            .toolbarTitleDisplayMode(.inlineLarge)
+            .toolbar {
+                MonthToolbar(
+                    canGoToNextMonth: viewModel.canGoToNextMonth,
+                    previousMonth: viewModel.previousMonth,
+                    nextMonth: viewModel.nextMonth
+                )
+            }
             // `presenting:` hands the action the swiped row, even if dismissing clears `pendingDeletion` first.
             // An alert, not a confirmation dialog: since iOS 26 a dialog is a popover anchored to the whole List.
             .alert("review.delete.title", isPresented: isConfirmingDeletion, presenting: pendingDeletion) { transaction in
@@ -96,6 +94,19 @@ struct TransactionsView: View {
     }
 
     // MARK: - Rows
+
+    /// The day as text only; its `Ground` background hides the rows that scroll under it while it is pinned.
+    private func dayHeader(_ day: Date) -> some View {
+        Text(day, format: .dateTime.weekday(.wide).day().month(.wide))
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color(.inkSecondary))
+            .padding(.top, Self.headerTopInset)
+            .padding(.bottom, Self.headerBottomInset)
+            .padding(.horizontal, GroundRowInset.horizontal)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.ground))
+            .listRowInsets(EdgeInsets())
+    }
 
     /// Adjustments are not tappable; every other row opens the edit sheet. Every row swipes to delete.
     private func row(_ transaction: Domain.Transaction) -> some View {

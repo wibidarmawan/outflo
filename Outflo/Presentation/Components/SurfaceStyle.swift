@@ -17,6 +17,14 @@ enum SurfaceRadius {
     static let calendarCell: CGFloat = 11
 }
 
+/// The space around rows that sit straight on the ground.
+enum GroundRowInset {
+    /// The screen's margin.
+    static let horizontal: CGFloat = 20
+    /// Above and below each row.
+    static let vertical: CGFloat = 8
+}
+
 extension View {
     /// Puts the `Ground` color behind a screen, in place of the system background of a list, form or scroll view.
     func groundBackground() -> some View {
@@ -28,5 +36,17 @@ extension View {
     func surfaceRows() -> some View {
         listRowBackground(Color(.surface))
             .listRowSeparatorTint(Color(.hairline))
+    }
+
+    /// Puts list rows straight on the ground, without a card or separators; apply it to rows of a plain list.
+    func groundRows() -> some View {
+        listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(
+                top: GroundRowInset.vertical,
+                leading: GroundRowInset.horizontal,
+                bottom: GroundRowInset.vertical,
+                trailing: GroundRowInset.horizontal
+            ))
     }
 }

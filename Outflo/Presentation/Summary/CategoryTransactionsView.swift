@@ -41,9 +41,9 @@ struct CategoryTransactionsView: View {
     var body: some View {
         List(viewModel.rows) { row in
             listRow(row)
-                .surfaceRows()
+                .groundRows()
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
         .groundBackground()
         .overlay {
             if viewModel.hasLoaded && viewModel.rows.isEmpty {

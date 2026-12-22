@@ -8,7 +8,7 @@
 import Domain
 import SwiftUI
 
-/// One transaction: icon chip, category with the amount, the note on one line, then a pending mark, the date and the wallet.
+/// One transaction: icon chip, category over one "note · time · wallet" line, and the amount.
 struct TransactionRow: View {
     // MARK: - Constants
 
@@ -18,6 +18,9 @@ struct TransactionRow: View {
     static let timeOnly = Date.FormatStyle.dateTime.hour().minute()
     /// Comes before the wallet name on the date line ("10:30 · BCA").
     static let walletSeparator = "· "
+    private static let iconSize: CGFloat = 40
+    /// Long names wrap once at large text sizes instead of being cut.
+    private static let titleLineLimit = 2
     private static let transferSymbol = "arrow.left.arrow.right"
     private static let adjustmentSymbol = "slider.horizontal.3"
     private static let transferArrow = " → "
@@ -70,23 +73,23 @@ struct TransactionRow: View {
         let isStacked = dynamicTypeSize.isAccessibilitySize
         let layout = isStacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
         layout {
             leadingIcon
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 0) {
                 if headline == .note && transaction.amount != nil {
                     noteHeadlineLines(language: language)
                 } else {
                     categoryHeadlineLines(language: language)
                 }
             }
-            if !isStacked {
-                Spacer(minLength: 8)
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             amountText(language: language)
-                .fontWeight(.medium)
+                .font(.body.weight(.semibold))
                 .monospacedDigit()
+                .lineLimit(1)
+                .layoutPriority(1)
         }
         .accessibilityElement(children: .combine)
     }
@@ -96,39 +99,38 @@ struct TransactionRow: View {
     @ViewBuilder
     private var leadingIcon: some View {
         if let symbolName = Self.kindSymbolName(for: transaction.kind) {
-            KindIcon(symbolName: symbolName)
+            KindIcon(symbolName: symbolName, size: Self.iconSize)
         } else {
-            CategoryIcon(category: category)
+            CategoryIcon(category: category, size: Self.iconSize)
         }
     }
 
     @ViewBuilder
     private func categoryHeadlineLines(language: AppLanguage) -> some View {
         title(language: language)
-            .lineLimit(1)
-        if let note = transaction.note {
-            Text(verbatim: note)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-        }
-        dateLine(language: language)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(Color(.ink))
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : Self.titleLineLimit)
+        detailLine(note: transaction.note, language: language)
     }
 
     @ViewBuilder
     private func noteHeadlineLines(language: AppLanguage) -> some View {
         if let note = transaction.note {
             Text(verbatim: note)
-                .lineLimit(1)
-            dateLine(language: language)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color(.ink))
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+            detailLine(language: language)
         } else {
-            dateLine(language: language, isHeadline: true)
+            detailLine(language: language, isHeadline: true)
         }
     }
 
-    private func dateLine(language: AppLanguage, isHeadline: Bool = false) -> some View {
-        TransactionDateLine(
+    private func detailLine(note: String? = nil, language: AppLanguage, isHeadline: Bool = false) -> some View {
+        TransactionDetailLine(
             transaction: transaction,
+            note: note,
             dateFormat: dateFormat,
             walletName: Self.dateLineWalletName(for: transaction, wallets: wallets, language: language),
             isHeadline: isHeadline
@@ -155,9 +157,11 @@ struct TransactionRow: View {
     private func amountText(language: AppLanguage) -> some View {
         if let amount = transaction.amount {
             Text(verbatim: Self.amountString(amount, kind: transaction.kind, language: language))
+                .foregroundStyle(transaction.kind == .income ? Color(.incomeText) : Color(.ink))
+                .accessibilityLabel(Text(verbatim: Self.spokenAmountString(amount, kind: transaction.kind, language: language)))
         } else {
             Text(verbatim: "—")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(.inkSecondary))
                 .accessibilityHidden(true)
         }
     }
@@ -188,17 +192,27 @@ struct TransactionRow: View {
         return WalletDisplayName.name(for: wallet, language: language)
     }
 
-    /// Income gets "+"; an adjustment is signed ("+Rp5,000" / "−Rp5,000"); everything else is plain.
+    /// The amount without "Rp": income gets "+"; an adjustment is signed ("+5,000" / "−5,000"); everything else is plain.
     static func amountString(_ amount: Decimal, kind: TransactionKind?, language: AppLanguage) -> String {
+        sign(of: amount, kind: kind) + MoneyFormatter.plain(magnitude(of: amount, kind: kind), language: language)
+    }
+
+    /// The same amount with "Rp", for VoiceOver.
+    static func spokenAmountString(_ amount: Decimal, kind: TransactionKind?, language: AppLanguage) -> String {
+        sign(of: amount, kind: kind) + MoneyFormatter.string(magnitude(of: amount, kind: kind), language: language)
+    }
+
+    private static func sign(of amount: Decimal, kind: TransactionKind?) -> String {
         switch kind {
-        case .income:
-            return plusSign + MoneyFormatter.string(amount, language: language)
-        case .adjustment:
-            let sign = amount < 0 ? minusSign : plusSign
-            return sign + MoneyFormatter.string(abs(amount), language: language)
-        case .expense, .transfer, nil:
-            return MoneyFormatter.string(amount, language: language)
+        case .income: plusSign
+        case .adjustment: amount < 0 ? minusSign : plusSign
+        case .expense, .transfer, nil: ""
         }
+    }
+
+    /// Only an adjustment carries its sign separately.
+    private static func magnitude(of amount: Decimal, kind: TransactionKind?) -> Decimal {
+        kind == .adjustment ? abs(amount) : amount
     }
 }
 
@@ -210,17 +224,18 @@ struct KindIcon: View {
 
     private static let cornerRatio: CGFloat = 0.32
     private static let glyphRatio: CGFloat = 0.5
-    private static let baseSize: CGFloat = 28
 
     // MARK: - Properties
 
     let symbolName: String
+    /// The side length at the default text size; it scales with Dynamic Type.
+    var size: CGFloat = 28
     @ScaledMetric private var scale: CGFloat = 1
 
     // MARK: - Body
 
     var body: some View {
-        let side = Self.baseSize * scale
+        let side = size * scale
         Image(systemName: symbolName)
             .font(.system(size: side * Self.glyphRatio, weight: .semibold))
             .foregroundStyle(Color(.ink))
@@ -229,51 +244,107 @@ struct KindIcon: View {
     }
 }
 
-// MARK: - Date line
+// MARK: - Detail line
 
-/// An `Attention` warning triangle for a pending (unconfirmed) transaction, then its date and wallet, in footnote gray.
+/// "Note · time · wallet" on one line, where only the note gets cut; at accessibility sizes the note has its own line.
+/// An `Attention` warning triangle comes first for a pending (unconfirmed) transaction.
 /// A row without an amount already shows the "Needs a check" triangle, so it gets no second one;
 /// a row with an amount that doesn't count yet shows "Not counted yet" in place of the triangle.
-private struct TransactionDateLine: View {
+private struct TransactionDetailLine: View {
     // MARK: - Constants
 
     /// The same triangle as "Needs a check", so every row that wants the owner's attention looks alike (owner's pick).
     private static let pendingSymbol = NeedsCheckLabel.symbolName
+    private static let markSpacing: CGFloat = 4
+    private static let separator = " · "
 
     // MARK: - Properties
 
     let transaction: Domain.Transaction
+    /// The note before the time; nil when there is none or the row's first line already shows it.
+    let note: String?
     let dateFormat: Date.FormatStyle
     /// The wallet's display name after the date; nil shows none.
     let walletName: String?
-    /// Body text in the primary color, for a row whose first line is its date.
-    var isHeadline = false
+    /// Name-sized text in the primary color, for a row whose first line is its date.
+    let isHeadline: Bool
+    @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     // MARK: - Body
 
     var body: some View {
-        HStack(spacing: 4) {
-            if transaction.amount != nil && !transaction.isCounted {
-                NeedsCheckLabel("transactions.notCounted")
-            } else if transaction.status == .pending && transaction.amount != nil {
+        content
+            .font(isHeadline ? .body.weight(.semibold) : .subheadline)
+            .foregroundStyle(isHeadline ? Color(.ink) : Color(.inkSecondary))
+    }
+
+    // MARK: - Subviews
+
+    @ViewBuilder
+    private var content: some View {
+        if transaction.amount != nil && !transaction.isCounted {
+            if dynamicTypeSize.isAccessibilitySize {
+                stackedNotCounted
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Self.markSpacing) {
+                        notCountedLabel
+                        details
+                    }
+                    stackedNotCounted
+                }
+            }
+        } else if transaction.status == .pending && transaction.amount != nil {
+            HStack(alignment: .firstTextBaseline, spacing: Self.markSpacing) {
                 Image(systemName: Self.pendingSymbol)
                     .foregroundStyle(Color(.attention))
                     .accessibilityLabel(Text("transactions.pending"))
+                details
             }
-            Text(transaction.date, format: dateFormat)
-                .foregroundStyle(textStyle)
-            if let walletName {
-                Text(verbatim: TransactionRow.walletSeparator + walletName)
-                    .foregroundStyle(textStyle)
-                    .lineLimit(1)
-            }
+        } else {
+            details
         }
-        .font(isHeadline ? .body : .footnote)
+    }
+
+    private var stackedNotCounted: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            notCountedLabel
+            details
+        }
+    }
+
+    private var notCountedLabel: some View {
+        NeedsCheckLabel("transactions.notCounted")
+            .foregroundStyle(Color(.attention))
+    }
+
+    @ViewBuilder
+    private var details: some View {
+        if let note {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: note)
+                    Text(verbatim: dateAndWallet)
+                }
+            } else {
+                HStack(spacing: 0) {
+                    Text(verbatim: note)
+                    Text(verbatim: Self.separator + dateAndWallet)
+                        .layoutPriority(1)
+                }
+                .lineLimit(1)
+            }
+        } else {
+            Text(verbatim: dateAndWallet)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+        }
     }
 
     // MARK: - Helpers
 
-    private var textStyle: HierarchicalShapeStyle {
-        isHeadline ? .primary : .secondary
+    private var dateAndWallet: String {
+        let date = transaction.date.formatted(dateFormat.locale(locale))
+        return [date, walletName].compactMap(\.self).joined(separator: Self.separator)
     }
 }

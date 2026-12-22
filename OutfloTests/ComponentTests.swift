@@ -55,6 +55,20 @@ import Testing
         #expect(MoneyFormatter.netString(0, language: .english) == "Rp0")
     }
 
+    @Test func rowAmountsDropRupiah() {
+        #expect(TransactionRow.amountString(1_000_000, kind: .income, language: .indonesian) == "+1.000.000")
+        #expect(TransactionRow.amountString(-5_000, kind: .adjustment, language: .indonesian) == "\u{2212}5.000")
+        #expect(TransactionRow.amountString(5_000, kind: .adjustment, language: .indonesian) == "+5.000")
+        #expect(TransactionRow.amountString(75_000, kind: .expense, language: .indonesian) == "75.000")
+        #expect(TransactionRow.amountString(200_000, kind: .transfer, language: .indonesian) == "200.000")
+    }
+
+    @Test func spokenRowAmountsKeepRupiah() {
+        #expect(TransactionRow.spokenAmountString(1_000_000, kind: .income, language: .indonesian) == "+Rp1.000.000")
+        #expect(TransactionRow.spokenAmountString(-5_000, kind: .adjustment, language: .indonesian) == "\u{2212}Rp5.000")
+        #expect(TransactionRow.spokenAmountString(75_000, kind: .expense, language: .english) == "Rp75,000")
+    }
+
     @Test func knownCategoryTranslates() {
         #expect(CategoryDisplayName.name(for: bcaCategory("Groceries"), language: .indonesian) == "Belanja Harian")
         #expect(CategoryDisplayName.name(for: bcaCategory("Groceries"), language: .english) == "Groceries")
