@@ -33,6 +33,9 @@ struct SummaryView: View {
     @State private var path: [TransactionListRoute] = []
     @State private var addFormViewModel: TransactionFormViewModel?
     @State private var isShowingShortcutSetup = false
+    @State private var scanViewModel: ReceiptScanViewModel
+    /// The camera or photo picker opened from the + menu.
+    @State private var receiptSource: ReceiptSource?
     private let makeTransactionsViewModel: @MainActor (TransactionScope) -> CategoryTransactionsViewModel
     private let makeFormViewModel: @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
     private let openReview: @MainActor () -> Void
@@ -42,16 +45,19 @@ struct SummaryView: View {
 
     /// Creates the Summary tab.
     /// - Parameters:
+    ///   - scanViewModel: reads the receipts scanned from the + menu.
     ///   - makeTransactionsViewModel: builds the ViewModel of a pushed transaction list.
     ///   - makeFormViewModel: builds the ViewModel of the "+" sheet and of a drill-in row's edit sheet.
     ///   - openReview: switches to the Review tab.
     init(
         viewModel: SummaryViewModel,
+        scanViewModel: ReceiptScanViewModel,
         makeTransactionsViewModel: @escaping @MainActor (TransactionScope) -> CategoryTransactionsViewModel,
         makeFormViewModel: @escaping @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel,
         openReview: @escaping @MainActor () -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
+        _scanViewModel = State(initialValue: scanViewModel)
         self.makeTransactionsViewModel = makeTransactionsViewModel
         self.makeFormViewModel = makeFormViewModel
         self.openReview = openReview
@@ -72,9 +78,7 @@ struct SummaryView: View {
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("summary.add", systemImage: "plus") {
-                        addFormViewModel = makeFormViewModel(.add)
-                    }
+                    addMenu
                 }
             }
             .navigationDestination(for: TransactionListRoute.self) { route in
@@ -92,6 +96,9 @@ struct SummaryView: View {
         .sheet(isPresented: $isShowingShortcutSetup) {
             ShortcutSetupSheet()
         }
+        .receiptScan(source: $receiptSource, viewModel: scanViewModel) { draft in
+            addFormViewModel = makeFormViewModel(.scan(draft))
+        }
         .task(id: scenePhase) {
             guard scenePhase == .active else {
                 return
@@ -100,6 +107,30 @@ struct SummaryView: View {
         }
         .task {
             await viewModel.observeStoreChanges()
+        }
+    }
+
+    // MARK: - Add menu
+
+    /// The ways to add a transaction by hand.
+    private var addMenu: some View {
+        Menu("summary.add", systemImage: "plus") {
+            Button("add.manual", systemImage: "square.and.pencil") {
+                addFormViewModel = makeFormViewModel(.add)
+            }
+            Menu("add.scan", systemImage: "doc.text.viewfinder") {
+                if DocumentCameraView.isAvailable {
+                    Button("add.scan.camera", systemImage: "camera") {
+                        receiptSource = .camera
+                    }
+                }
+                Button("add.scan.photos", systemImage: "photo.on.rectangle") {
+                    receiptSource = .photos
+                }
+            }
+            Button("add.transfer", systemImage: "arrow.left.arrow.right") {
+                addFormViewModel = makeFormViewModel(.addTransfer)
+            }
         }
     }
 

@@ -22,6 +22,7 @@ struct RootView: View {
     @State private var selectedTab = AppTab.summary
     @State private var rootViewModel: RootViewModel
     @State private var summaryViewModel: SummaryViewModel
+    @State private var receiptScanViewModel: ReceiptScanViewModel
     @State private var reviewViewModel: ReviewViewModel
     @State private var transactionsViewModel: TransactionsViewModel
     @State private var walletsViewModel: WalletsViewModel
@@ -36,6 +37,7 @@ struct RootView: View {
         self.settingsStore = settingsStore
         _rootViewModel = State(initialValue: container.makeRootViewModel())
         _summaryViewModel = State(initialValue: container.makeSummaryViewModel(settingsStore: settingsStore))
+        _receiptScanViewModel = State(initialValue: container.makeReceiptScanViewModel())
         _reviewViewModel = State(initialValue: container.makeReviewViewModel())
         _transactionsViewModel = State(initialValue: container.makeTransactionsViewModel())
         _walletsViewModel = State(initialValue: container.makeWalletsViewModel())
@@ -53,6 +55,7 @@ struct RootView: View {
             Tab("tab.summary", systemImage: "chart.pie.fill", value: AppTab.summary) {
                 SummaryView(
                     viewModel: summaryViewModel,
+                    scanViewModel: receiptScanViewModel,
                     makeTransactionsViewModel: container.makeCategoryTransactionsViewModel(scope:),
                     makeFormViewModel: makeFormViewModel,
                     openReview: { selectedTab = .review }
