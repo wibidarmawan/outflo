@@ -16,8 +16,9 @@ struct TransactionRow: View {
     static let dayAndTime = Date.FormatStyle.dateTime.day().month(.abbreviated).hour().minute()
     /// Time only, for lists already grouped by day.
     static let timeOnly = Date.FormatStyle.dateTime.hour().minute()
-    /// Comes before the wallet name on the date line ("10:30 · BCA").
-    static let walletSeparator = "· "
+    /// Between the note, the date and the wallet ("10:30 · BCA").
+    /// Starts with a no-break space, so a wrapped line never begins with the dot.
+    fileprivate static let detailSeparator = "\u{00A0}· "
     private static let iconSize: CGFloat = 40
     /// Long names wrap once at large text sizes instead of being cut.
     private static let titleLineLimit = 2
@@ -196,6 +197,11 @@ struct TransactionRow: View {
         return WalletDisplayName.name(for: wallet, language: language)
     }
 
+    /// "22 Dec 10:30 · BCA", or the date alone when there is no wallet to name.
+    static func dateAndWallet(_ date: Date, format: Date.FormatStyle, walletName: String?, locale: Locale) -> String {
+        [date.formatted(format.locale(locale)), walletName].compactMap(\.self).joined(separator: detailSeparator)
+    }
+
     /// The amount without "Rp": income gets "+"; an adjustment is signed ("+5,000" / "−5,000"); everything else is plain.
     static func amountString(_ amount: Decimal, kind: TransactionKind?, language: AppLanguage) -> String {
         sign(of: amount, kind: kind) + MoneyFormatter.plain(magnitude(of: amount, kind: kind), language: language)
@@ -261,8 +267,6 @@ private struct TransactionDetailLine: View {
     /// The same triangle as "Needs a check", so every row that wants the owner's attention looks alike (owner's pick).
     private static let pendingSymbol = NeedsCheckLabel.symbolName
     private static let markSpacing: CGFloat = 4
-    /// Starts with a no-break space, so a wrapped line never begins with the dot.
-    private static let separator = "\u{00A0}· "
 
     // MARK: - Properties
 
@@ -338,7 +342,7 @@ private struct TransactionDetailLine: View {
                     HStack(spacing: 0) {
                         Text(verbatim: note)
                             .frame(idealWidth: minimumNoteWidth)
-                        Text(verbatim: Self.separator + dateAndWallet)
+                        Text(verbatim: TransactionRow.detailSeparator + dateAndWallet)
                             .layoutPriority(1)
                     }
                     .lineLimit(1)
@@ -367,7 +371,6 @@ private struct TransactionDetailLine: View {
     // MARK: - Helpers
 
     private var dateAndWallet: String {
-        let date = transaction.date.formatted(dateFormat.locale(locale))
-        return [date, walletName].compactMap(\.self).joined(separator: Self.separator)
+        TransactionRow.dateAndWallet(transaction.date, format: dateFormat, walletName: walletName, locale: locale)
     }
 }

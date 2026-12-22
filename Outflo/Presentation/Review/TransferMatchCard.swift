@@ -13,6 +13,10 @@ struct TransferMatchCard: View {
     // MARK: - Constants
 
     private static let transferSymbol = "arrow.left.arrow.right"
+    private static let iconSize: CGFloat = 40
+    /// With the button's own padding, this makes it at least 44pt high.
+    private static let buttonLabelMinHeight: CGFloat = 32
+    private static let buttonSpacing: CGFloat = 10
 
     // MARK: - Properties
 
@@ -53,51 +57,86 @@ struct TransferMatchCard: View {
             header
             actionButtons
         }
-        .padding(.vertical, 4)
     }
 
     // MARK: - Subviews
 
     private var header: some View {
-        HStack(alignment: .top, spacing: 12) {
-            KindIcon(symbolName: Self.transferSymbol)
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        return layout {
+            KindIcon(symbolName: Self.transferSymbol, size: Self.iconSize)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("review.transferMatch.title \(sourceWalletName) \(destinationWalletName)")
-                    .font(.headline)
-                Text(verbatim: MoneyFormatter.string(match.incoming.amount ?? 0, language: language))
-                    .font(.body.weight(.medium))
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Color(.ink))
+                Text(verbatim: MoneyFormatter.plain(match.incoming.amount ?? 0, language: language))
+                    .accessibilityLabel(Text(verbatim: MoneyFormatter.string(match.incoming.amount ?? 0, language: language)))
+                    .font(.body)
+                    .foregroundStyle(Color(.ink))
                     .monospacedDigit()
                 if match.fee > 0 {
                     Text("review.transferMatch.fee \(MoneyFormatter.string(match.fee, language: language))")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .font(.subheadline)
+                        .foregroundStyle(Color(.inkSecondary))
                         .monospacedDigit()
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }
 
+    /// Side by side at equal widths, or stacked when the titles don't fit on one line.
     private var actionButtons: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 10))
-        return layout {
-            Button(action: onMerge) {
-                Text("review.transferMatch.merge")
-                    .frame(maxWidth: .infinity)
-                    // The fill is the accent tint, so the title takes the background color to stay readable.
-                    .foregroundStyle(.background)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: Self.buttonSpacing) {
+                    dismissButton
+                    mergeButton
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Self.buttonSpacing) {
+                        dismissButton
+                        mergeButton
+                    }
+                    VStack(spacing: Self.buttonSpacing) {
+                        dismissButton
+                        mergeButton
+                    }
+                }
             }
-            .buttonStyle(.borderedProminent)
-
-            Button(action: onDismiss) {
-                Text("review.transferMatch.dismiss")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
         }
+        // Both are filled, each with its own tint: `.bordered` would fade the `Raised` fill.
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+    }
+
+    private var dismissButton: some View {
+        Button(action: onDismiss) {
+            buttonTitle("review.transferMatch.dismiss")
+                .foregroundStyle(Color(.ink))
+        }
+        .tint(Color(.raised))
+    }
+
+    private var mergeButton: some View {
+        Button(action: onMerge) {
+            buttonTitle("review.transferMatch.merge")
+                // The fill is the accent tint, so the title takes the background color to stay readable.
+                .foregroundStyle(.background)
+        }
+    }
+
+    private func buttonTitle(_ titleKey: LocalizedStringKey) -> some View {
+        Text(titleKey)
+            .font(.body.weight(.semibold))
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: true)
+            .frame(maxWidth: .infinity, minHeight: Self.buttonLabelMinHeight)
     }
 
     // MARK: - Helpers

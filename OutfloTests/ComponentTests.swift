@@ -69,6 +69,17 @@ import Testing
         #expect(TransactionRow.spokenAmountString(75_000, kind: .expense, language: .english) == "Rp75,000")
     }
 
+    @Test func dateLineNamesTheWalletWhenThereIsOne() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let date = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 9, minute: 20)))
+        let locale = AppLanguage.indonesian.locale
+        let time = TransactionRow.dateAndWallet(date, format: TransactionRow.timeOnly, walletName: nil, locale: locale)
+        let timeAndWallet = TransactionRow.dateAndWallet(date, format: TransactionRow.timeOnly, walletName: "GoPay", locale: locale)
+        #expect(time == "09.20")
+        #expect(timeAndWallet == "09.20\u{00A0}· GoPay")
+    }
+
     @Test func knownCategoryTranslates() {
         #expect(CategoryDisplayName.name(for: bcaCategory("Groceries"), language: .indonesian) == "Belanja Harian")
         #expect(CategoryDisplayName.name(for: bcaCategory("Groceries"), language: .english) == "Groceries")
