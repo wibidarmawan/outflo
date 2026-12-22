@@ -8,7 +8,7 @@
 import Domain
 import SwiftUI
 
-/// The sheet that adds, edits or reviews one transaction: kind, amount, category or wallets, note, date.
+/// The sheet that adds, edits or reviews one transaction: kind, amount, category or wallets, date, note.
 /// A scanned receipt adds its image, its store and an offer to merge it with a matching notification.
 struct TransactionFormView: View {
     // MARK: - Constants
@@ -17,6 +17,8 @@ struct TransactionFormView: View {
     private static let noteLineLimit = 1...3
     /// The store name wraps, so all of it can be checked against the receipt.
     private static let storeLineLimit = 1...3
+    /// Between a field's caption and its text.
+    private static let captionSpacing: CGFloat = 4
 
     // MARK: - Properties
 
@@ -27,6 +29,8 @@ struct TransactionFormView: View {
     @State private var isShowingRulePrompt = false
     @State private var isShowingApplyPrompt = false
     @FocusState private var isAmountFocused: Bool
+    @FocusState private var isStoreFocused: Bool
+    @FocusState private var isNoteFocused: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -46,13 +50,12 @@ struct TransactionFormView: View {
                     receiptMatchSection
                         .surfaceRows()
                     kindSection
+                    amountSection
                     Group {
-                        amountSection
                         rawTextSection
                         detailsSection
                         storeSection
                         noteSection
-                        dateSection
                     }
                     .surfaceRows()
                 }
@@ -139,11 +142,13 @@ struct TransactionFormView: View {
     @ViewBuilder
     private var storeSection: some View {
         if viewModel.receiptDraft != nil, viewModel.kind != .transfer {
-            Section("form.store") {
-                TextField("form.store", text: $viewModel.store, axis: .vertical)
-                    .lineLimit(Self.storeLineLimit)
-                    .textInputAutocapitalization(.words)
-                    .autocorrectionDisabled()
+            Section {
+                captioned("form.store", focus: $isStoreFocused) {
+                    TextField("form.store", text: $viewModel.store, axis: .vertical)
+                        .lineLimit(Self.storeLineLimit)
+                        .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
+                }
             }
         }
     }
@@ -167,19 +172,12 @@ struct TransactionFormView: View {
         }
     }
 
+    /// The amount stands on the ground, without a card.
     private var amountSection: some View {
-        Section("form.amount") {
-            HStack(spacing: 4) {
-                Text(verbatim: "Rp")
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                TextField("form.amount.placeholder", text: $viewModel.amountText)
-                    .keyboardType(.decimalPad)
-                    .focused($isAmountFocused)
-                    .accessibilityLabel(Text("form.amount"))
-            }
-            .font(.title2.weight(.semibold))
-            .monospacedDigit()
+        Section {
+            AmountField(text: $viewModel.amountText, isFocused: $isAmountFocused)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
         }
     }
 
@@ -190,7 +188,7 @@ struct TransactionFormView: View {
             Section {
                 Text(verbatim: rawText)
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color(.inkSecondary))
                     .textSelection(.enabled)
             } header: {
                 NeedsCheckLabel()
@@ -198,22 +196,21 @@ struct TransactionFormView: View {
         }
     }
 
-    /// Category and wallet for an expense or income, From and To for a transfer, nothing until a kind is chosen.
-    @ViewBuilder
+    /// Category and wallet for an expense or income, From and To for a transfer, neither until a kind is chosen.
+    /// The date is always there.
     private var detailsSection: some View {
-        switch viewModel.kind {
-        case .expense, .income:
-            Section {
+        Section {
+            switch viewModel.kind {
+            case .expense, .income:
                 categoryRow
                 walletRow(titleKey: "form.wallet", selection: $viewModel.wallet, offersNoWallet: true)
-            }
-        case .transfer:
-            Section {
+            case .transfer:
                 walletRow(titleKey: "form.wallet.from", selection: $viewModel.wallet, offersNoWallet: false)
                 walletRow(titleKey: "form.wallet.to", selection: $viewModel.destinationWallet, offersNoWallet: false)
+            case nil:
+                EmptyView()
             }
-        case nil:
-            EmptyView()
+            dateRow
         }
     }
 
@@ -221,16 +218,19 @@ struct TransactionFormView: View {
         NavigationLink {
             CategoryPickerView(viewModel: viewModel)
         } label: {
-            LabeledContent("form.category") {
+            LabeledContent {
                 if let category = viewModel.category {
                     HStack(spacing: 8) {
-                        Text(CategoryDisplayName.name(for: category, language: AppLanguage(locale: locale)))
-                        CategoryIcon(category: category, size: 22)
+                        CategoryIcon(category: category)
                             .accessibilityHidden(true)
+                        valueText(Text(CategoryDisplayName.name(for: category, language: AppLanguage(locale: locale))))
                     }
                 } else {
                     Text("form.category.none")
+                        .foregroundStyle(Color(.inkSecondary))
                 }
+            } label: {
+                rowTitle("form.category")
             }
         }
     }
@@ -240,34 +240,66 @@ struct TransactionFormView: View {
         NavigationLink {
             WalletPickerView(titleKey: titleKey, wallets: viewModel.wallets, offersNoWallet: offersNoWallet, selection: selection)
         } label: {
-            LabeledContent(titleKey) {
+            LabeledContent {
                 if let wallet = selection.wrappedValue {
-                    HStack(spacing: 8) {
-                        Text(WalletDisplayName.name(for: wallet, language: AppLanguage(locale: locale)))
-                        WalletIcon(wallet: wallet, size: 22)
-                            .accessibilityHidden(true)
-                    }
+                    valueText(Text(WalletDisplayName.name(for: wallet, language: AppLanguage(locale: locale))))
                 } else if offersNoWallet {
                     Text("wallet.none")
+                        .foregroundStyle(Color(.inkSecondary))
                 }
+            } label: {
+                rowTitle(titleKey)
             }
+        }
+    }
+
+    private var dateRow: some View {
+        DatePicker(selection: $viewModel.date) {
+            rowTitle("form.date")
         }
     }
 
     private var noteSection: some View {
         Section {
-            TextField("form.note.placeholder", text: $viewModel.note, axis: .vertical)
-                .lineLimit(Self.noteLineLimit)
-                .textInputAutocapitalization(.sentences)
-        } header: {
-            Text("form.note")
+            captioned("form.note", focus: $isNoteFocused) {
+                TextField("form.note.placeholder", text: $viewModel.note, axis: .vertical)
+                    .lineLimit(Self.noteLineLimit)
+                    .textInputAutocapitalization(.sentences)
+            }
         }
     }
 
-    private var dateSection: some View {
-        Section {
-            DatePicker("form.date", selection: $viewModel.date)
+    // MARK: - Row pieces
+
+    private func rowTitle(_ key: LocalizedStringKey) -> some View {
+        Text(key)
+            .foregroundStyle(Color(.inkSecondary))
+    }
+
+    private func valueText(_ text: Text) -> some View {
+        text
+            .fontWeight(.semibold)
+            .foregroundStyle(Color(.ink))
+    }
+
+    /// A text field under its caption; VoiceOver reads the field's own title instead of the caption.
+    /// A tap on the caption starts typing too.
+    private func captioned(
+        _ key: LocalizedStringKey,
+        focus: FocusState<Bool>.Binding,
+        @ViewBuilder field: () -> some View
+    ) -> some View {
+        VStack(alignment: .leading, spacing: Self.captionSpacing) {
+            Text(key)
+                .font(.subheadline)
+                .foregroundStyle(Color(.inkSecondary))
+                .accessibilityHidden(true)
+            field()
+                .focused(focus)
+                .foregroundStyle(Color(.ink))
         }
+        .contentShape(.rect)
+        .onTapGesture { focus.wrappedValue = true }
     }
 
     // MARK: - Toolbar
@@ -278,13 +310,24 @@ struct TransactionFormView: View {
             Button("form.cancel", role: .cancel) {
                 dismiss()
             }
+            .tint(Color(.ink))
         }
         ToolbarItem(placement: .confirmationAction) {
-            Button(primaryKey) {
+            Button {
                 Task { await submit() }
+            } label: {
+                Text(primaryKey)
+                    .fontWeight(.semibold)
+                    // On the accent fill the title takes the background color; a disabled button has no such fill.
+                    .foregroundStyle(canSubmit ? Color(.ground) : Color(.inkSecondary))
             }
-            .disabled(!viewModel.canSave || isSaving)
+            .buttonStyle(.glassProminent)
+            .disabled(!canSubmit)
         }
+    }
+
+    private var canSubmit: Bool {
+        viewModel.canSave && !isSaving
     }
 
     // MARK: - Actions

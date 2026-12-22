@@ -89,8 +89,8 @@ struct CategoryPickerView: View {
                 CategoryIcon(category: category)
                     .accessibilityHidden(true)
                 Text(CategoryDisplayName.name(for: category, language: AppLanguage(locale: locale)))
-                    // `Color.primary`: a plain `.primary` would take the button's accent tint.
-                    .foregroundStyle(Color.primary)
+                    // `Color(.ink)`: a plain `.primary` would take the button's accent tint.
+                    .foregroundStyle(Color(.ink))
                 Spacer()
                 if category.id == viewModel.category?.id {
                     Image(systemName: "checkmark")

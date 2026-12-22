@@ -111,6 +111,33 @@ import Testing
         #expect(AmountInput.text(for: 31_000, language: .english) == "31,000")
     }
 
+    @Test func amountIsGroupedWhileTyping() {
+        #expect(AmountInput.grouped("1231", previous: "123", language: .english) == "1,231")
+        #expect(AmountInput.grouped("123.1231", previous: "123.123", language: .indonesian) == "1.231.231")
+        #expect(AmountInput.grouped("1,23", previous: "1,234", language: .english) == "123")
+        #expect(AmountInput.grouped("1234", previous: "1,234", language: .english) == "1,234")
+        #expect(AmountInput.grouped("7500,5", previous: "", language: .indonesian) == "7.500,5")
+        #expect(AmountInput.grouped("7,500.", previous: "7,500", language: .english) == "7,500.")
+        #expect(AmountInput.grouped("", previous: "1", language: .english).isEmpty)
+    }
+
+    @Test func groupingKeepsAMisplacedSeparator() {
+        #expect(AmountInput.grouped("1,", previous: "1", language: .english) == "1,")
+        #expect(AmountInput.grouped("1,5", previous: "1,", language: .english) == "1,5")
+        #expect(AmountInput.grouped("1.5", previous: "", language: .indonesian) == "1.5")
+        #expect(AmountInput.grouped("1,234,", previous: "1,234", language: .english) == "1,234,")
+        #expect(AmountInput.grouped("1,234,5", previous: "1,234,", language: .english) == "1,234,5")
+        #expect(AmountInput.grouped("31a000", previous: "31000", language: .english) == "31a000")
+    }
+
+    @Test func groupingKeepsTheCaretBetweenTheSameDigits() {
+        #expect(AmountInput.caretOffset(4, in: "1231", movedTo: "1,231", language: .english) == 5)
+        #expect(AmountInput.caretOffset(2, in: "19,234", movedTo: "19,234", language: .english) == 2)
+        #expect(AmountInput.caretOffset(2, in: "123123", movedTo: "123,123", language: .english) == 2)
+        #expect(AmountInput.caretOffset(1, in: "1234", movedTo: "1,234", language: .english) == 1)
+        #expect(AmountInput.caretOffset(0, in: "1234", movedTo: "1,234", language: .english) == 0)
+    }
+
     @Test func walletDisplayNameTranslatesCash() throws {
         let cash = wallet(from: try #require(WalletPresets.preset(key: "cash")))
         #expect(WalletDisplayName.name(for: cash, language: .english) == "Cash")

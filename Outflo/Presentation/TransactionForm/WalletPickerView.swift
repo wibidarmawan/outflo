@@ -69,8 +69,8 @@ struct WalletPickerView: View {
                 WalletIcon(wallet: wallet)
                     .accessibilityHidden(true)
                 Text(WalletDisplayName.name(for: wallet, language: AppLanguage(locale: locale)))
-                    // `Color.primary`: a plain `.primary` would take the button's accent tint.
-                    .foregroundStyle(Color.primary)
+                    // `Color(.ink)`: a plain `.primary` would take the button's accent tint.
+                    .foregroundStyle(Color(.ink))
                 Spacer()
                 if isSelected {
                     Image(systemName: "checkmark")
