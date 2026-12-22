@@ -113,6 +113,22 @@
         }
       }
     },
+    "Average" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rata-rata"
+          }
+        }
+      }
+    },
     "Body" : {
       "localizations" : {
         "en" : {
@@ -1414,6 +1430,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Catat Transaksi"
+          }
+        }
+      }
+    },
+    "money.belowThousand" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<1"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<1"
+          }
+        }
+      }
+    },
+    "money.million.cell %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@M"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@jt"
+          }
+        }
+      }
+    },
+    "money.million.total %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@M"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ jt"
           }
         }
       }
@@ -2898,6 +2965,23 @@
         }
       }
     },
+    "summary.average %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average **%@**/day"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rata-rata **%@**/hari"
+          }
+        }
+      }
+    },
     "summary.averagePerDay %@" : {
       "localizations" : {
         "en" : {
@@ -2910,6 +2994,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "rata-rata %@/hari"
+          }
+        }
+      }
+    },
+    "summary.calendar.expense" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spending calendar"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalender pengeluaran"
+          }
+        }
+      }
+    },
+    "summary.calendar.income" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Income calendar"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalender pemasukan"
           }
         }
       }
@@ -2994,22 +3110,6 @@
         }
       }
     },
-    "summary.daily.stats %@ %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "avg %1$@ a day · peak %2$@"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "rata-rata %1$@ per hari · tertinggi %2$@"
-          }
-        }
-      }
-    },
     "summary.empty %@" : {
       "localizations" : {
         "en" : {
@@ -3070,22 +3170,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Masuk"
-          }
-        }
-      }
-    },
-    "summary.kind" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Type"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jenis"
           }
         }
       }
@@ -3214,6 +3298,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bulan Berikutnya"
+          }
+        }
+      }
+    },
+    "summary.peak %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highest **%@**"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tertinggi **%@**"
           }
         }
       }

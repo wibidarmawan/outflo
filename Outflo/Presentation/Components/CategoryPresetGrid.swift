@@ -99,7 +99,7 @@ struct CategoryPresetGrid: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground))
+            .background(Color(.surface))
             .clipShape(shape)
             .overlay {
                 shape.strokeBorder(

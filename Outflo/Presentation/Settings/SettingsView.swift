@@ -28,10 +28,14 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
-                preferencesSection
-                categoriesSection
-                automationSection
+                Group {
+                    preferencesSection
+                    categoriesSection
+                    automationSection
+                }
+                .surfaceRows()
             }
+            .groundBackground()
             .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))
         }
         .sheet(isPresented: $isShowingShortcutSetup) {

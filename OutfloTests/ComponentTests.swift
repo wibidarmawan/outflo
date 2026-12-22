@@ -55,6 +55,31 @@ import Testing
         #expect(MoneyFormatter.netString(0, language: .english) == "Rp0")
     }
 
+    @Test func rowAmountsDropRupiah() {
+        #expect(TransactionRow.amountString(1_000_000, kind: .income, language: .indonesian) == "+1.000.000")
+        #expect(TransactionRow.amountString(-5_000, kind: .adjustment, language: .indonesian) == "\u{2212}5.000")
+        #expect(TransactionRow.amountString(5_000, kind: .adjustment, language: .indonesian) == "+5.000")
+        #expect(TransactionRow.amountString(75_000, kind: .expense, language: .indonesian) == "75.000")
+        #expect(TransactionRow.amountString(200_000, kind: .transfer, language: .indonesian) == "200.000")
+    }
+
+    @Test func spokenRowAmountsKeepRupiah() {
+        #expect(TransactionRow.spokenAmountString(1_000_000, kind: .income, language: .indonesian) == "+Rp1.000.000")
+        #expect(TransactionRow.spokenAmountString(-5_000, kind: .adjustment, language: .indonesian) == "\u{2212}Rp5.000")
+        #expect(TransactionRow.spokenAmountString(75_000, kind: .expense, language: .english) == "Rp75,000")
+    }
+
+    @Test func dateLineNamesTheWalletWhenThereIsOne() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let date = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 9, minute: 20)))
+        let locale = AppLanguage.indonesian.locale
+        let time = TransactionRow.dateAndWallet(date, format: TransactionRow.timeOnly, walletName: nil, locale: locale)
+        let timeAndWallet = TransactionRow.dateAndWallet(date, format: TransactionRow.timeOnly, walletName: "GoPay", locale: locale)
+        #expect(time == "09.20")
+        #expect(timeAndWallet == "09.20\u{00A0}· GoPay")
+    }
+
     @Test func knownCategoryTranslates() {
         #expect(CategoryDisplayName.name(for: bcaCategory("Groceries"), language: .indonesian) == "Belanja Harian")
         #expect(CategoryDisplayName.name(for: bcaCategory("Groceries"), language: .english) == "Groceries")
@@ -84,6 +109,41 @@ import Testing
 
         #expect(AmountInput.text(for: 31_000, language: .indonesian) == "31.000")
         #expect(AmountInput.text(for: 31_000, language: .english) == "31,000")
+    }
+
+    @Test func amountIsGroupedWhileTyping() {
+        #expect(AmountInput.grouped("1231", previous: "123", language: .english) == "1,231")
+        #expect(AmountInput.grouped("123.1231", previous: "123.123", language: .indonesian) == "1.231.231")
+        #expect(AmountInput.grouped("1,23", previous: "1,234", language: .english) == "123")
+        #expect(AmountInput.grouped("1234", previous: "1,234", language: .english) == "1,234")
+        #expect(AmountInput.grouped("7500,5", previous: "", language: .indonesian) == "7.500,5")
+        #expect(AmountInput.grouped("7,500.", previous: "7,500", language: .english) == "7,500.")
+        #expect(AmountInput.grouped("", previous: "1", language: .english).isEmpty)
+    }
+
+    @Test func groupingKeepsAMisplacedSeparator() {
+        #expect(AmountInput.grouped("1,", previous: "1", language: .english) == "1,")
+        #expect(AmountInput.grouped("1,5", previous: "1,", language: .english) == "1,5")
+        #expect(AmountInput.grouped("1.5", previous: "", language: .indonesian) == "1.5")
+        #expect(AmountInput.grouped("1,234,", previous: "1,234", language: .english) == "1,234,")
+        #expect(AmountInput.grouped("1,234,5", previous: "1,234,", language: .english) == "1,234,5")
+        #expect(AmountInput.grouped("31a000", previous: "31000", language: .english) == "31a000")
+    }
+
+    @Test func groupingKeepsAPastedMisplacedSeparator() {
+        #expect(AmountInput.grouped("12.50", previous: "50.000", language: .indonesian) == "12.50")
+        #expect(AmountInput.grouped("3.5", previous: "50.000", language: .indonesian) == "3.5")
+        #expect(AmountInput.grouped("12,5", previous: "7,500", language: .english) == "12,5")
+        #expect(AmountInput.grouped("1,967", previous: "1,234,567", language: .english) == "1,967")
+        #expect(AmountInput.grouped("1111,111", previous: "111,111", language: .english) == "1,111,111")
+    }
+
+    @Test func groupingKeepsTheCaretBetweenTheSameDigits() {
+        #expect(AmountInput.caretOffset(4, in: "1231", movedTo: "1,231", language: .english) == 5)
+        #expect(AmountInput.caretOffset(2, in: "19,234", movedTo: "19,234", language: .english) == 2)
+        #expect(AmountInput.caretOffset(2, in: "123123", movedTo: "123,123", language: .english) == 2)
+        #expect(AmountInput.caretOffset(1, in: "1234", movedTo: "1,234", language: .english) == 1)
+        #expect(AmountInput.caretOffset(0, in: "1234", movedTo: "1,234", language: .english) == 0)
     }
 
     @Test func walletDisplayNameTranslatesCash() throws {

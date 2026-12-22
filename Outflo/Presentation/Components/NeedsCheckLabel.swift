@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// The yellow warning symbol with its text (DESIGN.md "Check Yellow"): never the color alone.
+/// The `Attention` warning symbol with its text: never the color alone.
 struct NeedsCheckLabel: View {
     // MARK: - Constants
 
@@ -30,7 +30,7 @@ struct NeedsCheckLabel: View {
             Text(titleKey)
         } icon: {
             Image(systemName: Self.symbolName)
-                .foregroundStyle(.yellow)
+                .foregroundStyle(Color(.attention))
         }
     }
 }

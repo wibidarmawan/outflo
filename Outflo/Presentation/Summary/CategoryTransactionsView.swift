@@ -8,7 +8,7 @@
 import Domain
 import SwiftUI
 
-/// The transactions behind one Summary slice, bar or category row.
+/// The transactions behind one Summary calendar day, slice, bar or row.
 struct CategoryTransactionsView: View {
     // MARK: - Properties
 
@@ -41,8 +41,10 @@ struct CategoryTransactionsView: View {
     var body: some View {
         List(viewModel.rows) { row in
             listRow(row)
+                .groundRows()
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
+        .groundBackground()
         .overlay {
             if viewModel.hasLoaded && viewModel.rows.isEmpty {
                 ContentUnavailableView("transactions.empty", systemImage: "list.bullet")

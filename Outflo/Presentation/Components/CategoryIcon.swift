@@ -12,7 +12,7 @@ import SwiftUI
 struct CategoryIcon: View {
     // MARK: - Constants
 
-    private static let cornerRatio: CGFloat = 0.22
+    private static let cornerRatio: CGFloat = 0.32
     private static let glyphRatio: CGFloat = 0.5
     private static let missingSymbol = "questionmark"
 
@@ -58,7 +58,7 @@ struct CategoryIcon: View {
         let side = baseSize * scale
         Image(systemName: symbolName)
             .font(.system(size: side * Self.glyphRatio, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(Color(.glyphInk))
             .frame(width: side, height: side)
             .background(CategoryStyle.color(colorKey), in: .rect(cornerRadius: side * Self.cornerRatio, style: .continuous))
             .accessibilityElement()

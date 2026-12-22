@@ -36,18 +36,22 @@ struct WalletPickerView: View {
 
     var body: some View {
         List {
-            if offersNoWallet {
+            Group {
+                if offersNoWallet {
+                    Section {
+                        walletRow(nil)
+                    }
+                }
                 Section {
-                    walletRow(nil)
+                    ForEach(wallets) { wallet in
+                        walletRow(wallet)
+                    }
                 }
             }
-            Section {
-                ForEach(wallets) { wallet in
-                    walletRow(wallet)
-                }
-            }
+            .surfaceRows()
         }
         .listStyle(.insetGrouped)
+        .groundBackground()
         .navigationTitle(Text(titleKey))
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -65,7 +69,8 @@ struct WalletPickerView: View {
                 WalletIcon(wallet: wallet)
                     .accessibilityHidden(true)
                 Text(WalletDisplayName.name(for: wallet, language: AppLanguage(locale: locale)))
-                    .foregroundStyle(.primary)
+                    // `Color(.ink)`: a plain `.primary` would take the button's accent tint.
+                    .foregroundStyle(Color(.ink))
                 Spacer()
                 if isSelected {
                     Image(systemName: "checkmark")

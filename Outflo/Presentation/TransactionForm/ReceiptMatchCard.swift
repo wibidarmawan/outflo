@@ -13,6 +13,7 @@ struct ReceiptMatchCard: View {
     // MARK: - Constants
 
     private static let notificationSymbol = "bell.fill"
+    private static let iconSize: CGFloat = 40
 
     // MARK: - Properties
 
@@ -31,7 +32,7 @@ struct ReceiptMatchCard: View {
     /// Called when the owner taps Keep Separate.
     let onKeepSeparate: () -> Void
     @Environment(\.locale) private var locale
-    /// At accessibility text sizes the action buttons stack vertically so labels never truncate.
+    /// At accessibility text sizes the chip moves above the text.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Creates the card.
@@ -66,12 +67,16 @@ struct ReceiptMatchCard: View {
     // MARK: - Subviews
 
     private var header: some View {
-        HStack(alignment: .top, spacing: 12) {
-            KindIcon(symbolName: Self.notificationSymbol)
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        return layout {
+            KindIcon(symbolName: Self.notificationSymbol, size: Self.iconSize)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 title
-                    .font(.headline)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Color(.ink))
                     .monospacedDigit()
                 Group {
                     Text(bodyKey)
@@ -79,9 +84,10 @@ struct ReceiptMatchCard: View {
                         Text(mergesIntoSameWallet ? "form.receiptMatch.sameWallet" : "form.receiptMatch.chooseWallets")
                     }
                 }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .font(.subheadline)
+                .foregroundStyle(Color(.inkSecondary))
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }
@@ -100,25 +106,13 @@ struct ReceiptMatchCard: View {
     }
 
     private var actionButtons: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 10))
-        return layout {
-            Button(action: onMerge) {
-                Text("form.receiptMatch.merge")
-                    .frame(maxWidth: .infinity)
-                    // The fill is the label-color tint, so the title takes the background color to stay readable.
-                    .foregroundStyle(.background)
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(!canMerge)
-
-            Button(action: onKeepSeparate) {
-                Text("form.receiptMatch.separate")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-        }
+        CardActionButtons(
+            secondaryKey: "form.receiptMatch.separate",
+            primaryKey: "form.receiptMatch.merge",
+            isPrimaryEnabled: canMerge,
+            onSecondary: onKeepSeparate,
+            onPrimary: onMerge
+        )
     }
 
     // MARK: - Helpers

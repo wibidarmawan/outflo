@@ -24,28 +24,32 @@ struct CategoryPickerView: View {
 
     var body: some View {
         List {
-            Section {
-                ForEach(viewModel.visibleCategories) { category in
-                    categoryRow(category)
-                        .swipeActions(edge: .trailing) {
-                            if viewModel.canDelete(category) {
-                                // Not role .destructive: that role hides the row before the owner answers the dialog.
-                                Button("form.category.delete", systemImage: "trash") {
-                                    Task { await askToDelete(category) }
+            Group {
+                Section {
+                    ForEach(viewModel.visibleCategories) { category in
+                        categoryRow(category)
+                            .swipeActions(edge: .trailing) {
+                                if viewModel.canDelete(category) {
+                                    // Not role .destructive: that role hides the row before the owner answers the dialog.
+                                    Button("form.category.delete", systemImage: "trash") {
+                                        Task { await askToDelete(category) }
+                                    }
+                                    .tint(.red)
                                 }
-                                .tint(.red)
                             }
-                        }
+                    }
+                }
+                Section {
+                    Button("form.category.add", systemImage: "plus") {
+                        newCategoryName = ""
+                        isAddingCategory = true
+                    }
                 }
             }
-            Section {
-                Button("form.category.add", systemImage: "plus") {
-                    newCategoryName = ""
-                    isAddingCategory = true
-                }
-            }
+            .surfaceRows()
         }
         .listStyle(.insetGrouped)
+        .groundBackground()
         .navigationTitle(Text("form.category"))
         .navigationBarTitleDisplayMode(.inline)
         .alert("form.category.add", isPresented: $isAddingCategory) {
@@ -85,7 +89,8 @@ struct CategoryPickerView: View {
                 CategoryIcon(category: category)
                     .accessibilityHidden(true)
                 Text(CategoryDisplayName.name(for: category, language: AppLanguage(locale: locale)))
-                    .foregroundStyle(.primary)
+                    // `Color(.ink)`: a plain `.primary` would take the button's accent tint.
+                    .foregroundStyle(Color(.ink))
                 Spacer()
                 if category.id == viewModel.category?.id {
                     Image(systemName: "checkmark")

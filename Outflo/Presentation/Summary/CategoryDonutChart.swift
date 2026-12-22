@@ -9,15 +9,17 @@ import Charts
 import Domain
 import SwiftUI
 
-/// The Categories chart: a donut of category colors with the month total in its hollow center.
+/// The Categories chart: a donut of category colors with the compact month total and the average per day in its center.
 struct CategoryDonutChart: View {
     // MARK: - Constants
 
-    private static let innerRadiusRatio: CGFloat = 0.62
+    private static let innerRadiusRatio: CGFloat = 0.72
     private static let angularInset: CGFloat = 1.5
     /// How much of the hollow center's width the total may use.
     private static let centerWidthRatio: CGFloat = 0.82
     private static let centerMinimumScale: CGFloat = 0.5
+    private static let averageLineLimit = 2
+    private static let averageKey = "summary.averagePerDay %@"
 
     // MARK: - Properties
 
@@ -27,6 +29,7 @@ struct CategoryDonutChart: View {
     let onSelect: @MainActor (CategoryTotal) -> Void
     @State private var selectedAngle: Double?
     @Environment(\.locale) private var locale
+    @Environment(\.chartProgress) private var progress
 
     // MARK: - Body
 
@@ -35,6 +38,7 @@ struct CategoryDonutChart: View {
         GeometryReader { geometry in
             ZStack {
                 chart(language: language)
+                    .mask(DonutSweep(progress: progress))
                 centerLabel(language: language)
                     .frame(width: min(geometry.size.width, geometry.size.height) * Self.innerRadiusRatio * Self.centerWidthRatio)
                     .accessibilitySortPriority(1)
@@ -77,7 +81,7 @@ struct CategoryDonutChart: View {
             ForEach(Array(summary.categories.enumerated()), id: \.offset) { _, item in
                 Rectangle()
                     .accessibilityLabel(CategoryDisplayName.name(for: item.category, language: language))
-                    .accessibilityValue(accessibilityValue(for: item, language: language))
+                    .accessibilityValue(item.spokenValue(language: language))
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction { onSelect(item) }
             }
@@ -88,22 +92,21 @@ struct CategoryDonutChart: View {
         // No visible "Spent" label (an eyebrow over the amount; Daily shows the total bare too).
         // VoiceOver still hears it as the label.
         VStack(spacing: 2) {
-            Text(MoneyFormatter.string(summary.total, language: language))
+            Text(verbatim: MoneyFormatter.compactTotal(summary.total, language: language))
                 .font(.title3.bold())
-                .monospacedDigit()
-            Text("summary.averagePerDay \(MoneyFormatter.wholeString(summary.averagePerDay, language: language))")
+                .foregroundStyle(Color(.ink))
+                .lineLimit(1)
+            Text("summary.averagePerDay \(MoneyFormatter.plainWhole(summary.averagePerDay, language: language))")
                 .font(.caption)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
+                .foregroundStyle(Color(.inkSecondary))
+                .lineLimit(Self.averageLineLimit)
         }
-        .lineLimit(1)
+        .monospacedDigit()
         .minimumScaleFactor(Self.centerMinimumScale)
         .multilineTextAlignment(.center)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel { label in
-            Text(totalLabelKey)
-            label
-        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(totalLabelKey))
+        .accessibilityValue(Text(verbatim: spokenTotal(language: language)))
     }
 
     // MARK: - Helpers
@@ -136,9 +139,10 @@ struct CategoryDonutChart: View {
         return summary.categories.last
     }
 
-    private func accessibilityValue(for item: CategoryTotal, language: AppLanguage) -> String {
-        let amount = MoneyFormatter.string(item.total, language: language)
-        let share = item.share.formatted(.percent.precision(.fractionLength(1)).locale(language.formattingLocale))
-        return "\(amount), \(share)"
+    /// The full total and average, with "Rp", for VoiceOver.
+    private func spokenTotal(language: AppLanguage) -> String {
+        let total = MoneyFormatter.string(summary.total, language: language)
+        let average = MoneyFormatter.wholeString(summary.averagePerDay, language: language)
+        return "\(total), \(String(format: Localizer.string(Self.averageKey, language: language), average))"
     }
 }

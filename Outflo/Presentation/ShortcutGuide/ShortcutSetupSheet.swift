@@ -48,8 +48,10 @@ struct ShortcutSetupSheet: View {
                         }
                     }
                 }
+                .surfaceRows()
             }
             .listStyle(.insetGrouped)
+            .groundBackground()
             .navigationTitle("setup.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -60,7 +62,7 @@ struct ShortcutSetupSheet: View {
                 }
             }
         }
-        .tint(.primary)
+        .tint(.accentColor)
     }
 
     // MARK: - Subviews

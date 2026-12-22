@@ -40,8 +40,10 @@ struct AddWalletView: View {
                         }
                     }
                 }
+                .surfaceRows()
             }
             .listStyle(.insetGrouped)
+            .groundBackground()
             .navigationTitle(Text("wallets.add"))
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: AddWalletViewModel.Entry.self) { entry in
@@ -142,35 +144,39 @@ private struct WalletDetailsForm: View {
 
     var body: some View {
         Form {
-            Section {
-                HStack(spacing: 12) {
-                    EntryIcon(entry: entry, size: 44)
-                    TextField(text: $viewModel.name, prompt: namePrompt) {
-                        Text("wallet.name")
+            Group {
+                Section {
+                    HStack(spacing: 12) {
+                        EntryIcon(entry: entry, size: 44)
+                        TextField(text: $viewModel.name, prompt: namePrompt) {
+                            Text("wallet.name")
+                        }
+                        .font(.title3.weight(.semibold))
+                        .textInputAutocapitalization(.words)
+                        .focused($focusedField, equals: .name)
                     }
-                    .font(.title3.weight(.semibold))
-                    .textInputAutocapitalization(.words)
-                    .focused($focusedField, equals: .name)
+                } header: {
+                    Text("wallet.name")
                 }
-            } header: {
-                Text("wallet.name")
-            }
-            Section {
-                HStack(spacing: 4) {
-                    Text(verbatim: "Rp")
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    TextField("form.amount.placeholder", text: $viewModel.balanceText)
-                        .keyboardType(.decimalPad)
-                        .focused($focusedField, equals: .balance)
-                        .accessibilityLabel(Text("wallet.balance.current"))
+                Section {
+                    HStack(spacing: 4) {
+                        Text(verbatim: "Rp")
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                        TextField("form.amount.placeholder", text: $viewModel.balanceText)
+                            .keyboardType(.decimalPad)
+                            .focused($focusedField, equals: .balance)
+                            .accessibilityLabel(Text("wallet.balance.current"))
+                    }
+                    .font(.title2.weight(.semibold))
+                    .monospacedDigit()
+                } header: {
+                    Text("wallet.balance.current")
                 }
-                .font(.title2.weight(.semibold))
-                .monospacedDigit()
-            } header: {
-                Text("wallet.balance.current")
             }
+            .surfaceRows()
         }
+        .groundBackground()
         .navigationTitle(Text(verbatim: EntryName.name(for: entry, language: AppLanguage(locale: locale))))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

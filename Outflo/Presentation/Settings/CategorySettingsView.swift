@@ -30,11 +30,15 @@ struct CategorySettingsView: View {
     var body: some View {
         List {
             kindSection
-            categoriesSection
-            recommendedSection
-            rulesSection
+            Group {
+                categoriesSection
+                recommendedSection
+                rulesSection
+            }
+            .surfaceRows()
         }
         .listStyle(.insetGrouped)
+        .groundBackground()
         .navigationTitle(Text("settings.categories"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -122,7 +126,8 @@ struct CategorySettingsView: View {
                         HStack(spacing: 12) {
                             CategoryIcon(colorKey: preset.colorKey, symbolName: preset.symbolName)
                             Text(verbatim: name)
-                                .foregroundStyle(.primary)
+                                // `Color.primary`: a plain `.primary` would take the button's accent tint.
+                                .foregroundStyle(Color.primary)
                             Spacer(minLength: 8)
                             Image(systemName: "plus.circle")
                                 .foregroundStyle(.primary)
@@ -299,7 +304,8 @@ private struct RuleCategoryPickerView: View {
                         CategoryIcon(category: category)
                             .accessibilityHidden(true)
                         Text(CategoryDisplayName.name(for: category, language: AppLanguage(locale: locale)))
-                            .foregroundStyle(.primary)
+                            // `Color.primary`: a plain `.primary` would take the button's accent tint.
+                            .foregroundStyle(Color.primary)
                         Spacer()
                         if category.id == rule.categoryID {
                             Image(systemName: "checkmark")
@@ -310,8 +316,10 @@ private struct RuleCategoryPickerView: View {
                 }
                 .accessibilityAddTraits(category.id == rule.categoryID ? .isSelected : [])
             }
+            .surfaceRows()
         }
         .listStyle(.insetGrouped)
+        .groundBackground()
         .navigationTitle(rule.label)
         .navigationBarTitleDisplayMode(.inline)
     }

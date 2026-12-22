@@ -13,6 +13,7 @@ struct TransferMatchCard: View {
     // MARK: - Constants
 
     private static let transferSymbol = "arrow.left.arrow.right"
+    private static let iconSize: CGFloat = 40
 
     // MARK: - Properties
 
@@ -25,7 +26,7 @@ struct TransferMatchCard: View {
     /// Called when the owner taps Not a Transfer.
     let onDismiss: () -> Void
     @Environment(\.locale) private var locale
-    /// At accessibility text sizes the action buttons stack vertically so labels never truncate.
+    /// At accessibility text sizes the chip moves above the text.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// Creates a transfer match card.
@@ -53,51 +54,45 @@ struct TransferMatchCard: View {
             header
             actionButtons
         }
-        .padding(.vertical, 4)
     }
 
     // MARK: - Subviews
 
     private var header: some View {
-        HStack(alignment: .top, spacing: 12) {
-            KindIcon(symbolName: Self.transferSymbol)
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        return layout {
+            KindIcon(symbolName: Self.transferSymbol, size: Self.iconSize)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("review.transferMatch.title \(sourceWalletName) \(destinationWalletName)")
-                    .font(.headline)
-                Text(verbatim: MoneyFormatter.string(match.incoming.amount ?? 0, language: language))
-                    .font(.body.weight(.medium))
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Color(.ink))
+                Text(verbatim: MoneyFormatter.plain(match.incoming.amount ?? 0, language: language))
+                    .accessibilityLabel(Text(verbatim: MoneyFormatter.string(match.incoming.amount ?? 0, language: language)))
+                    .font(.body)
+                    .foregroundStyle(Color(.ink))
                     .monospacedDigit()
                 if match.fee > 0 {
                     Text("review.transferMatch.fee \(MoneyFormatter.string(match.fee, language: language))")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .font(.subheadline)
+                        .foregroundStyle(Color(.inkSecondary))
                         .monospacedDigit()
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }
 
     private var actionButtons: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 10))
-        return layout {
-            Button(action: onMerge) {
-                Text("review.transferMatch.merge")
-                    .frame(maxWidth: .infinity)
-                    // The fill is the label-color tint, so the title takes the background color to stay readable.
-                    .foregroundStyle(.background)
-            }
-            .buttonStyle(.borderedProminent)
-
-            Button(action: onDismiss) {
-                Text("review.transferMatch.dismiss")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-        }
+        CardActionButtons(
+            secondaryKey: "review.transferMatch.dismiss",
+            primaryKey: "review.transferMatch.merge",
+            onSecondary: onDismiss,
+            onPrimary: onMerge
+        )
     }
 
     // MARK: - Helpers

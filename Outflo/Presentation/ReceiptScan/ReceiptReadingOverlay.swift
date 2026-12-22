@@ -25,7 +25,7 @@ struct ReceiptReadingOverlay: View {
                 .controlSize(.large)
                 .multilineTextAlignment(.center)
                 .padding(Self.cardPadding)
-                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
+                .background(Color(.surface), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
                 .padding(Self.cardPadding)
         }
         .accessibilityAddTraits(.isModal)
