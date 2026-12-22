@@ -5,6 +5,7 @@
 //  Created by Wibi Darmawan on 22/12/26.
 //
 
+import os
 import SwiftUI
 import UIKit
 import VisionKit
@@ -49,6 +50,8 @@ struct DocumentCameraView: UIViewControllerRepresentable {
 
     /// Turns the scanner's delegate calls into one `onFinish`.
     final class Coordinator: NSObject, VNDocumentCameraViewControllerDelegate {
+        private static let logger = Logger(subsystem: "com.wibisono.Outflo", category: "DocumentCameraView")
+
         private let onFinish: ([Data]) -> Void
 
         init(onFinish: @escaping ([Data]) -> Void) {
@@ -60,7 +63,10 @@ struct DocumentCameraView: UIViewControllerRepresentable {
             didFinishWith scan: VNDocumentCameraScan
         ) {
             let pages = (0..<scan.pageCount).compactMap { index in
-                scan.imageOfPage(at: index).jpegData(compressionQuality: DocumentCameraView.jpegQuality)
+                // Frees each full-size page before the next one is opened.
+                autoreleasepool {
+                    scan.imageOfPage(at: index).jpegData(compressionQuality: DocumentCameraView.jpegQuality)
+                }
             }
             onFinish(pages)
         }
@@ -70,6 +76,7 @@ struct DocumentCameraView: UIViewControllerRepresentable {
         }
 
         func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFailWithError error: any Error) {
+            Self.logger.error("Document camera failed: \(error.localizedDescription, privacy: .public)")
             onFinish([])
         }
     }

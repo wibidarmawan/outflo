@@ -1082,6 +1082,22 @@
         }
       }
     },
+    "form.receiptMatch.sameWallet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a different wallet under To."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih wallet lain di bagian Ke."
+          }
+        }
+      }
+    },
     "form.receiptMatch.separate" : {
       "localizations" : {
         "en" : {
@@ -1174,6 +1190,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cocokkan isinya dengan struk. Gambar tidak disimpan."
+          }
+        }
+      }
+    },
+    "form.scan.imageExpanded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlarged"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diperbesar"
+          }
+        }
+      }
+    },
+    "form.scan.imageFitted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Small"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kecil"
           }
         }
       }

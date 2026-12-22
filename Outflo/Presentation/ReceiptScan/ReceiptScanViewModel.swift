@@ -23,6 +23,10 @@ final class ReceiptScanViewModel {
 
     /// True while the text is being read.
     private(set) var isReading = false
+    /// True while a picked photo is being loaded, before it can be read.
+    var isLoadingPhoto = false
+    /// True from picking a photo until its text is read; the whole screen is blocked meanwhile.
+    var isBusy: Bool { isLoadingPhoto || isReading }
     /// True when the image couldn't be opened, until the owner closes the alert.
     var hasImageError = false
 

@@ -122,6 +122,7 @@ struct TransactionFormView: View {
                     wallet: viewModel.receiptMatchWallet,
                     isTransfer: viewModel.kind == .transfer,
                     canMerge: viewModel.canMergeReceipt,
+                    mergesIntoSameWallet: viewModel.mergesIntoSameWallet,
                     onMerge: { Task { await mergeReceipt() } },
                     onKeepSeparate: { viewModel.keepSeparate() }
                 )

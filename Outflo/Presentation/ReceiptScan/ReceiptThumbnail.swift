@@ -73,6 +73,7 @@ struct ReceiptThumbnail: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("form.scan.imageLabel"))
+        .accessibilityValue(Text(isExpanded ? "form.scan.imageExpanded" : "form.scan.imageFitted"))
     }
 
     // MARK: - Decoding

@@ -83,6 +83,11 @@ struct RootView: View {
                 )
             }
         }
+        .overlay {
+            if receiptScanViewModel.isBusy {
+                ReceiptReadingOverlay()
+            }
+        }
         .fullScreenCover(isPresented: isShowingOnboarding) {
             OnboardingView(viewModel: onboardingViewModel, makeAddWalletViewModel: makeAddWalletViewModel)
                 .appearance(settingsStore.settings)

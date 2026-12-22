@@ -236,6 +236,47 @@ import Testing
         #expect(viewModel.ruleSuggestion == nil)
     }
 
+    @Test func transferToItsOwnSourceCannotMerge() async throws {
+        let walletA = try await container.addWallet(preset: nil, name: "Wallet A", balance: 0)
+        let walletB = try await container.addWallet(preset: nil, name: "Wallet B", balance: 0)
+        try await logPayment("45,000.00")
+        let viewModel = makeScanViewModel()
+        await viewModel.load()
+        viewModel.kind = .transfer
+        await viewModel.refreshReceiptMatch()
+
+        viewModel.wallet = walletA
+        viewModel.destinationWallet = walletA
+        #expect(!viewModel.canMergeReceipt)
+        #expect(viewModel.mergesIntoSameWallet)
+
+        viewModel.destinationWallet = walletB
+        #expect(viewModel.canMergeReceipt)
+        #expect(!viewModel.mergesIntoSameWallet)
+    }
+
+    /// The notification's wallet wins over From, so To is compared with that one.
+    @Test func transferToTheNotificationWalletCannotMerge() async throws {
+        let walletA = try await container.addWallet(preset: nil, name: "Wallet A", balance: 0)
+        let walletB = try await container.addWallet(preset: nil, name: "Wallet B", balance: 0)
+        try await logPayment("45,000.00")
+        var payment = try #require(try await storedTransactions().first)
+        payment.walletID = walletA.id
+        try await container.updateTransaction(payment)
+        let viewModel = makeScanViewModel()
+        await viewModel.load()
+        viewModel.kind = .transfer
+        await viewModel.refreshReceiptMatch()
+
+        viewModel.wallet = walletB
+        viewModel.destinationWallet = walletA
+        #expect(!viewModel.canMergeReceipt)
+        #expect(viewModel.mergesIntoSameWallet)
+
+        viewModel.destinationWallet = walletB
+        #expect(viewModel.canMergeReceipt)
+    }
+
     @Test func saveStopsWhenMatchArrivedMeanwhile() async throws {
         let groceries = try await container.addCategory(name: "Groceries", kind: .expense)
         let viewModel = makeScanViewModel(categoryID: groceries.id)
@@ -297,10 +338,26 @@ import Testing
         let expected = CategoryRuleSuggestion(label: Self.store, kind: .expense, categoryID: groceries.id)
         #expect(viewModel.ruleSuggestion == expected)
 
+        _ = try await container.rememberCategoryRule(expected)
         let remembered = makeScanViewModel(categoryID: groceries.id)
         await remembered.load()
         try await remembered.save()
         #expect(remembered.ruleSuggestion == nil)
+    }
+
+    /// A misread store can match another store's rule; the corrected name still has no rule of its own.
+    @Test func correctedStoreIsOfferedWithTheSuggestedCategory() async throws {
+        let groceries = try await container.addCategory(name: "Groceries", kind: .expense)
+        let misread = CategoryRuleSuggestion(label: "WARUNG BU TINA", kind: .expense, categoryID: groceries.id)
+        _ = try await container.rememberCategoryRule(misread)
+        let viewModel = makeScanViewModel(store: misread.label, categoryID: groceries.id)
+        await viewModel.load()
+        viewModel.store = Self.store
+
+        try await viewModel.save()
+
+        let expected = CategoryRuleSuggestion(label: Self.store, kind: .expense, categoryID: groceries.id)
+        #expect(viewModel.ruleSuggestion == expected)
     }
 
     @Test func mergeOffersToRememberStore() async throws {

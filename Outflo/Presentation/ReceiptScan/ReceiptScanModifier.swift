@@ -23,7 +23,7 @@ extension View {
     }
 }
 
-/// Presents the document camera or the photo picker, then a progress overlay while the receipt is read.
+/// Presents the document camera or the photo picker, then reads the receipt. `RootView` shows the progress overlay.
 private struct ReceiptScanModifier: ViewModifier {
     // MARK: - Constants
 
@@ -37,7 +37,6 @@ private struct ReceiptScanModifier: ViewModifier {
     let onDraft: (ReceiptDraft) -> Void
     @State private var cameraPages: [Data] = []
     @State private var pickedPhoto: PhotosPickerItem?
-    @State private var isLoadingPhoto = false
 
     /// Creates the modifier.
     init(source: Binding<ReceiptSource?>, viewModel: ReceiptScanViewModel, onDraft: @escaping (ReceiptDraft) -> Void) {
@@ -50,11 +49,6 @@ private struct ReceiptScanModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .overlay {
-                if isLoadingPhoto || viewModel.isReading {
-                    ReceiptReadingOverlay()
-                }
-            }
             .fullScreenCover(isPresented: isPresenting(.camera), onDismiss: readCameraPages) {
                 DocumentCameraView { pages in
                     cameraPages = pages
@@ -84,8 +78,8 @@ private struct ReceiptScanModifier: ViewModifier {
     }
 
     private func read(_ photo: PhotosPickerItem) async {
-        isLoadingPhoto = true
-        defer { isLoadingPhoto = false }
+        viewModel.isLoadingPhoto = true
+        defer { viewModel.isLoadingPhoto = false }
         let pickerClosed = ContinuousClock.now + Self.pickerDismissalTime
         // A photo that fails to load becomes empty data, which the ViewModel reports as an image error.
         let image = (try? await photo.loadTransferable(type: Data.self)) ?? Data()
@@ -109,30 +103,5 @@ private struct ReceiptScanModifier: ViewModifier {
                 }
             }
         )
-    }
-}
-
-/// Dims the screen and blocks taps while a receipt is being read.
-private struct ReceiptReadingOverlay: View {
-    // MARK: - Constants
-
-    private static let dimOpacity = 0.4
-    private static let cardCornerRadius: CGFloat = 20
-    private static let cardPadding: CGFloat = 24
-
-    // MARK: - Body
-
-    var body: some View {
-        ZStack {
-            Color.black.opacity(Self.dimOpacity)
-                .ignoresSafeArea()
-            ProgressView("scan.reading")
-                .controlSize(.large)
-                .multilineTextAlignment(.center)
-                .padding(Self.cardPadding)
-                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
-                .padding(Self.cardPadding)
-        }
-        .accessibilityAddTraits(.isModal)
     }
 }

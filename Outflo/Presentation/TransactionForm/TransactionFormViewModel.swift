@@ -242,9 +242,20 @@ final class TransactionFormViewModel: Identifiable {
 
     /// False while a scanned transfer still needs its wallets before it can merge with `receiptMatch`.
     var canMergeReceipt: Bool {
-        guard let receiptMatch else { return false }
+        guard receiptMatch != nil else { return false }
         guard kind == .transfer else { return true }
-        return destinationWallet != nil && (receiptMatch.walletID != nil || wallet != nil)
+        return destinationWallet != nil && mergeSourceWalletID != nil && !mergesIntoSameWallet
+    }
+
+    /// True when a merged transfer would leave and enter the same wallet.
+    var mergesIntoSameWallet: Bool {
+        guard kind == .transfer, receiptMatch != nil, let mergeSourceWalletID else { return false }
+        return mergeSourceWalletID == destinationWallet?.id
+    }
+
+    /// Where a merged transfer's money leaves from; the notification's wallet wins over From.
+    private var mergeSourceWalletID: UUID? {
+        receiptMatch?.walletID ?? wallet?.id
     }
 
     /// The typed amount, or nil when it is not a number in the chosen language's format.
@@ -510,16 +521,16 @@ final class TransactionFormViewModel: Identifiable {
         )
     }
 
-    /// Offers to remember the scanned store's category, unless a rule had already suggested it.
+    /// Offers to remember the scanned store's category, unless a rule already maps that store to it.
     private func evaluateStoreRule(for saved: Transaction) async {
-        guard let receiptDraft, let store = trimmedStore, let category, saved.kind?.categoryKind != nil else {
+        guard receiptDraft != nil, let store = trimmedStore, let category, saved.kind?.categoryKind != nil else {
             return
         }
         var after = saved
         after.label = store
         after.categoryID = category.id
         var before = after
-        before.categoryID = receiptDraft.suggestion.categoryID
+        before.categoryID = nil
         await evaluateRuleSuggestion(before: before, after: after)
     }
 

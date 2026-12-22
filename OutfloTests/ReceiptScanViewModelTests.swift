@@ -101,10 +101,18 @@ private struct StubReceiptTextRecognizer: ReceiptTextRecognizing {
 
         #expect(await viewModel.read([image]) == nil)
         #expect(viewModel.isReading)
+        #expect(viewModel.isBusy)
 
         release.finish()
         #expect(await firstRead.value?.suggestion.amount == 45_000)
         #expect(!viewModel.isReading)
+        #expect(!viewModel.isBusy)
+    }
+
+    @Test func loadingPhotoCountsAsBusy() async throws {
+        let viewModel = try makeViewModel(rows: [])
+        viewModel.isLoadingPhoto = true
+        #expect(viewModel.isBusy)
     }
 
     // MARK: - Permission

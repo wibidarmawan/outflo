@@ -24,6 +24,8 @@ struct ReceiptMatchCard: View {
     let isTransfer: Bool
     /// False while the form still needs wallets for the merge.
     let canMerge: Bool
+    /// True when the chosen To wallet is the one the money leaves.
+    let mergesIntoSameWallet: Bool
     /// Called when the owner taps Merge.
     let onMerge: () -> Void
     /// Called when the owner taps Keep Separate.
@@ -38,6 +40,7 @@ struct ReceiptMatchCard: View {
         wallet: Wallet?,
         isTransfer: Bool,
         canMerge: Bool,
+        mergesIntoSameWallet: Bool,
         onMerge: @escaping () -> Void,
         onKeepSeparate: @escaping () -> Void
     ) {
@@ -45,6 +48,7 @@ struct ReceiptMatchCard: View {
         self.wallet = wallet
         self.isTransfer = isTransfer
         self.canMerge = canMerge
+        self.mergesIntoSameWallet = mergesIntoSameWallet
         self.onMerge = onMerge
         self.onKeepSeparate = onKeepSeparate
     }
@@ -72,7 +76,7 @@ struct ReceiptMatchCard: View {
                 Group {
                     Text(bodyKey)
                     if !canMerge {
-                        Text("form.receiptMatch.chooseWallets")
+                        Text(mergesIntoSameWallet ? "form.receiptMatch.sameWallet" : "form.receiptMatch.chooseWallets")
                     }
                 }
                 .font(.footnote)
