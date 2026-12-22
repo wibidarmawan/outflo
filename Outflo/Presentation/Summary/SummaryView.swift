@@ -92,14 +92,8 @@ struct SummaryView: View {
             .toolbar {
                 MonthToolbar(
                     canGoToNextMonth: viewModel.canGoToNextMonth,
-                    previousMonth: {
-                        monthStep.begin(forward: false)
-                        await viewModel.previousMonth()
-                    },
-                    nextMonth: {
-                        monthStep.begin(forward: true)
-                        await viewModel.nextMonth()
-                    }
+                    previousMonth: { await stepMonth(forward: false, load: viewModel.previousMonth) },
+                    nextMonth: { await stepMonth(forward: true, load: viewModel.nextMonth) }
                 )
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
@@ -228,6 +222,7 @@ struct SummaryView: View {
                     .foregroundStyle(.background)
             }
             .buttonStyle(.borderedProminent)
+            .controlSize(.large)
         }
     }
 
@@ -251,6 +246,17 @@ struct SummaryView: View {
         }
         withAnimation(switchAnimation) {
             viewModel.setSummaryKind(kind)
+        }
+    }
+
+    /// Loads another month and animates to it. A step that leaves the same month on screen, such as from one empty
+    /// month to the next, ends here, so a later change on its own doesn't animate.
+    private func stepMonth(forward: Bool, load: @MainActor () async -> Void) async {
+        let monthBefore = loadedMonth
+        let stepID = monthStep.begin(forward: forward)
+        await load()
+        if loadedMonth == monthBefore {
+            monthStep.finish(stepID)
         }
     }
 

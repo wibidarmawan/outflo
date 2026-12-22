@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// The glass "N transactions to review" capsule above the tab bar; it opens the Review tab.
+/// The glass "N transactions to review" banner above the tab bar; it opens the Review tab.
 struct ReviewBanner: View {
     // MARK: - Constants
 
@@ -23,7 +23,7 @@ struct ReviewBanner: View {
     let pendingCount: Int
     /// Switches to the Review tab.
     let openReview: @MainActor () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     // MARK: - Body
 
@@ -33,7 +33,6 @@ struct ReviewBanner: View {
                 Text("summary.toReview \(pendingCount)")
                     .font(.body.weight(.semibold))
                     .monospacedDigit()
-                    .contentTransition(SummaryMotion.changingNumber(reduceMotion: reduceMotion))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
@@ -42,12 +41,21 @@ struct ReviewBanner: View {
             .foregroundStyle(Color(.ink))
             .padding(.horizontal, Self.horizontalInset)
             .padding(.vertical, Self.verticalInset)
-            .contentShape(.capsule)
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .glassEffect(.regular.interactive(), in: shape)
         .accessibilityHint("summary.toReview.hint")
         .padding(.horizontal, Self.screenMargin)
         .padding(.bottom, Self.tabBarGap)
+    }
+
+    // MARK: - Style
+
+    /// A capsule; at accessibility sizes the text wraps, and a tall capsule's curve would cut into it.
+    private var shape: AnyShape {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyShape(.rect(cornerRadius: SurfaceRadius.card, style: .continuous))
+            : AnyShape(.capsule)
     }
 }

@@ -17,6 +17,8 @@ struct CategoryLegend: View {
     private static let dotRadius: CGFloat = 3
     private static let dotSpacing: CGFloat = 8
     private static let lineSpacing: CGFloat = 1
+    /// Long names the owner typed wrap instead of being cut off.
+    private static let nameLineLimit = 2
     private static let minimumTextScale: CGFloat = 0.7
     private static let shareSeparator = " · "
 
@@ -54,12 +56,13 @@ struct CategoryLegend: View {
                     Text(verbatim: name)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color(.ink))
+                        .lineLimit(Self.nameLineLimit)
                     Text(amountAndShare(item, language: language))
                         .font(.footnote)
                         .foregroundStyle(Color(.inkSecondary))
                         .monospacedDigit()
+                        .lineLimit(1)
                 }
-                .lineLimit(1)
                 .minimumScaleFactor(Self.minimumTextScale)
             }
             .frame(maxWidth: .infinity, minHeight: Self.rowHeight, alignment: .leading)

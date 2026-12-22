@@ -122,16 +122,28 @@ nonisolated struct DonutSweep: Shape {
 final class MonthStep {
     private(set) var isPending = false
     private(set) var isForward = false
+    private var lastID = 0
 
     /// Call when the owner taps ‹ or ›.
-    func begin(forward: Bool) {
+    /// - Returns: the step's id, for `finish(_:)`.
+    func begin(forward: Bool) -> Int {
         isPending = true
         isForward = forward
+        lastID += 1
+        return lastID
     }
 
     /// Call once the month is on screen.
     func finish() {
         isPending = false
+    }
+
+    /// Ends step `id` when it changed nothing on screen; does nothing if the owner has stepped again since.
+    func finish(_ id: Int) {
+        guard id == lastID else {
+            return
+        }
+        finish()
     }
 }
 

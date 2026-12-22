@@ -24,6 +24,7 @@ struct SummaryFigures: View {
 
     private static let minimumColumnGap: CGFloat = 12
     private static let stackedSpacing: CGFloat = 8
+    private static let stackedMinimumScale: CGFloat = 0.5
     private static let lineSpacing: CGFloat = 2
     private static let minimumTapHeight: CGFloat = 44
 
@@ -56,33 +57,38 @@ struct SummaryFigures: View {
 
     private var columns: some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
-            kindButton(.expense)
+            kindButton(.expense, isStacked: false)
             Spacer(minLength: Self.minimumColumnGap)
-            kindButton(.income)
+            kindButton(.income, isStacked: false)
             Spacer(minLength: Self.minimumColumnGap)
-            netView
+            netView(isStacked: false)
         }
     }
 
     private var stacked: some View {
         VStack(alignment: .leading, spacing: Self.stackedSpacing) {
-            kindButton(.expense)
-            kindButton(.income)
-            netView
+            kindButton(.expense, isStacked: true)
+            kindButton(.income, isStacked: true)
+            netView(isStacked: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Subviews
 
-    private func kindButton(_ kind: CategoryKind) -> some View {
+    private func kindButton(_ kind: CategoryKind, isStacked: Bool) -> some View {
         let figure = figure(for: kind)
         let isSelected = kind == selectedKind
         return Button {
             onSelect(kind)
         } label: {
-            figureView(figure, labelColor: isSelected ? selectedColor(for: kind) : Color(.inkSecondary), isSelected: isSelected)
-                .contentShape(.rect)
+            figureView(
+                figure,
+                labelColor: isSelected ? selectedColor(for: kind) : Color(.inkSecondary),
+                isSelected: isSelected,
+                isStacked: isStacked
+            )
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(figure.label))
@@ -90,23 +96,25 @@ struct SummaryFigures: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    private var netView: some View {
+    private func netView(isStacked: Bool) -> some View {
         let figure = netFigure
-        return figureView(figure, labelColor: Color(.inkSecondary), isSelected: false)
+        return figureView(figure, labelColor: Color(.inkSecondary), isSelected: false, isStacked: isStacked)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(figure.label))
             .accessibilityValue(Text(verbatim: figure.spokenAmount))
     }
 
     /// The amount first, its label below it, never above.
-    private func figureView(_ figure: Figure, labelColor: Color, isSelected: Bool) -> some View {
+    /// In columns the amount keeps its full width, which tells `ViewThatFits` when to stack; stacked, a huge one shrinks.
+    private func figureView(_ figure: Figure, labelColor: Color, isSelected: Bool, isStacked: Bool) -> some View {
         VStack(alignment: .leading, spacing: Self.lineSpacing) {
             Text(verbatim: figure.amount)
                 .font(.title3.bold())
                 .monospacedDigit()
                 .foregroundStyle(Color(.ink))
                 .lineLimit(1)
-                .fixedSize()
+                .minimumScaleFactor(Self.stackedMinimumScale)
+                .fixedSize(horizontal: !isStacked, vertical: true)
                 .contentTransition(SummaryMotion.changingNumber(reduceMotion: reduceMotion))
             Text(figure.label)
                 .font(.subheadline)

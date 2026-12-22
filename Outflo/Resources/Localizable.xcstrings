@@ -114,7 +114,20 @@
       }
     },
     "Average" : {
-
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Average"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rata-rata"
+          }
+        }
+      }
     },
     "Body" : {
       "localizations" : {
@@ -2953,7 +2966,7 @@
       }
     },
     "summary.average %@" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3290,7 +3303,7 @@
       }
     },
     "summary.peak %@" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {

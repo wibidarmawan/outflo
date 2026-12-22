@@ -8,7 +8,7 @@
 import Testing
 @testable import Outflo
 
-/// Pins how the daily bars grow one after another.
+/// Pins how the daily bars grow one after another, and which month step may animate.
 @MainActor
 @Suite struct SummaryMotionTests {
     private static let dayCount = 31
@@ -32,6 +32,19 @@ import Testing
         for progress in [-0.2, 0, 0.1, 0.37, 0.8, 0.999, 1, 1.2] {
             #expect(growth(at: progress).allSatisfy { (0...1).contains($0) }, "\(progress)")
         }
+    }
+
+    @Test func onlyTheNewestMonthStepCanBeEnded() {
+        let step = MonthStep()
+        let older = step.begin(forward: false)
+        let newer = step.begin(forward: true)
+
+        step.finish(older)
+        #expect(step.isPending)
+        #expect(step.isForward)
+
+        step.finish(newer)
+        #expect(!step.isPending)
     }
 
     @Test func singleBarGrowsToo() {
