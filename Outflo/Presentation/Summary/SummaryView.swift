@@ -36,6 +36,7 @@ struct SummaryView: View {
     @State private var scanViewModel: ReceiptScanViewModel
     /// The camera or photo picker opened from the + menu.
     @State private var receiptSource: ReceiptSource?
+    @State private var monthStep = MonthStep()
     private let makeTransactionsViewModel: @MainActor (TransactionScope) -> CategoryTransactionsViewModel
     private let makeFormViewModel: @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
     private let openReview: @MainActor () -> Void
@@ -72,8 +73,17 @@ struct SummaryView: View {
                     storeFailedCard
                     content
                 }
+                .animation(monthStep.isPending ? SummaryMotion.monthStep(reduceMotion: reduceMotion) : nil, value: loadedMonth)
             }
             .groundBackground()
+            .onChange(of: loadedMonth) { _, loaded in
+                // A month that loads after another tap leaves the newer step pending.
+                if loaded == nil || loaded == viewModel.month {
+                    monthStep.finish()
+                }
+            }
+            .sensoryFeedback(.selection, trigger: viewModel.summaryKind)
+            .sensoryFeedback(.selection, trigger: viewModel.chartMode)
             .safeAreaBar(edge: .bottom) {
                 reviewBanner
             }
@@ -82,8 +92,14 @@ struct SummaryView: View {
             .toolbar {
                 MonthToolbar(
                     canGoToNextMonth: viewModel.canGoToNextMonth,
-                    previousMonth: viewModel.previousMonth,
-                    nextMonth: viewModel.nextMonth
+                    previousMonth: {
+                        monthStep.begin(forward: false)
+                        await viewModel.previousMonth()
+                    },
+                    nextMonth: {
+                        monthStep.begin(forward: true)
+                        await viewModel.nextMonth()
+                    }
                 )
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
@@ -164,7 +180,7 @@ struct SummaryView: View {
         case .loaded(let summary):
             SummaryFigures(summary: summary, selectedKind: viewModel.summaryKind, onSelect: selectKind)
                 .padding(.horizontal, Self.screenMargin)
-            SpendingCalendar(summary: summary) { day in
+            SpendingCalendar(summary: summary, monthStep: monthStep) { day in
                 path.append(route(forDay: day, kind: summary.kind))
             }
             .dynamicTypeSize(...Self.calendarMaximumTypeSize)
@@ -240,7 +256,15 @@ struct SummaryView: View {
 
     /// Shared by the kind and chart-mode switches; a plain ease under Reduce Motion.
     private var switchAnimation: Animation {
-        reduceMotion ? .easeInOut : .snappy
+        SummaryMotion.modeSwitch(reduceMotion: reduceMotion)
+    }
+
+    /// The month whose numbers are on screen; nil while loading or when it has none.
+    private var loadedMonth: Date? {
+        guard case .loaded(let summary) = viewModel.state else {
+            return nil
+        }
+        return summary.monthStart
     }
 
     // MARK: - Bindings

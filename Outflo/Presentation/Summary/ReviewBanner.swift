@@ -23,6 +23,7 @@ struct ReviewBanner: View {
     let pendingCount: Int
     /// Switches to the Review tab.
     let openReview: @MainActor () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // MARK: - Body
 
@@ -32,6 +33,7 @@ struct ReviewBanner: View {
                 Text("summary.toReview \(pendingCount)")
                     .font(.body.weight(.semibold))
                     .monospacedDigit()
+                    .contentTransition(SummaryMotion.changingNumber(reduceMotion: reduceMotion))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))

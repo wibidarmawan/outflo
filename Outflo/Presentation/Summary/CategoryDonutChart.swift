@@ -29,6 +29,7 @@ struct CategoryDonutChart: View {
     let onSelect: @MainActor (CategoryTotal) -> Void
     @State private var selectedAngle: Double?
     @Environment(\.locale) private var locale
+    @Environment(\.chartProgress) private var progress
 
     // MARK: - Body
 
@@ -37,6 +38,7 @@ struct CategoryDonutChart: View {
         GeometryReader { geometry in
             ZStack {
                 chart(language: language)
+                    .mask(DonutSweep(progress: progress))
                 centerLabel(language: language)
                     .frame(width: min(geometry.size.width, geometry.size.height) * Self.innerRadiusRatio * Self.centerWidthRatio)
                     .accessibilitySortPriority(1)

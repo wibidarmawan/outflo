@@ -8,6 +8,13 @@
 import Domain
 import SwiftUI
 
+/// What the panel shows; a new value replaces the content whole, so two charts never morph into each other.
+private struct PanelContentID: Hashable {
+    let month: Date
+    let kind: CategoryKind
+    let mode: SummaryChartMode
+}
+
 /// The panel under the calendar: the Categories | Daily control and the chosen view of the month.
 /// It is as wide as the screen and its color continues to the bottom, behind the bars.
 struct SummaryPanel: View {
@@ -22,7 +29,6 @@ struct SummaryPanel: View {
     private static let rowInset: CGFloat = 8
     /// How far the panel's color runs past its content, enough to cover the bars and an overscroll.
     private static let bottomOverflow: CGFloat = 1_000
-    private static let modeTransitionScale: CGFloat = 0.92
     /// The charts have a fixed height, so their text stops growing here; everything else keeps every size.
     private static let chartMaximumTypeSize = DynamicTypeSize.xxxLarge
 
@@ -45,8 +51,8 @@ struct SummaryPanel: View {
             modePicker
             ZStack(alignment: .top) {
                 kindContent
-                    .id(summary.kind)
-                    .transition(modeTransition)
+                    .id(PanelContentID(month: summary.monthStart, kind: summary.kind, mode: mode))
+                    .transition(SummaryMotion.panelTransition(reduceMotion: reduceMotion))
             }
         }
         .padding(.horizontal, Self.screenMargin)
@@ -75,7 +81,7 @@ struct SummaryPanel: View {
         .labelsHidden()
     }
 
-    /// One kind's content or empty line; a new kind replaces it whole, so the two kinds' charts never morph into each other.
+    /// One kind's content or empty line.
     @ViewBuilder
     private var kindContent: some View {
         if summary.total == 0 {
@@ -85,10 +91,8 @@ struct SummaryPanel: View {
             switch mode {
             case .categories:
                 categoriesContent
-                    .transition(modeTransition)
             case .daily:
                 dailyContent
-                    .transition(modeTransition)
             }
         }
     }
@@ -148,13 +152,6 @@ struct SummaryPanel: View {
                 }
             }
         }
-    }
-
-    // MARK: - Transition
-
-    /// Scale and fade between the two views; a plain crossfade under Reduce Motion.
-    private var modeTransition: AnyTransition {
-        reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: Self.modeTransitionScale))
     }
 }
 

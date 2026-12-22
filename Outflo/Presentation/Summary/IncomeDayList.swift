@@ -29,16 +29,17 @@ struct IncomeDayList: View {
     @ScaledMetric(relativeTo: .subheadline) private var dayWidth: CGFloat = 22
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.chartProgress) private var progress
 
     // MARK: - Body
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(rows) { row in
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                 Button {
                     onSelect(row.day)
                 } label: {
-                    rowLabel(row)
+                    rowLabel(row, growth: SummaryMotion.barGrowth(dayIndex: index, dayCount: rows.count, progress: progress))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(verbatim: spokenName(row)))
@@ -51,7 +52,7 @@ struct IncomeDayList: View {
 
     // MARK: - Subviews
 
-    private func rowLabel(_ row: IncomeDayRow) -> some View {
+    private func rowLabel(_ row: IncomeDayRow, growth: Double) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Self.columnSpacing) {
             Text(row.day, format: .dateTime.day())
                 .fontWeight(.bold)
@@ -59,7 +60,7 @@ struct IncomeDayList: View {
                 .frame(width: dayWidth, alignment: .leading)
             VStack(alignment: .leading, spacing: Self.lineSpacing) {
                 nameAndAmount(row)
-                bar(row)
+                bar(row, growth: growth)
             }
         }
         .font(.subheadline)
@@ -82,11 +83,11 @@ struct IncomeDayList: View {
         }
     }
 
-    private func bar(_ row: IncomeDayRow) -> some View {
+    private func bar(_ row: IncomeDayRow, growth: Double) -> some View {
         GeometryReader { geometry in
             Capsule()
                 .fill(CategoryStyle.color(row.category?.colorKey))
-                .frame(width: max(geometry.size.width * row.fraction, Self.minimumBarWidth))
+                .frame(width: max(geometry.size.width * row.fraction, Self.minimumBarWidth) * growth)
         }
         .frame(height: Self.barHeight)
     }

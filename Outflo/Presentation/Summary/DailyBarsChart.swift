@@ -18,6 +18,8 @@ struct DailyBarsChart: View {
         let id: String
         let day: Date
         let part: DayCategoryPart
+        /// How much of its height the day's bar has now, from 0 to 1.
+        let growth: Double
     }
 
     // MARK: - Constants
@@ -42,6 +44,7 @@ struct DailyBarsChart: View {
     @ScaledMetric private var axisLabelHeight: CGFloat = 18
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
+    @Environment(\.chartProgress) private var progress
 
     // MARK: - Body
 
@@ -56,7 +59,7 @@ struct DailyBarsChart: View {
             ForEach(segments) { segment in
                 BarMark(
                     x: .value("Day", segment.day, unit: .day),
-                    y: .value("Amount", segment.part.amount.chartValue)
+                    y: .value("Amount", segment.part.amount.chartValue * segment.growth)
                 )
                 .foregroundStyle(CategoryStyle.color(segment.part.category?.colorKey))
                 .cornerRadius(Self.barCornerRadius)
@@ -87,7 +90,7 @@ struct DailyBarsChart: View {
             // activating it opens that day's list like a tap does.
             HStack(spacing: 0) {
                 ForEach(summary.days, id: \.date) { day in
-                    if !day.isFuture && day.total > 0 {
+                    if isSpendingDay(day) {
                         Rectangle()
                             .accessibilityLabel(day.date.formatted(.dateTime.day().month(.wide).locale(locale)))
                             .accessibilityValue(accessibilityValue(for: day, language: language))
@@ -146,21 +149,22 @@ struct DailyBarsChart: View {
 
     /// Every category slice of every past day with spending.
     private var segments: [Segment] {
-        spendingDays.flatMap { day in
-            summary.categoryParts(of: day).map { part in
-                Segment(id: "\(day.date.timeIntervalSinceReferenceDate)-\(part.id)", day: day.date, part: part)
+        summary.days.enumerated().filter { isSpendingDay($0.element) }.flatMap { index, day in
+            let growth = SummaryMotion.barGrowth(dayIndex: index, dayCount: summary.days.count, progress: progress)
+            return summary.categoryParts(of: day).map { part in
+                Segment(id: "\(day.date.timeIntervalSinceReferenceDate)-\(part.id)", day: day.date, part: part, growth: growth)
             }
         }
     }
 
-    /// Past days with spending, in date order.
-    private var spendingDays: [DailyTotal] {
-        summary.days.filter { !$0.isFuture && $0.total > 0 }
+    /// True for a past day with spending; only these have a bar.
+    private func isSpendingDay(_ day: DailyTotal) -> Bool {
+        !day.isFuture && day.total > 0
     }
 
     /// The top of the chart: the highest bar, or the average when future transactions lift it above every bar.
     private var highestValue: Double {
-        max(spendingDays.map(\.total).max() ?? 0, summary.averagePerDay).chartValue
+        max(summary.days.filter(isSpendingDay).map(\.total).max() ?? 0, summary.averagePerDay).chartValue
     }
 
     /// From the first day of the month to the end of its last day, so future days keep their empty slots.

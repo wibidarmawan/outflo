@@ -37,6 +37,7 @@ struct SummaryFigures: View {
     let onSelect: @MainActor (CategoryKind) -> Void
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // MARK: - Body
 
@@ -106,6 +107,7 @@ struct SummaryFigures: View {
                 .foregroundStyle(Color(.ink))
                 .lineLimit(1)
                 .fixedSize()
+                .contentTransition(SummaryMotion.changingNumber(reduceMotion: reduceMotion))
             Text(figure.label)
                 .font(.subheadline)
                 .fontWeight(isSelected ? .bold : .regular)

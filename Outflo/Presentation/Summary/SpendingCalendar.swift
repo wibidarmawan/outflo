@@ -17,23 +17,28 @@ struct SpendingCalendar: View {
     private static let cellTextSpacing: CGFloat = 1
     private static let cellTextInset: CGFloat = 2
     private static let amountMinimumScale: CGFloat = 0.6
+    /// A sliding month travels this much further than its own width, so it also crosses the screen's margin.
+    private static let slideMargin: CGFloat = 20
 
     // MARK: - Properties
 
     /// The month's numbers; `days` covers every day of the month.
     let summary: MonthlySummary
+    /// The direction of the owner's last month step.
+    let monthStep: MonthStep
     /// Called with the start of the tapped day, only for days with a total.
     let onSelect: @MainActor (Date) -> Void
     @ScaledMetric(relativeTo: .caption) private var textScale: CGFloat = 1
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // MARK: - Body
 
     var body: some View {
         VStack(spacing: Self.headerSpacing) {
             weekdayHeader
-            dayGrid
+            slidingGrid
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(calendarLabelKey))
@@ -54,6 +59,22 @@ struct SpendingCalendar: View {
         .accessibilityHidden(true)
     }
 
+    /// Replaces the whole grid when the month changes; the reader only gives the slide its width.
+    private var slidingGrid: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .top) {
+                dayGrid
+                    .id(summary.monthStart)
+                    .transition(MonthSlide(
+                        step: monthStep,
+                        distance: geometry.size.width + Self.slideMargin,
+                        reduceMotion: reduceMotion
+                    ))
+            }
+        }
+        .frame(height: MonthGrid.height(cellScale: cellScale))
+    }
+
     private var dayGrid: some View {
         let grid = MonthGrid(days: summary.days, calendar: calendar)
         return VStack(spacing: 0) {
@@ -63,13 +84,16 @@ struct SpendingCalendar: View {
                         cell(row: row, column: column, in: grid)
                             .frame(maxWidth: .infinity)
                             .frame(height: grid.cellHeight * cellScale + MonthGrid.cellGap)
+                            .animation(
+                                SummaryMotion.kindSweep(row: row, column: column, reduceMotion: reduceMotion),
+                                value: summary.kind
+                            )
                     }
                 }
             }
         }
         // Each cell carries half a gap on every side as tap area; the outer halves don't count as layout.
         .padding(-MonthGrid.cellGap / 2)
-        .frame(height: MonthGrid.height(cellScale: cellScale), alignment: .top)
     }
 
     @ViewBuilder
@@ -83,26 +107,23 @@ struct SpendingCalendar: View {
         }
     }
 
-    /// A button for a day with a total; VoiceOver skips every other day.
-    @ViewBuilder
+    /// A button for a day with a total; other days are disabled and VoiceOver skips them.
+    /// Always the same view, so its color can animate when the kind switches.
     private func dayCell(_ day: DailyTotal) -> some View {
         let style = CalendarDayStyle(day: day, average: summary.averagePerDay, kind: summary.kind)
-        if case .filled = style {
-            Button {
-                onSelect(day.date)
-            } label: {
-                dayLabel(day, style: style)
-                    .padding(MonthGrid.cellGap / 2)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(day.date, format: .dateTime.day().month(.wide)))
-            .accessibilityValue(Text(verbatim: MoneyFormatter.string(day.total, language: language)))
-        } else {
+        let hasTotal = day.total > 0
+        return Button {
+            onSelect(day.date)
+        } label: {
             dayLabel(day, style: style)
                 .padding(MonthGrid.cellGap / 2)
-                .accessibilityHidden(true)
+                .contentShape(.rect)
         }
+        .buttonStyle(CalendarCellButtonStyle())
+        .disabled(!hasTotal)
+        .accessibilityLabel(Text(day.date, format: .dateTime.day().month(.wide)))
+        .accessibilityValue(Text(verbatim: MoneyFormatter.string(day.total, language: language)))
+        .accessibilityHidden(!hasTotal)
     }
 
     private func dayLabel(_ day: DailyTotal, style: CalendarDayStyle) -> some View {
@@ -117,6 +138,7 @@ struct SpendingCalendar: View {
                     .font(.caption.bold())
                     .foregroundStyle(textColor(style))
                     .minimumScaleFactor(Self.amountMinimumScale)
+                    .contentTransition(.opacity)
             }
         }
         .monospacedDigit()
@@ -176,5 +198,15 @@ struct SpendingCalendar: View {
         case .expense: "summary.calendar.expense"
         case .income: "summary.calendar.income"
         }
+    }
+}
+
+/// Dims a pressed day; unlike the plain style it leaves disabled days at full strength.
+private struct CalendarCellButtonStyle: ButtonStyle {
+    private static let pressedOpacity = 0.6
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? Self.pressedOpacity : 1)
     }
 }
