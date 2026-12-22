@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// Adds an expense or income the owner typed in; it is confirmed at once.
+/// Adds an expense or income the owner typed in or scanned; it is confirmed at once.
 public struct AddManualTransaction: Sendable {
     private let transactions: any TransactionRepository
     private let categories: any CategoryRepository
@@ -20,7 +20,10 @@ public struct AddManualTransaction: Sendable {
         self.now = now
     }
 
-    /// Stores a confirmed manual expense or income.
+    /// Stores a confirmed expense or income.
+    /// - Parameters:
+    ///   - label: The store name from a scanned receipt, used to remember its category.
+    ///   - source: Where the details came from.
     /// - Throws: `DomainError.invalidAmount` when `amount` is zero or negative, `.notFound` for an unknown category,
     ///   `.categoryKindMismatch` when the category is of the other kind.
     public func callAsFunction(
@@ -29,7 +32,9 @@ public struct AddManualTransaction: Sendable {
         categoryID: UUID,
         walletID: UUID?,
         note: String?,
-        date: Date
+        date: Date,
+        label: String? = nil,
+        source: TransactionSource = .manual
     ) async throws -> Transaction {
         guard amount > 0 else {
             throw DomainError.invalidAmount
@@ -46,11 +51,12 @@ public struct AddManualTransaction: Sendable {
             categoryID: categoryID,
             note: note,
             status: .confirmed,
-            source: .manual,
+            source: source,
             parseResult: .ok,
             createdAt: now(),
             kind: Self.transactionKind(for: kind),
-            walletID: walletID
+            walletID: walletID,
+            label: label
         )
         try await transactions.save(transaction)
         return transaction

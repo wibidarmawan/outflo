@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// Adds a transfer the owner typed in between two of their wallets; it is confirmed at once.
+/// Adds a transfer the owner typed in or scanned between two of their wallets; it is confirmed at once.
 public struct AddTransfer: Sendable {
     private let transactions: any TransactionRepository
     private let wallets: any WalletRepository
@@ -20,10 +20,18 @@ public struct AddTransfer: Sendable {
         self.now = now
     }
 
-    /// Stores a confirmed manual transfer from `fromWalletID` to `toWalletID`.
+    /// Stores a confirmed transfer from `fromWalletID` to `toWalletID`.
+    /// - Parameter source: Where the details came from.
     /// - Throws: `DomainError.sameWallet`, `.invalidAmount` when `amount` is zero or negative,
     ///   `.notFound` when either wallet is not stored.
-    public func callAsFunction(fromWalletID: UUID, toWalletID: UUID, amount: Decimal, note: String?, date: Date) async throws -> Transaction {
+    public func callAsFunction(
+        fromWalletID: UUID,
+        toWalletID: UUID,
+        amount: Decimal,
+        note: String?,
+        date: Date,
+        source: TransactionSource = .manual
+    ) async throws -> Transaction {
         guard fromWalletID != toWalletID else {
             throw DomainError.sameWallet
         }
@@ -38,7 +46,7 @@ public struct AddTransfer: Sendable {
             date: date,
             note: note,
             status: .confirmed,
-            source: .manual,
+            source: source,
             parseResult: .ok,
             createdAt: now(),
             kind: .transfer,

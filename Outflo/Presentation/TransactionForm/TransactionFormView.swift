@@ -9,11 +9,14 @@ import Domain
 import SwiftUI
 
 /// The sheet that adds, edits or reviews one transaction: kind, amount, category or wallets, note, date.
+/// A scanned receipt adds its image, its store and an offer to merge it with a matching notification.
 struct TransactionFormView: View {
     // MARK: - Constants
 
     /// The note field grows to three lines, then scrolls.
     private static let noteLineLimit = 1...3
+    /// The store name wraps, so all of it can be checked against the receipt.
+    private static let storeLineLimit = 1...3
 
     // MARK: - Properties
 
@@ -26,6 +29,7 @@ struct TransactionFormView: View {
     @FocusState private var isAmountFocused: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Creates the sheet.
     init(viewModel: TransactionFormViewModel) {
@@ -36,13 +40,24 @@ struct TransactionFormView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                kindSection
-                amountSection
-                rawTextSection
-                detailsSection
-                noteSection
-                dateSection
+            ScrollViewReader { proxy in
+                Form {
+                    receiptImageSection
+                    receiptMatchSection
+                    kindSection
+                    amountSection
+                    rawTextSection
+                    detailsSection
+                    storeSection
+                    noteSection
+                    dateSection
+                }
+                .onChange(of: viewModel.receiptMatch?.id) { _, matchID in
+                    guard let matchID else { return }
+                    withAnimation(reduceMotion ? nil : .default) {
+                        proxy.scrollTo(matchID)
+                    }
+                }
             }
             .navigationTitle(titleKey)
             .navigationBarTitleDisplayMode(.inline)
@@ -76,6 +91,55 @@ struct TransactionFormView: View {
         .task {
             await viewModel.load()
             isAmountFocused = viewModel.mode == .add || viewModel.amount == nil
+        }
+        .task(id: viewModel.receiptMatchKey) {
+            await viewModel.refreshReceiptMatch()
+        }
+    }
+
+    // MARK: - Receipt sections
+
+    @ViewBuilder
+    private var receiptImageSection: some View {
+        if let draft = viewModel.receiptDraft {
+            Section {
+                ReceiptThumbnail(imageData: draft.imageData)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            } footer: {
+                Text("form.scan.check")
+            }
+        }
+    }
+
+    /// The question that has to be answered before a scanned payment can be added.
+    @ViewBuilder
+    private var receiptMatchSection: some View {
+        if let match = viewModel.receiptMatch {
+            Section {
+                ReceiptMatchCard(
+                    match: match,
+                    wallet: viewModel.receiptMatchWallet,
+                    isTransfer: viewModel.kind == .transfer,
+                    canMerge: viewModel.canMergeReceipt,
+                    mergesIntoSameWallet: viewModel.mergesIntoSameWallet,
+                    onMerge: { Task { await mergeReceipt() } },
+                    onKeepSeparate: { viewModel.keepSeparate() }
+                )
+                .id(match.id)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var storeSection: some View {
+        if viewModel.receiptDraft != nil, viewModel.kind != .transfer {
+            Section("form.store") {
+                TextField("form.store", text: $viewModel.store, axis: .vertical)
+                    .lineLimit(Self.storeLineLimit)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+            }
         }
     }
 
@@ -227,18 +291,42 @@ struct TransactionFormView: View {
             switch viewModel.mode {
             case .review, .reviewAsTransfer:
                 try await viewModel.confirm()
-            case .add, .edit:
+            case .add, .addTransfer, .scan, .edit:
                 try await viewModel.save()
             }
-            if viewModel.ruleSuggestion != nil {
-                isShowingRulePrompt = true
-            } else {
-                dismiss()
-            }
+            finish()
+        } catch ReceiptFormError.matchFound {
+            // The match card is now in the form and asks the question.
+            return
         } catch DomainError.sameWallet {
             errorMessageKey = "form.error.sameWallet"
         } catch {
             errorMessageKey = "form.error.save"
+        }
+    }
+
+    private func mergeReceipt() async {
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            try await viewModel.mergeReceipt()
+            finish()
+        } catch DomainError.notFound {
+            errorMessageKey = "form.error.receiptChanged"
+            await viewModel.refreshReceiptMatch()
+        } catch DomainError.sameWallet {
+            errorMessageKey = "form.error.sameWallet"
+        } catch {
+            errorMessageKey = "form.error.save"
+        }
+    }
+
+    /// Asks whether to remember the category when there is a rule to offer, else closes the sheet.
+    private func finish() {
+        if viewModel.ruleSuggestion != nil {
+            isShowingRulePrompt = true
+        } else {
+            dismiss()
         }
     }
 
@@ -278,7 +366,8 @@ struct TransactionFormView: View {
 
     private var titleKey: LocalizedStringKey {
         switch viewModel.mode {
-        case .add: "form.title.add"
+        case .add, .addTransfer: "form.title.add"
+        case .scan: "form.title.scan"
         case .edit: "form.title.edit"
         case .review, .reviewAsTransfer: "form.title.review"
         }
@@ -286,7 +375,7 @@ struct TransactionFormView: View {
 
     private var primaryKey: LocalizedStringKey {
         switch viewModel.mode {
-        case .add: "form.add"
+        case .add, .addTransfer, .scan: "form.add"
         case .edit: "form.save"
         case .review, .reviewAsTransfer: "form.confirm"
         }

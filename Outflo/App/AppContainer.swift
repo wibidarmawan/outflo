@@ -62,6 +62,10 @@ final class AppContainer {
     let getWalletTransactions: GetWalletTransactions
     let adjustWalletBalance: AdjustWalletBalance
     let addTransfer: AddTransfer
+    let readReceipt: ReadReceipt
+    let findReceiptMatch: FindReceiptMatch
+    let mergeReceipt: MergeReceipt
+    let mergeScannedTransfer: MergeScannedTransfer
     let findTransferMatches: FindTransferMatches
     let mergeTransferMatch: MergeTransferMatch
     let dismissTransferMatch: DismissTransferMatch
@@ -75,12 +79,14 @@ final class AppContainer {
     /// - Parameters:
     ///   - storeFailed: true when `store` is the in-memory fallback.
     ///   - calendar: decides month and day boundaries (the device time zone by default, following changes).
+    ///   - receiptTextRecognizer: reads the text of scanned receipts; injected for tests.
     ///   - now: the clock; injected for tests.
     init(
         store: ModelContainer,
         defaults: UserDefaults,
         storeFailed: Bool = false,
         calendar: Calendar = .autoupdatingCurrent,
+        receiptTextRecognizer: any ReceiptTextRecognizing = VisionReceiptTextRecognizer(),
         now: @escaping @Sendable () -> Date = Date.init
     ) {
         let transactions = SwiftDataTransactionRepository(modelContainer: store)
@@ -139,6 +145,15 @@ final class AppContainer {
         getWalletTransactions = GetWalletTransactions(transactions: transactions)
         adjustWalletBalance = AdjustWalletBalance(wallets: wallets, transactions: transactions, now: now)
         addTransfer = AddTransfer(transactions: transactions, wallets: wallets, now: now)
+        readReceipt = ReadReceipt(
+            recognizer: receiptTextRecognizer,
+            extract: ExtractReceipt(calendar: calendar, now: now),
+            categories: categories,
+            rules: categoryRules
+        )
+        findReceiptMatch = FindReceiptMatch(transactions: transactions)
+        mergeReceipt = MergeReceipt(transactions: transactions, categories: categories)
+        mergeScannedTransfer = MergeScannedTransfer(transactions: transactions, wallets: wallets)
         self.findTransferMatches = findTransferMatches
         mergeTransferMatch = MergeTransferMatch(transactions: transactions, categories: categories)
         dismissTransferMatch = DismissTransferMatch(dismissals: transferDismissals)

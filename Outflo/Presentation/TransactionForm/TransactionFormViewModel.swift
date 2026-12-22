@@ -10,6 +10,12 @@ import Foundation
 import Observation
 import os
 
+/// Why the form refused to save a scanned receipt.
+nonisolated enum ReceiptFormError: Error {
+    /// A notification already recorded this payment, so the owner has to choose first.
+    case matchFound
+}
+
 /// State for the sheet that adds, edits or reviews one transaction; identity drives `.sheet(item:)`.
 @Observable
 @MainActor
@@ -20,12 +26,31 @@ final class TransactionFormViewModel: Identifiable {
     enum Mode: Equatable {
         /// A new manual transaction, saved as confirmed.
         case add
+        /// A new manual transaction that starts on Transfer.
+        case addTransfer
+        /// A new transaction prefilled from a scanned receipt, saved as confirmed.
+        case scan(ReceiptDraft)
         /// An existing transaction; its review status stays as it is.
         case edit(Transaction)
         /// A pending transaction from the Review queue; the primary action saves, then confirms.
         case review(Transaction)
         /// A pending transaction from the Review queue opened pre-switched to a transfer.
         case reviewAsTransfer(Transaction)
+
+        /// True when saving creates a transaction instead of changing one.
+        var isNew: Bool {
+            switch self {
+            case .add, .addTransfer, .scan: true
+            case .edit, .review, .reviewAsTransfer: false
+            }
+        }
+    }
+
+    /// What decides which notification matches a scanned receipt; a change means looking again.
+    struct ReceiptMatchKey: Equatable {
+        let amount: Decimal?
+        let date: Date
+        let kind: FormKind?
     }
 
     /// What the owner records; adjustments never open the form.
@@ -71,6 +96,8 @@ final class TransactionFormViewModel: Identifiable {
     var category: Domain.Category?
     /// A free-text note; blank is stored as no note.
     var note = ""
+    /// The store or recipient on a scanned receipt; unused in every other mode.
+    var store = ""
     /// When the transaction happened.
     var date: Date
     /// The wallet the money moved in or out of; the source ("From") of a transfer.
@@ -85,11 +112,15 @@ final class TransactionFormViewModel: Identifiable {
     private(set) var ruleSuggestion: CategoryRuleSuggestion?
     /// Other pending transactions that match `ruleSuggestion` after it is remembered.
     private(set) var pendingMatchCount = 0
+    /// The notification that already recorded the scanned payment; saving waits until the owner merges or separates it.
+    private(set) var receiptMatch: Transaction?
 
     /// False until the wallets load; saving then keeps the stored wallets instead of the empty pickers.
     @ObservationIgnored private var walletsLoaded = false
     /// True once the owner explicitly picks a category in the picker.
     @ObservationIgnored private var didPickCategory = false
+    /// Matches the owner kept separate, so they aren't offered again in this form.
+    @ObservationIgnored private var separateMatchIDs: Set<UUID> = []
 
     /// Categories deleted while the form was open, so saving never writes one back.
     @ObservationIgnored private var deletedCategoryIDs: Set<UUID> = []
@@ -108,13 +139,20 @@ final class TransactionFormViewModel: Identifiable {
     @ObservationIgnored private let rememberCategoryRule: RememberCategoryRule
     @ObservationIgnored private let countRuleMatches: CountRuleMatches
     @ObservationIgnored private let applyCategoryRuleToPending: ApplyCategoryRuleToPending
+    @ObservationIgnored private let findReceiptMatch: FindReceiptMatch?
+    /// Named apart from `mergeReceipt()`, which wraps it.
+    @ObservationIgnored private let receiptMerge: MergeReceipt?
+    @ObservationIgnored private let mergeScannedTransfer: MergeScannedTransfer?
     private static let logger = Logger(subsystem: "com.wibisono.Outflo", category: "TransactionFormViewModel")
 
     // MARK: - Init
 
-    /// Creates the form, prefilled from the transaction in `edit` and `review` mode.
+    /// Creates the form, prefilled from the transaction in `edit` and `review` mode, or from the receipt in `scan` mode.
     /// - Parameters:
     ///   - language: decides which separators the amount uses ("31,000" in English, "31.000" in Indonesian).
+    ///   - findReceiptMatch: needed in `scan` mode only.
+    ///   - mergeReceipt: needed in `scan` mode only.
+    ///   - mergeScannedTransfer: needed in `scan` mode only.
     ///   - now: the default date of a new transaction.
     init(
         mode: Mode,
@@ -132,6 +170,9 @@ final class TransactionFormViewModel: Identifiable {
         rememberCategoryRule: RememberCategoryRule,
         countRuleMatches: CountRuleMatches,
         applyCategoryRuleToPending: ApplyCategoryRuleToPending,
+        findReceiptMatch: FindReceiptMatch? = nil,
+        mergeReceipt: MergeReceipt? = nil,
+        mergeScannedTransfer: MergeScannedTransfer? = nil,
         now: @Sendable () -> Date
     ) {
         self.mode = mode
@@ -149,9 +190,15 @@ final class TransactionFormViewModel: Identifiable {
         self.rememberCategoryRule = rememberCategoryRule
         self.countRuleMatches = countRuleMatches
         self.applyCategoryRuleToPending = applyCategoryRuleToPending
+        self.findReceiptMatch = findReceiptMatch
+        receiptMerge = mergeReceipt
+        self.mergeScannedTransfer = mergeScannedTransfer
         date = now()
         guard let transaction = existingTransaction else {
-            kind = .expense
+            kind = mode == .addTransfer ? .transfer : .expense
+            if let suggestion = receiptDraft?.suggestion {
+                prefill(from: suggestion)
+            }
             return
         }
         if case .reviewAsTransfer = mode {
@@ -168,12 +215,47 @@ final class TransactionFormViewModel: Identifiable {
 
     // MARK: - Derived
 
-    /// The transaction being edited or reviewed; nil in `add` mode.
+    /// The transaction being edited or reviewed; nil for a new one.
     var existingTransaction: Transaction? {
         switch mode {
-        case .add: nil
+        case .add, .addTransfer, .scan: nil
         case .edit(let transaction), .review(let transaction), .reviewAsTransfer(let transaction): transaction
         }
+    }
+
+    /// The scanned receipt; nil in every other mode.
+    var receiptDraft: ReceiptDraft? {
+        guard case .scan(let draft) = mode else { return nil }
+        return draft
+    }
+
+    /// Changes whenever the matching notification has to be looked up again.
+    var receiptMatchKey: ReceiptMatchKey {
+        ReceiptMatchKey(amount: amount, date: date, kind: kind)
+    }
+
+    /// The wallet of `receiptMatch`, if it has one and wallets are loaded.
+    var receiptMatchWallet: Wallet? {
+        guard let walletID = receiptMatch?.walletID else { return nil }
+        return wallets.first { $0.id == walletID }
+    }
+
+    /// False while a scanned transfer still needs its wallets before it can merge with `receiptMatch`.
+    var canMergeReceipt: Bool {
+        guard receiptMatch != nil else { return false }
+        guard kind == .transfer else { return true }
+        return destinationWallet != nil && mergeSourceWalletID != nil && !mergesIntoSameWallet
+    }
+
+    /// True when a merged transfer would leave and enter the same wallet.
+    var mergesIntoSameWallet: Bool {
+        guard kind == .transfer, receiptMatch != nil, let mergeSourceWalletID else { return false }
+        return mergeSourceWalletID == destinationWallet?.id
+    }
+
+    /// Where a merged transfer's money leaves from; the notification's wallet wins over From.
+    private var mergeSourceWalletID: UUID? {
+        receiptMatch?.walletID ?? wallet?.id
     }
 
     /// The typed amount, or nil when it is not a number in the chosen language's format.
@@ -198,14 +280,14 @@ final class TransactionFormViewModel: Identifiable {
     }
 
     /// True when the amount is above zero, a kind is chosen, and its rows are complete:
-    /// a category for a new expense or income, two different wallets for a transfer.
+    /// a category for a new expense or income, two different wallets for a transfer. False while `receiptMatch` waits for an answer.
     var canSave: Bool {
-        guard let amount, amount > 0, let kind else {
+        guard receiptMatch == nil, let amount, amount > 0, let kind else {
             return false
         }
         switch kind {
         case .expense, .income:
-            return mode != .add || category != nil
+            return !mode.isNew || category != nil
         case .transfer:
             guard let wallet, let destinationWallet else {
                 return false
@@ -228,6 +310,9 @@ final class TransactionFormViewModel: Identifiable {
             walletsLoaded = true
         } catch {
             Self.logger.error("Wallets failed: \(error.localizedDescription, privacy: .public)")
+        }
+        if category == nil, kind == .expense, let categoryID = receiptDraft?.suggestion.categoryID {
+            category = categories.first { $0.id == categoryID }
         }
         guard let transaction = existingTransaction else {
             return
@@ -292,14 +377,20 @@ final class TransactionFormViewModel: Identifiable {
         }
     }
 
-    /// Stores the form: a new manual transaction or transfer, or the edited one with its status unchanged.
-    /// - Throws: `DomainError.invalidAmount` when the form can't be saved (no amount, kind, category or wallets).
+    /// Stores the form: a new transaction or transfer, or the edited one with its status unchanged.
+    /// - Throws: `DomainError.invalidAmount` when the form can't be saved (no amount, kind, category or wallets),
+    ///   `ReceiptFormError.matchFound` when a notification recorded a scanned payment in the meantime.
     func save() async throws {
         guard let amount, let kind, canSave else {
             throw DomainError.invalidAmount
         }
         guard let existing = existingTransaction else {
-            try await add(kind, amount: amount)
+            await refreshReceiptMatch()
+            guard receiptMatch == nil else {
+                throw ReceiptFormError.matchFound
+            }
+            let added = try await add(kind, amount: amount)
+            await evaluateStoreRule(for: added)
             return
         }
         var transaction = existing.convertingKind(to: kind.transactionKind)
@@ -327,6 +418,51 @@ final class TransactionFormViewModel: Identifiable {
             return
         }
         try await confirmTransaction(id: transaction.id)
+    }
+
+    /// Looks for the notification that already recorded a scanned expense or transfer. Does nothing in the other modes.
+    func refreshReceiptMatch() async {
+        guard receiptDraft != nil else {
+            return
+        }
+        let key = receiptMatchKey
+        guard kind == .expense || kind == .transfer, let amount, amount > 0 else {
+            receiptMatch = nil
+            return
+        }
+        var found: Transaction?
+        do {
+            found = try await findReceiptMatch?.callAsFunction(amount: amount, date: date)
+        } catch {
+            Self.logger.error("Receipt match failed: \(error.localizedDescription, privacy: .public)")
+        }
+        // The owner may have edited the form while the search ran; the newer search decides.
+        guard key == receiptMatchKey else {
+            return
+        }
+        receiptMatch = found.flatMap { separateMatchIDs.contains($0.id) ? nil : $0 }
+    }
+
+    /// Keeps the scanned payment apart from `receiptMatch`, which isn't offered again in this form.
+    func keepSeparate() {
+        guard let match = receiptMatch else {
+            return
+        }
+        separateMatchIDs.insert(match.id)
+        receiptMatch = nil
+    }
+
+    /// Adds the form's details to `receiptMatch` and confirms it, instead of saving a new transaction.
+    /// A scanned transfer turns it into that transfer.
+    /// - Throws: `DomainError.notFound` when that transaction was edited or deleted in the meantime,
+    ///   `.missingWallet` or `.sameWallet` when a transfer's wallets don't work.
+    func mergeReceipt() async throws {
+        guard let match = receiptMatch else {
+            throw DomainError.notFound
+        }
+        let merged = try await (kind == .transfer ? mergeTransfer(into: match) : mergeExpense(into: match))
+        receiptMatch = nil
+        await evaluateStoreRule(for: merged)
     }
 
     /// Remembers `ruleSuggestion` and counts other pending transactions it can update.
@@ -357,25 +493,85 @@ final class TransactionFormViewModel: Identifiable {
         }
     }
 
-    private func add(_ kind: FormKind, amount: Decimal) async throws {
+    private func mergeExpense(into match: Transaction) async throws -> Transaction {
+        guard let receiptMerge else {
+            throw DomainError.notFound
+        }
+        return try await receiptMerge(
+            into: match,
+            store: trimmedStore,
+            note: trimmedNote,
+            categoryID: category?.id,
+            walletID: wallet?.id
+        )
+    }
+
+    private func mergeTransfer(into match: Transaction) async throws -> Transaction {
+        guard let mergeScannedTransfer else {
+            throw DomainError.notFound
+        }
+        guard let destinationWallet else {
+            throw DomainError.missingWallet
+        }
+        return try await mergeScannedTransfer(
+            into: match,
+            note: trimmedNote,
+            fromWalletID: wallet?.id,
+            toWalletID: destinationWallet.id
+        )
+    }
+
+    /// Offers to remember the scanned store's category, unless a rule already maps that store to it.
+    private func evaluateStoreRule(for saved: Transaction) async {
+        guard receiptDraft != nil, let store = trimmedStore, let category, saved.kind?.categoryKind != nil else {
+            return
+        }
+        var after = saved
+        after.label = store
+        after.categoryID = category.id
+        var before = after
+        before.categoryID = nil
+        await evaluateRuleSuggestion(before: before, after: after)
+    }
+
+    private func prefill(from suggestion: ReceiptSuggestion) {
+        if let amount = suggestion.amount {
+            amountText = AmountInput.text(for: amount, language: language)
+        }
+        store = suggestion.store ?? ""
+        date = suggestion.date
+    }
+
+    private func add(_ kind: FormKind, amount: Decimal) async throws -> Transaction {
+        let source: TransactionSource = receiptDraft == nil ? .manual : .scan
         switch kind {
         case .expense, .income:
             guard let category, let categoryKind = kind.categoryKind else {
                 throw DomainError.invalidAmount
             }
-            _ = try await addManualTransaction(
+            return try await addManualTransaction(
                 kind: categoryKind,
                 amount: amount,
                 categoryID: category.id,
                 walletID: wallet?.id,
-                note: trimmedNote,
-                date: date
+                note: ReceiptNote.combined(existing: nil, store: trimmedStore, note: trimmedNote),
+                date: date,
+                label: trimmedStore,
+                source: source
             )
         case .transfer:
             guard let wallet, let destinationWallet else {
                 throw DomainError.missingWallet
             }
-            _ = try await addTransfer(fromWalletID: wallet.id, toWalletID: destinationWallet.id, amount: amount, note: trimmedNote, date: date)
+            // The store field is hidden for a transfer, so its text isn't stored.
+            return try await addTransfer(
+                fromWalletID: wallet.id,
+                toWalletID: destinationWallet.id,
+                amount: amount,
+                note: trimmedNote,
+                date: date,
+                source: source
+            )
         }
     }
 
@@ -396,7 +592,15 @@ final class TransactionFormViewModel: Identifiable {
     }
 
     private var trimmedNote: String? {
-        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        Self.trimmed(note)
+    }
+
+    private var trimmedStore: String? {
+        Self.trimmed(store)
+    }
+
+    private static func trimmed(_ text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
     }
 }

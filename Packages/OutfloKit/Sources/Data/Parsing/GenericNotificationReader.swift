@@ -12,7 +12,6 @@ import Foundation
 public struct GenericNotificationReader: GenericNotificationReading {
     // MARK: - Constants
 
-    private static let amountLocale = Locale(identifier: "en_US_POSIX")
     private static let amountPattern = #"(?i)\b(IDR|Rp)\.?\s?([0-9][0-9.,]*)"#
     private static let labelStopPunctuation = CharacterSet(charactersIn: ".,;:!?\n\r")
     private static let balanceTrailingCharacters = CharacterSet(charactersIn: " :")
@@ -30,7 +29,7 @@ public struct GenericNotificationReader: GenericNotificationReading {
             amount: firstNonBalanceAmount(in: text),
             kind: inferredKind(in: text),
             label: inferredLabel(in: text),
-            possiblePromo: matchesAny(GenericReadingRules.promoKeywords, in: text)
+            possiblePromo: KeywordText.containsAny(GenericReadingRules.promoKeywords, in: text)
         )
     }
 
@@ -63,7 +62,7 @@ public struct GenericNotificationReader: GenericNotificationReading {
                 continue
             }
 
-            if let amount = parseDecimal(from: String(text[numberRange])) {
+            if let amount = RupiahText.decimal(from: String(text[numberRange])) {
                 return amount
             }
         }
@@ -79,53 +78,11 @@ public struct GenericNotificationReader: GenericNotificationReading {
         }
     }
 
-    private func parseDecimal(from rawText: String) -> Decimal? {
-        var cleaned = rawText
-        while let last = cleaned.last, last == "." || last == "," {
-            cleaned.removeLast()
-        }
-        guard !cleaned.isEmpty else { return nil }
-
-        let hasDot = cleaned.contains(".")
-        let hasComma = cleaned.contains(",")
-        let normalized: String
-
-        if hasDot && hasComma {
-            if let lastDot = cleaned.lastIndex(of: "."), let lastComma = cleaned.lastIndex(of: ",") {
-                if lastComma > lastDot {
-                    normalized = cleaned
-                        .replacingOccurrences(of: ".", with: "")
-                        .replacingOccurrences(of: ",", with: ".")
-                } else {
-                    normalized = cleaned.replacingOccurrences(of: ",", with: "")
-                }
-            } else {
-                normalized = cleaned
-            }
-        } else if hasDot || hasComma {
-            let separator: Character = hasDot ? "." : ","
-            let parts = cleaned.split(separator: separator, omittingEmptySubsequences: false)
-            let isDecimalSeparator = parts.count == 2 && (parts[1].count == 1 || parts[1].count == 2)
-
-            if isDecimalSeparator {
-                normalized = separator == ","
-                    ? cleaned.replacingOccurrences(of: ",", with: ".")
-                    : cleaned
-            } else {
-                normalized = cleaned.replacingOccurrences(of: String(separator), with: "")
-            }
-        } else {
-            normalized = cleaned
-        }
-
-        return Decimal(string: normalized, locale: Self.amountLocale)
-    }
-
     // MARK: - Direction & Promo
 
     private func inferredKind(in text: String) -> CategoryKind? {
-        let hasOutgoing = matchesAny(GenericReadingRules.outgoingKeywords, in: text)
-        let hasIncoming = matchesAny(GenericReadingRules.incomingKeywords, in: text)
+        let hasOutgoing = KeywordText.containsAny(GenericReadingRules.outgoingKeywords, in: text)
+        let hasIncoming = KeywordText.containsAny(GenericReadingRules.incomingKeywords, in: text)
 
         switch (hasOutgoing, hasIncoming) {
         case (true, false):
@@ -137,16 +94,12 @@ public struct GenericNotificationReader: GenericNotificationReading {
         }
     }
 
-    private func matchesAny(_ keywords: [String], in text: String) -> Bool {
-        keywords.contains { firstWholeWordMatch(of: $0, in: text) != nil }
-    }
-
     // MARK: - Label
 
     private func inferredLabel(in text: String) -> String? {
         var earliestMatch: Range<String.Index>?
         for marker in GenericReadingRules.labelMarkers {
-            guard let range = firstWholeWordMatch(of: marker, in: text) else { continue }
+            guard let range = KeywordText.range(of: marker, in: text) else { continue }
             if let current = earliestMatch {
                 if range.lowerBound < current.lowerBound {
                     earliestMatch = range
@@ -176,20 +129,5 @@ public struct GenericNotificationReader: GenericNotificationReading {
 
         let candidate = trailing[..<endIndex].trimmingCharacters(in: .whitespacesAndNewlines)
         return candidate.isEmpty ? nil : candidate
-    }
-
-    // MARK: - Whole-Word Matching
-
-    private func firstWholeWordMatch(of keyword: String, in text: String) -> Range<String.Index>? {
-        let escaped = NSRegularExpression.escapedPattern(for: keyword)
-        let pattern = #"(?<![\p{L}\p{N}])"# + escaped + #"(?![\p{L}\p{N}])"#
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else {
-            return nil
-        }
-        let fullRange = NSRange(text.startIndex..<text.endIndex, in: text)
-        guard let match = regex.firstMatch(in: text, range: fullRange) else {
-            return nil
-        }
-        return Range(match.range, in: text)
     }
 }

@@ -117,8 +117,16 @@ extension AppContainer {
             rememberCategoryRule: rememberCategoryRule,
             countRuleMatches: countRuleMatches,
             applyCategoryRuleToPending: applyCategoryRuleToPending,
+            findReceiptMatch: findReceiptMatch,
+            mergeReceipt: mergeReceipt,
+            mergeScannedTransfer: mergeScannedTransfer,
             now: now
         )
+    }
+
+    /// The ViewModel that reads captured receipts for the transaction form.
+    func makeReceiptScanViewModel() -> ReceiptScanViewModel {
+        ReceiptScanViewModel(readReceipt: readReceipt)
     }
 
     /// The Wallets tab's ViewModel.

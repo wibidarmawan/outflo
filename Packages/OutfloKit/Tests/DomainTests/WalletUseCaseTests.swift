@@ -264,6 +264,19 @@ import Testing
         #expect(balances.first { $0.wallet.id == gopay.id }?.balance == 35_000)
     }
 
+    @Test func scannedTransferKeepsSource() async throws {
+        let bca = makeWallet(name: "BCA", openingBalance: 100_000)
+        let gopay = makeWallet(name: "GoPay", type: .ewallet, openingBalance: 10_000)
+        let transactions = FakeTransactionRepository()
+        let addTransfer = AddTransfer(transactions: transactions, wallets: FakeWalletRepository([bca, gopay]), now: clock(startDate))
+
+        _ = try await addTransfer(
+            fromWalletID: bca.id, toWalletID: gopay.id, amount: 25_000, note: nil, date: startDate, source: .scan
+        )
+
+        #expect(await transactions.all().map(\.source) == [.scan])
+    }
+
     // MARK: - Migration
 
     @Test func migrateToWalletsAssignsNotificationsOnly() async throws {

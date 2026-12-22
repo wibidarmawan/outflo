@@ -1,6 +1,86 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "add.manual" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Manually"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketik Manual"
+          }
+        }
+      }
+    },
+    "add.scan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan Receipt"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pindai Struk"
+          }
+        }
+      }
+    },
+    "add.scan.camera" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera"
+          }
+        }
+      }
+    },
+    "add.scan.photos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo or Screenshot"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto atau Screenshot"
+          }
+        }
+      }
+    },
+    "add.transfer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transfer"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transfer"
+          }
+        }
+      }
+    },
     "Amount" : {
       "localizations" : {
         "en" : {
@@ -810,6 +890,22 @@
         }
       }
     },
+    "form.error.receiptChanged" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That transaction has changed. Nothing was merged."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transaksi itu sudah berubah. Tidak ada yang digabung."
+          }
+        }
+      }
+    },
     "form.error.sameWallet" : {
       "localizations" : {
         "en" : {
@@ -938,6 +1034,134 @@
         }
       }
     },
+    "form.receiptMatch.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A notification already recorded this amount."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifikasi sudah mencatat nominal ini."
+          }
+        }
+      }
+    },
+    "form.receiptMatch.chooseWallets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the wallets below first."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih dulu wallet di bawah."
+          }
+        }
+      }
+    },
+    "form.receiptMatch.merge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gabungkan"
+          }
+        }
+      }
+    },
+    "form.receiptMatch.sameWallet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a different wallet under To."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih wallet lain di bagian Ke."
+          }
+        }
+      }
+    },
+    "form.receiptMatch.separate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Separate"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catat Terpisah"
+          }
+        }
+      }
+    },
+    "form.receiptMatch.title %@ %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge with %1$@ from %2$@ at %3$@?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gabungkan dengan %1$@ dari %2$@ pukul %3$@?"
+          }
+        }
+      }
+    },
+    "form.receiptMatch.titleNoWallet %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge with %1$@ at %2$@?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gabungkan dengan %1$@ pukul %2$@?"
+          }
+        }
+      }
+    },
+    "form.receiptMatch.transferBody" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A notification recorded this as an expense. Merging turns it into a transfer."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifikasi mencatatnya sebagai pengeluaran. Kalau digabung, catatannya menjadi transfer."
+          }
+        }
+      }
+    },
     "form.save" : {
       "localizations" : {
         "en" : {
@@ -950,6 +1174,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Simpan"
+          }
+        }
+      }
+    },
+    "form.scan.check" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the details against the receipt. The image isn't saved."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cocokkan isinya dengan struk. Gambar tidak disimpan."
+          }
+        }
+      }
+    },
+    "form.scan.imageExpanded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlarged"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diperbesar"
+          }
+        }
+      }
+    },
+    "form.scan.imageFitted" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Small"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kecil"
+          }
+        }
+      }
+    },
+    "form.scan.imageLabel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receipt image"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gambar struk"
+          }
+        }
+      }
+    },
+    "form.store" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Store or Recipient"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toko atau Penerima"
           }
         }
       }
@@ -998,6 +1302,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Periksa Transaksi"
+          }
+        }
+      }
+    },
+    "form.title.scan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanned Receipt"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasil Pindai"
           }
         }
       }
@@ -1898,6 +2218,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Selalu masukkan “%1$@” ke %2$@?"
+          }
+        }
+      }
+    },
+    "scan.error.image" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't open this image. Try another one."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gambar ini tidak bisa dibuka. Coba gambar lain."
+          }
+        }
+      }
+    },
+    "scan.reading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading receipt…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membaca struk…"
           }
         }
       }
