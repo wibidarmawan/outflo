@@ -272,3 +272,15 @@ struct FakeGenericReader: GenericNotificationReading {
         amountTexts.contains(text)
     }
 }
+
+/// Text recognizer that returns scripted rows by image, and throws for an image it doesn't know.
+struct FakeReceiptTextRecognizer: ReceiptTextRecognizing {
+    struct UnknownImage: Error {}
+
+    var rowsByImage: [Data: [String]] = [:]
+
+    func rows(in image: Data) throws -> [String] {
+        guard let rows = rowsByImage[image] else { throw UnknownImage() }
+        return rows
+    }
+}
