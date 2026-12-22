@@ -17,10 +17,21 @@ public enum ReceiptRules {
     public static let strongTotalKeywords = ["GRAND TOTAL", "TOTAL BAYAR"]
     /// Words that mark a subtotal, used only when there is no total.
     public static let subtotalKeywords = ["SUBTOTAL", "SUB TOTAL"]
-    /// Words on rows whose amount isn't what was paid.
-    public static let ignoredKeywords = subtotalKeywords + [
-        "TUNAI", "CASH", "KEMBALI", "CHANGE", "DISKON", "PAJAK", "PPN", "POIN", "POINT", "ITEM", "QTY", "HEMAT",
+    /// Words for tax.
+    public static let taxKeywords = ["PAJAK", "PPN", "TAX"]
+    /// Words that say the total already includes the tax.
+    public static let inclusiveKeywords = ["TERMASUK", "INCL", "INC", "INCLUDE", "INCLUDED", "INCLUDING"]
+    /// Words that leave open whether a row with a total word holds the total.
+    public static let ambiguousKeywords = taxKeywords + ["TUNAI", "CASH", "ITEM", "ITEMS", "QTY"]
+    /// Words on rows whose amount is taken off, handed back or not money spent.
+    public static let deductionKeywords = [
+        "KEMBALI", "KEMBALIAN", "CHANGE", "DISKON", "DISC", "DISCOUNT", "POTONGAN", "VOUCHER", "HEMAT", "SAVING", "SAVINGS",
+        "DPP", "POIN", "POINT", "POINTS", "SALDO", "BALANCE", "UANG", "DITERIMA",
     ]
+    /// Words on rows whose amount isn't what was paid.
+    public static let ignoredKeywords = subtotalKeywords + ambiguousKeywords + deductionKeywords
+    /// Words on rows that hold the cash handed over. They matter only when there is no total.
+    public static let paymentKeywords = ["BAYAR", "DIBAYAR"]
 
     // MARK: - Store
 

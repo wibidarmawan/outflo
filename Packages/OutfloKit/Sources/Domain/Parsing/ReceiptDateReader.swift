@@ -15,10 +15,14 @@ struct ReceiptDateReader {
     private static let dayFirstPattern =
         #"(?<![0-9])(?<![0-9][/.-])([0-9]{1,2})\s*([/.-])\2?\s*([0-9]{1,2})\s*\2{1,2}\s*([0-9]{4}|[0-9]{2})(?![0-9])"#
     private static let yearFirstPattern = #"(?<![0-9])([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})(?![0-9])"#
-    private static let namedMonthPattern = #"(?<![0-9])([0-9]{1,2})[\s-]*(\p{L}{3,9})[\s.,-]*([0-9]{4})(?![0-9])"#
+    private static let namedMonthPattern = #"(?<![0-9])([0-9]{1,2})[\s-]*(\p{L}{3,9})[\s.,-]*([0-9]{4}|[0-9]{2})(?![0-9]|[:.][0-9])"#
     private static let fourDigitYearPattern = #"(?<![0-9])(?:19|20)[0-9]{2}(?![0-9])"#
-    private static let colonTimePattern = #"(?<![0-9:.])([01]?[0-9]|2[0-3]):([0-5][0-9])(?![0-9])"#
-    private static let dotTimePattern = #"(?<![0-9:.])([01]?[0-9]|2[0-3])\.([0-5][0-9])(?![0-9])"#
+    private static let colonTimePattern = #"(?<![0-9:.])([01]?[0-9]|2[0-3]):([0-5][0-9])(?![0-9])"# + timeEndingPattern
+    private static let dotTimePattern = #"(?<![0-9:.])([01]?[0-9]|2[0-3])\.([0-5][0-9])(?![0-9])"# + timeEndingPattern
+    /// Optional seconds, then the A or P of "AM" or "PM".
+    private static let timeEndingPattern = #"(?:[:.][0-5][0-9])?(?:\s?([AP])\.?M(?!\p{L}))?"#
+    private static let afternoonMarker = "P"
+    private static let hoursPerHalfDay = 12
     /// Added to two-digit years.
     private static let century = 2000
     private static let noon = Time(hour: 12, minute: 0)
@@ -126,9 +130,16 @@ struct ReceiptDateReader {
             else {
                 continue
             }
-            return Time(hour: hour, minute: minute)
+            let marker = match[3].map { text[$0].uppercased() }
+            return Time(hour: Self.hourOfDay(hour, marker: marker), minute: minute)
         }
         return nil
+    }
+
+    /// Turns a 12-hour clock's hour into the hour of the day; hours that are already past 12 stay.
+    private static func hourOfDay(_ hour: Int, marker: String?) -> Int {
+        guard let marker, (1...hoursPerHalfDay).contains(hour) else { return hour }
+        return hour % hoursPerHalfDay + (marker == afternoonMarker ? hoursPerHalfDay : 0)
     }
 
     // MARK: - Days

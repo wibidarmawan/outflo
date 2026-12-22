@@ -37,6 +37,24 @@ import Testing
         #expect(reader.date(in: ["08:15 20/12/2026"]) == TransactionFixtures.jakarta(2026, 12, 20, 8, 15))
     }
 
+    @Test(arguments: [
+        ("20/12/2026 02:31 PM", 14, 31), ("20/12/2026 02:31:10 pm", 14, 31), ("20/12/2026 02.31 P.M.", 14, 31),
+        ("20/12/2026 09:05 AM", 9, 5), ("20/12/2026 12:10 AM", 0, 10), ("20/12/2026 12:10 PM", 12, 10),
+        ("20/12/2026 14:31 PM", 14, 31),
+    ])
+    func readsTwelveHourTimes(row: String, hour: Int, minute: Int) {
+        #expect(reader.date(in: [row]) == TransactionFixtures.jakarta(2026, 12, 20, hour, minute))
+    }
+
+    @Test(arguments: ["20 Des 26 12:31", "20-Dec-26 12:31", "20 Desember 26, 12.31"])
+    func readsNamedMonthWithShortYear(row: String) {
+        #expect(reader.date(in: [row]) == TransactionFixtures.jakarta(2026, 12, 20, 12, 31))
+    }
+
+    @Test func timeAfterNamedMonthIsNoYear() {
+        #expect(reader.date(in: ["20 Des 12:31"]) == nil)
+    }
+
     @Test func dateWithoutTime() {
         #expect(reader.date(in: ["21/12/2026"]) == Self.now)
         #expect(reader.date(in: ["20/12/2026"]) == TransactionFixtures.jakarta(2026, 12, 20, 12, 0))
