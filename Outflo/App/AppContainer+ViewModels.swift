@@ -123,6 +123,11 @@ extension AppContainer {
         )
     }
 
+    /// The ViewModel that reads captured receipts for the transaction form.
+    func makeReceiptScanViewModel() -> ReceiptScanViewModel {
+        ReceiptScanViewModel(readReceipt: readReceipt)
+    }
+
     /// The Wallets tab's ViewModel.
     func makeWalletsViewModel() -> WalletsViewModel {
         WalletsViewModel(getWalletBalances: getWalletBalances, changes: StoreChangeSignal())

@@ -2062,6 +2062,38 @@
         }
       }
     },
+    "scan.error.image" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't open this image. Try another one."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gambar ini tidak bisa dibuka. Coba gambar lain."
+          }
+        }
+      }
+    },
+    "scan.reading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading receipt…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Membaca struk…"
+          }
+        }
+      }
+    },
     "settings.categories" : {
       "localizations" : {
         "en" : {
