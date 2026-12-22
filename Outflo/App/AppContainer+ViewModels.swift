@@ -117,6 +117,8 @@ extension AppContainer {
             rememberCategoryRule: rememberCategoryRule,
             countRuleMatches: countRuleMatches,
             applyCategoryRuleToPending: applyCategoryRuleToPending,
+            findReceiptMatch: findReceiptMatch,
+            mergeReceipt: mergeReceipt,
             now: now
         )
     }

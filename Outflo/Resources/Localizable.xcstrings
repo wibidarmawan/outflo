@@ -810,6 +810,22 @@
         }
       }
     },
+    "form.error.receiptChanged" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That transaction has changed. Nothing was merged."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transaksi itu sudah berubah. Tidak ada yang digabung."
+          }
+        }
+      }
+    },
     "form.error.sameWallet" : {
       "localizations" : {
         "en" : {
@@ -938,6 +954,86 @@
         }
       }
     },
+    "form.receiptMatch.body" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A notification already recorded this amount."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifikasi sudah mencatat nominal ini."
+          }
+        }
+      }
+    },
+    "form.receiptMatch.merge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gabungkan"
+          }
+        }
+      }
+    },
+    "form.receiptMatch.separate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Separate"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Catat Terpisah"
+          }
+        }
+      }
+    },
+    "form.receiptMatch.title %@ %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge with %1$@ from %2$@ at %3$@?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gabungkan dengan %1$@ dari %2$@ pukul %3$@?"
+          }
+        }
+      }
+    },
+    "form.receiptMatch.titleNoWallet %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge with %1$@ at %2$@?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gabungkan dengan %1$@ pukul %2$@?"
+          }
+        }
+      }
+    },
     "form.save" : {
       "localizations" : {
         "en" : {
@@ -950,6 +1046,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Simpan"
+          }
+        }
+      }
+    },
+    "form.scan.check" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the details against the receipt. The image isn't saved."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cocokkan isinya dengan struk. Gambar tidak disimpan."
+          }
+        }
+      }
+    },
+    "form.scan.imageLabel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receipt image"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gambar struk"
+          }
+        }
+      }
+    },
+    "form.store" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Store or Recipient"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toko atau Penerima"
           }
         }
       }
@@ -998,6 +1142,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Periksa Transaksi"
+          }
+        }
+      }
+    },
+    "form.title.scan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanned Receipt"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasil Pindai"
           }
         }
       }
