@@ -13,6 +13,9 @@ struct MonthGrid: Equatable {
     // MARK: - Constants
 
     static let columnCount = 7
+    /// The space between two cells.
+    static let cellGap: CGFloat = 5
+    private static let regularRowCount = 5
     private static let tallRowCount = 6
     private static let regularCellHeight: CGFloat = 42
     /// Six rows of these are as high as five regular ones, so the panel below never moves.
@@ -38,6 +41,11 @@ struct MonthGrid: Equatable {
         let cellCount = leadingBlankCount + days.count
         rowCount = (cellCount + Self.columnCount - 1) / Self.columnCount
         cellHeight = rowCount >= Self.tallRowCount ? Self.compactCellHeight : Self.regularCellHeight
+    }
+
+    /// Returns the calendar's height, the same for every month; a four-row month leaves its last row empty.
+    static func height(cellScale: CGFloat) -> CGFloat {
+        CGFloat(regularRowCount) * regularCellHeight * cellScale + CGFloat(regularRowCount - 1) * cellGap
     }
 
     /// Returns the short weekday names in `locale`, starting with the calendar's first weekday.

@@ -15,16 +15,19 @@ struct TransactionListRoute: Hashable {
     let title: String
 }
 
-/// The Summary tab: month stepper, income/expenses/net, Expenses/Income and Categories/Daily charts, the "to review" row and the category list.
+/// The Summary tab: the month in the toolbar, expenses/income/net, the spending calendar, the Categories/Daily charts,
+/// the category list and the "to review" banner.
 struct SummaryView: View {
     // MARK: - Constants
 
-    /// A resolved string, not a key: the navigation bar keeps a key's old translation after an in-app language change.
-    private static let titleKey = "tab.summary"
     /// Both charts share this height so the list below never moves when the mode changes.
     private static let chartHeight: CGFloat = 220
     private static let modeTransitionScale: CGFloat = 0.92
-    /// The chart area has a fixed height, so its text stops growing here; the list below keeps every size.
+    private static let screenMargin: CGFloat = 20
+    private static let sectionSpacing: CGFloat = 16
+    private static let cardInset: CGFloat = 16
+    private static let categoryRowInset: CGFloat = 10
+    /// The calendar and the chart area have a fixed height, so their text stops growing here; the list below keeps every size.
     private static let chartMaximumTypeSize = DynamicTypeSize.xxxLarge
 
     // MARK: - Properties
@@ -67,19 +70,27 @@ struct SummaryView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            List {
-                storeFailedSection
-                    .surfaceRows()
-                controlsSection
-                content
-                    .surfaceRows()
+            ScrollView {
+                VStack(spacing: Self.sectionSpacing) {
+                    storeFailedCard
+                    content
+                }
+                .padding(.horizontal, Self.screenMargin)
+                .padding(.bottom, Self.sectionSpacing)
             }
-            .listStyle(.insetGrouped)
             .groundBackground()
-            .listSectionSpacing(.compact)
-            .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))
-            .navigationBarTitleDisplayMode(.large)
+            .safeAreaBar(edge: .bottom) {
+                reviewBanner
+            }
+            .navigationTitle(MonthTitle.string(viewModel.month, language: AppLanguage(locale: locale)))
+            .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
+                MonthToolbar(
+                    canGoToNextMonth: viewModel.canGoToNextMonth,
+                    previousMonth: viewModel.previousMonth,
+                    nextMonth: viewModel.nextMonth
+                )
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
                     addMenu
                 }
@@ -117,7 +128,7 @@ struct SummaryView: View {
 
     /// The ways to add a transaction by hand.
     private var addMenu: some View {
-        Menu("summary.add", systemImage: "plus") {
+        Menu {
             Button("add.manual", systemImage: "square.and.pencil") {
                 addFormViewModel = makeFormViewModel(.add)
             }
@@ -134,113 +145,100 @@ struct SummaryView: View {
             Button("add.transfer", systemImage: "arrow.left.arrow.right") {
                 addFormViewModel = makeFormViewModel(.addTransfer)
             }
+        } label: {
+            Label("summary.add", systemImage: "plus")
+                .foregroundStyle(.background)
         }
+        .buttonStyle(.glassProminent)
     }
 
     // MARK: - Sections
 
-    /// Month stepper, totals, both pickers and the chart (or its stand-in) share one clear section, so no section gap splits them.
-    private var controlsSection: some View {
-        Section {
-            monthStepper
-            switch viewModel.state {
-            case .loading:
-                ProgressView()
-                    .frame(maxWidth: .infinity, minHeight: Self.chartHeight)
-            case .neverReceived:
-                EmptyView()
-            case .emptyMonth:
-                emptyLine(for: viewModel.summaryKind)
-                    .frame(maxWidth: .infinity, alignment: .center)
-            case .loaded(let summary):
-                SummaryTotalsRow(summary: summary)
-                kindPicker
-                modePicker
-                chartArea(summary)
-            }
-        }
-        .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
-    }
-
     @ViewBuilder
     private var content: some View {
         switch viewModel.state {
-        case .loading, .emptyMonth:
-            reviewSection
+        case .loading:
+            ProgressView()
+                .frame(maxWidth: .infinity, minHeight: Self.chartHeight)
         case .neverReceived:
             guideCard
-            reviewSection
+        case .emptyMonth:
+            emptyLine(for: viewModel.summaryKind)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.top, Self.sectionSpacing)
         case .loaded(let summary):
-            reviewSection
-            categoriesSection(summary)
+            SummaryFigures(summary: summary, selectedKind: viewModel.summaryKind, onSelect: selectKind)
+            SpendingCalendar(summary: summary) { day in
+                path.append(route(forDay: day, kind: summary.kind))
+            }
+            .dynamicTypeSize(...Self.chartMaximumTypeSize)
+            modePicker
+            chartArea(summary)
+            categoryRows(summary)
         }
     }
 
     /// Records only last until the app closes; said here too, since Settings is easy to miss.
     @ViewBuilder
-    private var storeFailedSection: some View {
+    private var storeFailedCard: some View {
         if viewModel.storeFailed {
-            Section {
+            card {
                 NeedsCheckLabel("settings.status.storeFailed")
             }
         }
     }
 
+    /// Attached to the root screen only, so pushed lists don't show it.
     @ViewBuilder
-    private var reviewSection: some View {
+    private var reviewBanner: some View {
         if viewModel.pendingCount > 0 {
-            Section {
-                ReviewPromptRow(pendingCount: viewModel.pendingCount, openReview: openReview)
-            }
+            ReviewBanner(pendingCount: viewModel.pendingCount, openReview: openReview)
         }
     }
 
-    private func categoriesSection(_ summary: MonthlySummary) -> some View {
-        Section {
+    private func categoryRows(_ summary: MonthlySummary) -> some View {
+        VStack(spacing: 0) {
             ForEach(Array(summary.categories.enumerated()), id: \.offset) { _, item in
                 NavigationLink(value: route(for: item, in: summary)) {
                     CategoryTotalRow(item: item)
+                        .padding(.vertical, Self.categoryRowInset)
+                        .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
             }
         }
     }
 
     private var guideCard: some View {
-        Section {
+        card {
             VStack(alignment: .leading, spacing: 6) {
                 Label("summary.never.title", systemImage: "bell.badge")
                     .font(.headline)
                 Text("summary.never.body")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color(.inkSecondary))
             }
-            .padding(.vertical, 4)
-            Button("setup.title") {
+            Button {
                 isShowingShortcutSetup = true
+            } label: {
+                Text("setup.title")
+                    .foregroundStyle(.background)
             }
+            .buttonStyle(.borderedProminent)
         }
+    }
+
+    /// A `Surface` card as wide as the screen's content.
+    private func card(@ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: Self.cardInset) {
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Self.cardInset)
+        .background(Color(.surface), in: .rect(cornerRadius: SurfaceRadius.card, style: .continuous))
     }
 
     // MARK: - Controls
-
-    private var monthStepper: some View {
-        MonthStepper(
-            month: viewModel.month,
-            canGoToNextMonth: viewModel.canGoToNextMonth,
-            previousMonth: viewModel.previousMonth,
-            nextMonth: viewModel.nextMonth
-        )
-    }
-
-    private var kindPicker: some View {
-        Picker("summary.kind", selection: summaryKindBinding) {
-            Text("summary.kind.expense").tag(CategoryKind.expense)
-            Text("summary.kind.income").tag(CategoryKind.income)
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-    }
 
     private var modePicker: some View {
         Picker("summary.chartMode", selection: chartModeBinding) {
@@ -295,10 +293,10 @@ struct SummaryView: View {
         switch kind {
         case .expense:
             Text("summary.empty \(monthName)")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(.inkSecondary))
         case .income:
             Text("summary.empty.income \(monthName)")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(.inkSecondary))
         }
     }
 
@@ -312,18 +310,19 @@ struct SummaryView: View {
         reduceMotion ? .easeInOut : .snappy
     }
 
-    // MARK: - Bindings
+    // MARK: - Actions
 
-    private var summaryKindBinding: Binding<CategoryKind> {
-        Binding(
-            get: { viewModel.summaryKind },
-            set: { kind in
-                withAnimation(switchAnimation) {
-                    viewModel.setSummaryKind(kind)
-                }
-            }
-        )
+    /// Shows `kind`; tapping the chosen figure again does nothing, like a segmented control.
+    private func selectKind(_ kind: CategoryKind) {
+        guard kind != viewModel.summaryKind else {
+            return
+        }
+        withAnimation(switchAnimation) {
+            viewModel.setSummaryKind(kind)
+        }
     }
+
+    // MARK: - Bindings
 
     private var chartModeBinding: Binding<SummaryChartMode> {
         Binding(

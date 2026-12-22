@@ -2965,6 +2965,38 @@
         }
       }
     },
+    "summary.calendar.expense" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spending calendar"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalender pengeluaran"
+          }
+        }
+      }
+    },
+    "summary.calendar.income" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Income calendar"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalender pemasukan"
+          }
+        }
+      }
+    },
     "summary.chart.categories" : {
       "localizations" : {
         "en" : {
@@ -3121,22 +3153,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Masuk"
-          }
-        }
-      }
-    },
-    "summary.kind" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Type"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jenis"
           }
         }
       }
