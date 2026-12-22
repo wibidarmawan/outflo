@@ -21,6 +21,8 @@ struct TransactionRow: View {
     private static let iconSize: CGFloat = 40
     /// Long names wrap once at large text sizes instead of being cut.
     private static let titleLineLimit = 2
+    /// Lets a very long amount shrink instead of losing its last digits.
+    private static let amountMinimumScale: CGFloat = 0.6
     private static let transferSymbol = "arrow.left.arrow.right"
     private static let adjustmentSymbol = "slider.horizontal.3"
     private static let transferArrow = " → "
@@ -89,6 +91,7 @@ struct TransactionRow: View {
                 .font(.body.weight(.semibold))
                 .monospacedDigit()
                 .lineLimit(1)
+                .minimumScaleFactor(Self.amountMinimumScale)
                 .layoutPriority(1)
         }
         .accessibilityElement(children: .combine)
@@ -111,6 +114,7 @@ struct TransactionRow: View {
             .font(.body.weight(.semibold))
             .foregroundStyle(Color(.ink))
             .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : Self.titleLineLimit)
+            .fixedSize(horizontal: false, vertical: true)
         detailLine(note: transaction.note, language: language)
     }
 
@@ -246,7 +250,8 @@ struct KindIcon: View {
 
 // MARK: - Detail line
 
-/// "Note · time · wallet" on one line, where only the note gets cut; at accessibility sizes the note has its own line.
+/// "Note · time · wallet" on one line, where only the note gets cut.
+/// The note has its own line at accessibility sizes, or when the rest would leave it almost no room.
 /// An `Attention` warning triangle comes first for a pending (unconfirmed) transaction.
 /// A row without an amount already shows the "Needs a check" triangle, so it gets no second one;
 /// a row with an amount that doesn't count yet shows "Not counted yet" in place of the triangle.
@@ -256,7 +261,8 @@ private struct TransactionDetailLine: View {
     /// The same triangle as "Needs a check", so every row that wants the owner's attention looks alike (owner's pick).
     private static let pendingSymbol = NeedsCheckLabel.symbolName
     private static let markSpacing: CGFloat = 4
-    private static let separator = " · "
+    /// Starts with a no-break space, so a wrapped line never begins with the dot.
+    private static let separator = "\u{00A0}· "
 
     // MARK: - Properties
 
@@ -268,6 +274,8 @@ private struct TransactionDetailLine: View {
     let walletName: String?
     /// Name-sized text in the primary color, for a row whose first line is its date.
     let isHeadline: Bool
+    /// The least room worth sharing a line with a note.
+    @ScaledMetric(relativeTo: .subheadline) private var minimumNoteWidth: CGFloat = 44
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -317,28 +325,43 @@ private struct TransactionDetailLine: View {
     private var notCountedLabel: some View {
         NeedsCheckLabel("transactions.notCounted")
             .foregroundStyle(Color(.attention))
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
     private var details: some View {
         if let note {
             if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(verbatim: note)
-                    Text(verbatim: dateAndWallet)
-                }
+                stackedDetails(note: note)
             } else {
-                HStack(spacing: 0) {
-                    Text(verbatim: note)
-                    Text(verbatim: Self.separator + dateAndWallet)
-                        .layoutPriority(1)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 0) {
+                        Text(verbatim: note)
+                            .frame(idealWidth: minimumNoteWidth)
+                        Text(verbatim: Self.separator + dateAndWallet)
+                            .layoutPriority(1)
+                    }
+                    .lineLimit(1)
+                    stackedDetails(note: note)
                 }
-                .lineLimit(1)
             }
         } else {
-            Text(verbatim: dateAndWallet)
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+            dateAndWalletText
         }
+    }
+
+    private func stackedDetails(note: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: note)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+            dateAndWalletText
+        }
+    }
+
+    /// Wraps instead of being cut.
+    private var dateAndWalletText: some View {
+        Text(verbatim: dateAndWallet)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: - Helpers

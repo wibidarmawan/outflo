@@ -8,7 +8,7 @@
 import Domain
 import SwiftUI
 
-/// The transactions behind one Summary slice, bar or category row.
+/// The transactions behind one Summary calendar day, slice, bar or row.
 struct CategoryTransactionsView: View {
     // MARK: - Properties
 
