@@ -120,6 +120,8 @@ struct TransactionFormView: View {
                 ReceiptMatchCard(
                     match: match,
                     wallet: viewModel.receiptMatchWallet,
+                    isTransfer: viewModel.kind == .transfer,
+                    canMerge: viewModel.canMergeReceipt,
                     onMerge: { Task { await mergeReceipt() } },
                     onKeepSeparate: { viewModel.keepSeparate() }
                 )
@@ -311,6 +313,8 @@ struct TransactionFormView: View {
         } catch DomainError.notFound {
             errorMessageKey = "form.error.receiptChanged"
             await viewModel.refreshReceiptMatch()
+        } catch DomainError.sameWallet {
+            errorMessageKey = "form.error.sameWallet"
         } catch {
             errorMessageKey = "form.error.save"
         }

@@ -119,6 +119,7 @@ extension AppContainer {
             applyCategoryRuleToPending: applyCategoryRuleToPending,
             findReceiptMatch: findReceiptMatch,
             mergeReceipt: mergeReceipt,
+            mergeScannedTransfer: mergeScannedTransfer,
             now: now
         )
     }

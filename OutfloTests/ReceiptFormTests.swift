@@ -198,13 +198,42 @@ import Testing
         #expect(viewModel.receiptMatch == nil)
     }
 
-    @Test func transferKindHasNoMatch() async throws {
+    @Test func incomeKindHasNoMatch() async throws {
         try await logPayment("45,000.00")
         let viewModel = makeScanViewModel()
         await viewModel.load()
-        viewModel.kind = .transfer
+        viewModel.kind = .income
         await viewModel.refreshReceiptMatch()
         #expect(viewModel.receiptMatch == nil)
+    }
+
+    @Test func transferMergesWithItsNotification() async throws {
+        let walletA = try await container.addWallet(preset: nil, name: "Wallet A", balance: 0)
+        let walletB = try await container.addWallet(preset: nil, name: "Wallet B", balance: 0)
+        try await logPayment("45,000.00")
+        let payment = try #require(try await storedTransactions().first)
+        let viewModel = makeScanViewModel()
+        await viewModel.load()
+        viewModel.kind = .transfer
+        viewModel.note = "top up"
+        await viewModel.refreshReceiptMatch()
+        #expect(viewModel.receiptMatch?.id == payment.id)
+        #expect(!viewModel.canSave)
+        #expect(!viewModel.canMergeReceipt)
+
+        viewModel.wallet = walletA
+        viewModel.destinationWallet = walletB
+        #expect(viewModel.canMergeReceipt)
+        try await viewModel.mergeReceipt()
+
+        let stored = try await storedTransactions()
+        #expect(stored.count == 1)
+        #expect(stored.first?.id == payment.id)
+        #expect(stored.first?.kind == .transfer)
+        #expect(stored.first?.status == .confirmed)
+        #expect(stored.first?.destinationWalletID == walletB.id)
+        #expect(stored.first?.note == "top up")
+        #expect(viewModel.ruleSuggestion == nil)
     }
 
     @Test func saveStopsWhenMatchArrivedMeanwhile() async throws {

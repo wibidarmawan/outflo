@@ -65,6 +65,7 @@ final class AppContainer {
     let readReceipt: ReadReceipt
     let findReceiptMatch: FindReceiptMatch
     let mergeReceipt: MergeReceipt
+    let mergeScannedTransfer: MergeScannedTransfer
     let findTransferMatches: FindTransferMatches
     let mergeTransferMatch: MergeTransferMatch
     let dismissTransferMatch: DismissTransferMatch
@@ -152,6 +153,7 @@ final class AppContainer {
         )
         findReceiptMatch = FindReceiptMatch(transactions: transactions)
         mergeReceipt = MergeReceipt(transactions: transactions, categories: categories)
+        mergeScannedTransfer = MergeScannedTransfer(transactions: transactions, wallets: wallets)
         self.findTransferMatches = findTransferMatches
         mergeTransferMatch = MergeTransferMatch(transactions: transactions, categories: categories)
         dismissTransferMatch = DismissTransferMatch(dismissals: transferDismissals)

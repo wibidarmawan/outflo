@@ -20,6 +20,10 @@ struct ReceiptMatchCard: View {
     let match: Domain.Transaction
     /// The wallet the notification belongs to, if any.
     let wallet: Wallet?
+    /// True when merging turns the notification's expense into a transfer.
+    let isTransfer: Bool
+    /// False while the form still needs wallets for the merge.
+    let canMerge: Bool
     /// Called when the owner taps Merge.
     let onMerge: () -> Void
     /// Called when the owner taps Keep Separate.
@@ -32,11 +36,15 @@ struct ReceiptMatchCard: View {
     init(
         match: Domain.Transaction,
         wallet: Wallet?,
+        isTransfer: Bool,
+        canMerge: Bool,
         onMerge: @escaping () -> Void,
         onKeepSeparate: @escaping () -> Void
     ) {
         self.match = match
         self.wallet = wallet
+        self.isTransfer = isTransfer
+        self.canMerge = canMerge
         self.onMerge = onMerge
         self.onKeepSeparate = onKeepSeparate
     }
@@ -61,9 +69,14 @@ struct ReceiptMatchCard: View {
                 title
                     .font(.headline)
                     .monospacedDigit()
-                Text("form.receiptMatch.body")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Group {
+                    Text(bodyKey)
+                    if !canMerge {
+                        Text("form.receiptMatch.chooseWallets")
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .combine)
@@ -78,6 +91,10 @@ struct ReceiptMatchCard: View {
         return Text("form.receiptMatch.title \(amount) \(WalletDisplayName.name(for: wallet, language: language)) \(time)")
     }
 
+    private var bodyKey: LocalizedStringKey {
+        isTransfer ? "form.receiptMatch.transferBody" : "form.receiptMatch.body"
+    }
+
     private var actionButtons: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: 8))
@@ -90,6 +107,7 @@ struct ReceiptMatchCard: View {
                     .foregroundStyle(.background)
             }
             .buttonStyle(.borderedProminent)
+            .disabled(!canMerge)
 
             Button(action: onKeepSeparate) {
                 Text("form.receiptMatch.separate")

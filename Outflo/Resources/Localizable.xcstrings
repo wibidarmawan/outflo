@@ -1050,6 +1050,22 @@
         }
       }
     },
+    "form.receiptMatch.chooseWallets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the wallets below first."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih dulu wallet di bawah."
+          }
+        }
+      }
+    },
     "form.receiptMatch.merge" : {
       "localizations" : {
         "en" : {
@@ -1110,6 +1126,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gabungkan dengan %1$@ pukul %2$@?"
+          }
+        }
+      }
+    },
+    "form.receiptMatch.transferBody" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A notification recorded this as an expense. Merging turns it into a transfer."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifikasi mencatatnya sebagai pengeluaran. Kalau digabung, catatannya menjadi transfer."
           }
         }
       }

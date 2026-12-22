@@ -188,6 +188,86 @@ import Testing
         #expect(await repository.all().isEmpty)
     }
 
+    // MARK: - Merging a transfer
+
+    private func makeWallet(_ name: String) -> Wallet {
+        Wallet(
+            name: name, type: .bank, colorKey: .blue, symbolName: "building.columns.fill",
+            openingBalance: 100_000, balanceStartDate: receiptDate.addingTimeInterval(-60)
+        )
+    }
+
+    @Test func transferMergeTurnsTheExpenseIntoATransfer() async throws {
+        let bca = makeWallet("BCA")
+        let gopay = makeWallet("GoPay")
+        let wallets = FakeWalletRepository([bca, gopay])
+        let payment = Fixtures.make(
+            amount: Self.amount, categoryID: UUID(), note: "top up", walletID: bca.id, label: "Account Transfer", categoryGuessed: true
+        )
+        let repository = FakeTransactionRepository([payment])
+
+        let merged = try await MergeScannedTransfer(transactions: repository, wallets: wallets)(
+            into: payment, note: "December", fromWalletID: nil, toWalletID: gopay.id
+        )
+
+        var expected = payment
+        expected.kind = .transfer
+        expected.destinationWalletID = gopay.id
+        expected.categoryID = nil
+        expected.categoryGuessed = false
+        expected.note = "top up · December"
+        expected.status = .confirmed
+        #expect(merged == expected)
+        #expect(await repository.all() == [expected])
+        // The money leaves BCA once and arrives at GoPay once.
+        let balances = try await GetWalletBalances(wallets: wallets, transactions: repository)()
+        #expect(balances.first { $0.wallet.id == bca.id }?.balance == 55_000)
+        #expect(balances.first { $0.wallet.id == gopay.id }?.balance == 145_000)
+    }
+
+    @Test func transferMergeUsesFormWalletOnlyWhenNotificationHasNone() async throws {
+        let bca = makeWallet("BCA")
+        let jago = makeWallet("Jago")
+        let gopay = makeWallet("GoPay")
+        let wallets = FakeWalletRepository([bca, jago, gopay])
+        let withWallet = Fixtures.make(amount: Self.amount, walletID: bca.id)
+        let withoutWallet = Fixtures.make(amount: Self.amount)
+        let merge = MergeScannedTransfer(
+            transactions: FakeTransactionRepository([withWallet, withoutWallet]), wallets: wallets
+        )
+
+        let kept = try await merge(into: withWallet, note: nil, fromWalletID: jago.id, toWalletID: gopay.id)
+        let filled = try await merge(into: withoutWallet, note: nil, fromWalletID: jago.id, toWalletID: gopay.id)
+
+        #expect(kept.walletID == bca.id)
+        #expect(filled.walletID == jago.id)
+    }
+
+    @Test func impossibleTransferMergeChangesNothing() async throws {
+        let bca = makeWallet("BCA")
+        let gopay = makeWallet("GoPay")
+        let payment = Fixtures.make(amount: Self.amount, walletID: bca.id)
+        let unassigned = Fixtures.make(amount: Self.amount)
+        var stale = payment
+        stale.note = "older"
+        let repository = FakeTransactionRepository([payment, unassigned])
+        let merge = MergeScannedTransfer(transactions: repository, wallets: FakeWalletRepository([bca, gopay]))
+
+        await #expect(throws: DomainError.sameWallet) {
+            try await merge(into: payment, note: nil, fromWalletID: nil, toWalletID: bca.id)
+        }
+        await #expect(throws: DomainError.missingWallet) {
+            try await merge(into: unassigned, note: nil, fromWalletID: nil, toWalletID: gopay.id)
+        }
+        await #expect(throws: DomainError.notFound) {
+            try await merge(into: payment, note: nil, fromWalletID: nil, toWalletID: UUID())
+        }
+        await #expect(throws: DomainError.notFound) {
+            try await merge(into: stale, note: nil, fromWalletID: nil, toWalletID: gopay.id)
+        }
+        #expect(await repository.all() == [payment, unassigned])
+    }
+
     // MARK: - Saving separately
 
     @Test func scannedExpenseKeepsSourceAndLabel() async throws {

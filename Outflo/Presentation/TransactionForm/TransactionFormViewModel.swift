@@ -142,6 +142,7 @@ final class TransactionFormViewModel: Identifiable {
     @ObservationIgnored private let findReceiptMatch: FindReceiptMatch?
     /// Named apart from `mergeReceipt()`, which wraps it.
     @ObservationIgnored private let receiptMerge: MergeReceipt?
+    @ObservationIgnored private let mergeScannedTransfer: MergeScannedTransfer?
     private static let logger = Logger(subsystem: "com.wibisono.Outflo", category: "TransactionFormViewModel")
 
     // MARK: - Init
@@ -151,6 +152,7 @@ final class TransactionFormViewModel: Identifiable {
     ///   - language: decides which separators the amount uses ("31,000" in English, "31.000" in Indonesian).
     ///   - findReceiptMatch: needed in `scan` mode only.
     ///   - mergeReceipt: needed in `scan` mode only.
+    ///   - mergeScannedTransfer: needed in `scan` mode only.
     ///   - now: the default date of a new transaction.
     init(
         mode: Mode,
@@ -170,6 +172,7 @@ final class TransactionFormViewModel: Identifiable {
         applyCategoryRuleToPending: ApplyCategoryRuleToPending,
         findReceiptMatch: FindReceiptMatch? = nil,
         mergeReceipt: MergeReceipt? = nil,
+        mergeScannedTransfer: MergeScannedTransfer? = nil,
         now: @Sendable () -> Date
     ) {
         self.mode = mode
@@ -189,6 +192,7 @@ final class TransactionFormViewModel: Identifiable {
         self.applyCategoryRuleToPending = applyCategoryRuleToPending
         self.findReceiptMatch = findReceiptMatch
         receiptMerge = mergeReceipt
+        self.mergeScannedTransfer = mergeScannedTransfer
         date = now()
         guard let transaction = existingTransaction else {
             kind = mode == .addTransfer ? .transfer : .expense
@@ -234,6 +238,13 @@ final class TransactionFormViewModel: Identifiable {
     var receiptMatchWallet: Wallet? {
         guard let walletID = receiptMatch?.walletID else { return nil }
         return wallets.first { $0.id == walletID }
+    }
+
+    /// False while a scanned transfer still needs its wallets before it can merge with `receiptMatch`.
+    var canMergeReceipt: Bool {
+        guard let receiptMatch else { return false }
+        guard kind == .transfer else { return true }
+        return destinationWallet != nil && (receiptMatch.walletID != nil || wallet != nil)
     }
 
     /// The typed amount, or nil when it is not a number in the chosen language's format.
@@ -398,13 +409,13 @@ final class TransactionFormViewModel: Identifiable {
         try await confirmTransaction(id: transaction.id)
     }
 
-    /// Looks for the notification that already recorded a scanned expense. Does nothing in the other modes.
+    /// Looks for the notification that already recorded a scanned expense or transfer. Does nothing in the other modes.
     func refreshReceiptMatch() async {
         guard receiptDraft != nil else {
             return
         }
         let key = receiptMatchKey
-        guard kind == .expense, let amount, amount > 0 else {
+        guard kind == .expense || kind == .transfer, let amount, amount > 0 else {
             receiptMatch = nil
             return
         }
@@ -430,19 +441,15 @@ final class TransactionFormViewModel: Identifiable {
         receiptMatch = nil
     }
 
-    /// Adds the store, note, category and wallet to `receiptMatch` and confirms it, instead of saving a new transaction.
-    /// - Throws: `DomainError.notFound` when that transaction was edited or deleted in the meantime.
+    /// Adds the form's details to `receiptMatch` and confirms it, instead of saving a new transaction.
+    /// A scanned transfer turns it into that transfer.
+    /// - Throws: `DomainError.notFound` when that transaction was edited or deleted in the meantime,
+    ///   `.missingWallet` or `.sameWallet` when a transfer's wallets don't work.
     func mergeReceipt() async throws {
-        guard let match = receiptMatch, let receiptMerge else {
+        guard let match = receiptMatch else {
             throw DomainError.notFound
         }
-        let merged = try await receiptMerge(
-            into: match,
-            store: trimmedStore,
-            note: trimmedNote,
-            categoryID: category?.id,
-            walletID: wallet?.id
-        )
+        let merged = try await (kind == .transfer ? mergeTransfer(into: match) : mergeExpense(into: match))
         receiptMatch = nil
         await evaluateStoreRule(for: merged)
     }
@@ -473,6 +480,34 @@ final class TransactionFormViewModel: Identifiable {
             Self.logger.error("Rule suggestion failed: \(error.localizedDescription, privacy: .public)")
             ruleSuggestion = nil
         }
+    }
+
+    private func mergeExpense(into match: Transaction) async throws -> Transaction {
+        guard let receiptMerge else {
+            throw DomainError.notFound
+        }
+        return try await receiptMerge(
+            into: match,
+            store: trimmedStore,
+            note: trimmedNote,
+            categoryID: category?.id,
+            walletID: wallet?.id
+        )
+    }
+
+    private func mergeTransfer(into match: Transaction) async throws -> Transaction {
+        guard let mergeScannedTransfer else {
+            throw DomainError.notFound
+        }
+        guard let destinationWallet else {
+            throw DomainError.missingWallet
+        }
+        return try await mergeScannedTransfer(
+            into: match,
+            note: trimmedNote,
+            fromWalletID: wallet?.id,
+            toWalletID: destinationWallet.id
+        )
     }
 
     /// Offers to remember the scanned store's category, unless a rule had already suggested it.
