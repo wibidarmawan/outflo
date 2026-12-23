@@ -11,6 +11,11 @@ import SwiftUI
 
 /// The full-screen first-run walkthrough: swipeable pages, Skip on every page, and one fixed primary button.
 struct OnboardingView: View {
+    // MARK: - Constants
+
+    /// Between the page dots and the primary button.
+    private static let dotsSpacing: CGFloat = 10
+
     // MARK: - Properties
 
     @Bindable var viewModel: OnboardingViewModel
@@ -55,15 +60,18 @@ struct OnboardingView: View {
                 }
                 .tag(OnboardingViewModel.Page.badgePermission)
             }
-            .tabViewStyle(.page(indexDisplayMode: .always))
-            .indexViewStyle(.page(backgroundDisplayMode: .always))
+            // The system's dots are white on light gray in Light, so `PageDots` stands in for them.
+            .tabViewStyle(.page(indexDisplayMode: .never))
             // Continue changes the page from code, which only slides inside an animation.
             .animation(reduceMotion ? nil : .default, value: viewModel.page)
             .background(Color(.ground))
             .safeAreaInset(edge: .bottom) {
-                primaryButton
-                    .padding()
-                    .background(Color(.ground))
+                VStack(spacing: Self.dotsSpacing) {
+                    PageDots(page: $viewModel.page)
+                    primaryButton
+                }
+                .padding()
+                .background(Color(.ground))
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -152,7 +160,7 @@ struct OnboardingView: View {
 /// One onboarding page: a title, one short paragraph, and its content.
 private struct OnboardingPage<Content: View>: View {
     /// Space under the content so the last line clears the page dots.
-    private static var pageIndicatorClearance: CGFloat { 48 }
+    private static var pageIndicatorClearance: CGFloat { 16 }
 
     let titleKey: LocalizedStringKey
     let bodyKey: LocalizedStringKey
@@ -173,6 +181,70 @@ private struct OnboardingPage<Content: View>: View {
             .padding(.horizontal)
             .padding(.bottom, Self.pageIndicatorClearance)
         }
+    }
+}
+
+// MARK: - Page dots
+
+/// Which page is on screen, as dots that show the current one clearly in Light and Dark.
+/// Like the system's, a tap beside the middle goes back or on, and VoiceOver swipes up or down to change the page.
+private struct PageDots: View {
+    // MARK: - Constants
+
+    private static let dotSize: CGFloat = 8
+    private static let dotSpacing: CGFloat = 9
+    private static let otherDotOpacity = 0.5
+    private static let tapHeight: CGFloat = 28
+
+    // MARK: - Properties
+
+    @Binding var page: OnboardingViewModel.Page
+
+    // MARK: - Body
+
+    var body: some View {
+        HStack(spacing: Self.dotSpacing) {
+            ForEach(OnboardingViewModel.Page.allCases, id: \.self) { dotPage in
+                Circle()
+                    .fill(dotPage == page ? Color(.ink) : Color(.inkSecondary).opacity(Self.otherDotOpacity))
+                    .frame(width: Self.dotSize, height: Self.dotSize)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: Self.tapHeight)
+        .overlay {
+            HStack(spacing: 0) {
+                tapArea(offset: -1)
+                tapArea(offset: 1)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        // The value, not the label: VoiceOver speaks it again after each change.
+        .accessibilityValue(Text("onboarding.page \(page.rawValue + 1) \(OnboardingViewModel.Page.allCases.count)"))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: step(by: 1)
+            case .decrement: step(by: -1)
+            @unknown default: break
+            }
+        }
+    }
+
+    // MARK: - Subviews
+
+    private func tapArea(offset: Int) -> some View {
+        Color.clear
+            .contentShape(.rect)
+            .onTapGesture { step(by: offset) }
+    }
+
+    // MARK: - Actions
+
+    /// Moves `offset` pages; does nothing past the first or the last one.
+    private func step(by offset: Int) {
+        guard let newPage = OnboardingViewModel.Page(rawValue: page.rawValue + offset) else {
+            return
+        }
+        page = newPage
     }
 }
 
