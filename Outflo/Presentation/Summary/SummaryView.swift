@@ -17,8 +17,8 @@ struct TransactionListRoute: Hashable {
     let zoomSource: Date?
 }
 
-/// The Summary tab: the month in the toolbar, expenses/income/net, the spending calendar, the
-/// Categories/Daily panel and the "to review" banner.
+/// The Summary tab: the month with ‹ ›, expenses/income/net, the spending calendar, the
+/// Categories/Daily panel and a floating + button.
 struct SummaryView: View {
     // MARK: - Constants
 
@@ -26,6 +26,12 @@ struct SummaryView: View {
     private static let screenMargin: CGFloat = 20
     private static let sectionSpacing: CGFloat = 16
     private static let cardInset: CGFloat = 16
+    private static let headerTopInset: CGFloat = 4
+    /// The + symbol with its room; the button style adds its own padding around it.
+    private static let addSymbolSize: CGFloat = 40
+    private static let addButtonBottomGap: CGFloat = 12
+    /// The button keeps its size at larger text sizes, like the tab bar below it.
+    private static let addButtonMaximumTypeSize = DynamicTypeSize.large
     /// The calendar has a fixed height, so its text stops growing here.
     private static let calendarMaximumTypeSize = DynamicTypeSize.xxxLarge
 
@@ -43,7 +49,6 @@ struct SummaryView: View {
     @Namespace private var dayZoom
     private let makeTransactionsViewModel: @MainActor (TransactionScope) -> CategoryTransactionsViewModel
     private let makeFormViewModel: @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
-    private let openReview: @MainActor () -> Void
     @Environment(\.locale) private var locale
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -53,19 +58,16 @@ struct SummaryView: View {
     ///   - scanViewModel: reads the receipts scanned from the + menu.
     ///   - makeTransactionsViewModel: builds the ViewModel of a pushed transaction list.
     ///   - makeFormViewModel: builds the ViewModel of the "+" sheet and of a drill-in row's edit sheet.
-    ///   - openReview: switches to the Review tab.
     init(
         viewModel: SummaryViewModel,
         scanViewModel: ReceiptScanViewModel,
         makeTransactionsViewModel: @escaping @MainActor (TransactionScope) -> CategoryTransactionsViewModel,
-        makeFormViewModel: @escaping @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel,
-        openReview: @escaping @MainActor () -> Void
+        makeFormViewModel: @escaping @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
     ) {
         _viewModel = State(initialValue: viewModel)
         _scanViewModel = State(initialValue: scanViewModel)
         self.makeTransactionsViewModel = makeTransactionsViewModel
         self.makeFormViewModel = makeFormViewModel
-        self.openReview = openReview
     }
 
     // MARK: - Body
@@ -74,12 +76,20 @@ struct SummaryView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: Self.sectionSpacing) {
-                    storeFailedCard
-                    content
+                    header
+                    VStack(spacing: Self.sectionSpacing) {
+                        storeFailedCard
+                        content
+                    }
+                    .animation(monthStep.isPending ? SummaryMotion.monthStep(reduceMotion: reduceMotion) : nil, value: loadedMonth)
                 }
-                .animation(monthStep.isPending ? SummaryMotion.monthStep(reduceMotion: reduceMotion) : nil, value: loadedMonth)
             }
             .groundBackground()
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            // An empty bar: it only makes the system blur what scrolls under the status bar.
+            .safeAreaBar(edge: .top, spacing: 0) {
+                Color.clear.frame(height: 0)
+            }
             .onChange(of: loadedMonth) { _, loaded in
                 // A month that loads after another tap leaves the newer step pending.
                 if loaded == nil || loaded == viewModel.month {
@@ -88,22 +98,15 @@ struct SummaryView: View {
             }
             .sensoryFeedback(.selection, trigger: viewModel.summaryKind)
             .sensoryFeedback(.selection, trigger: viewModel.chartMode)
-            .safeAreaBar(edge: .bottom) {
-                reviewBanner
+            // An inset, so the last row can still scroll clear of the button.
+            .safeAreaInset(edge: .bottom, alignment: .trailing, spacing: 0) {
+                addButton
             }
-            .navigationTitle(MonthTitle.string(viewModel.month, language: AppLanguage(locale: locale)))
-            .toolbarTitleDisplayMode(.inlineLarge)
-            .toolbar {
-                MonthToolbar(
-                    canGoToNextMonth: viewModel.canGoToNextMonth,
-                    previousMonth: { await stepMonth(forward: false, load: viewModel.previousMonth) },
-                    nextMonth: { await stepMonth(forward: true, load: viewModel.nextMonth) }
-                )
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                ToolbarItem(placement: .topBarTrailing) {
-                    addMenu
-                }
-            }
+            // Still names this screen for the back button of the lists it opens.
+            .navigationTitle(monthTitle)
+            // Inline: a hidden large title still takes its room back after a pop, and pulling down then ends in a jump.
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationDestination(for: TransactionListRoute.self) { route in
                 CategoryTransactionsView(
                     viewModel: makeTransactionsViewModel(route.scope),
@@ -111,6 +114,7 @@ struct SummaryView: View {
                     scope: route.scope,
                     makeFormViewModel: makeFormViewModel
                 )
+                .toolbarVisibility(.visible, for: .navigationBar)
                 .navigationTransition(
                     SummaryMotion.listOpening(from: route.zoomSource, in: dayZoom, reduceMotion: reduceMotion)
                 )
@@ -136,7 +140,31 @@ struct SummaryView: View {
         }
     }
 
-    // MARK: - Add menu
+    // MARK: - Header
+
+    private var header: some View {
+        SummaryHeader(
+            title: monthTitle,
+            canGoToNextMonth: viewModel.canGoToNextMonth,
+            previousMonth: { await stepMonth(forward: false, load: viewModel.previousMonth) },
+            nextMonth: { await stepMonth(forward: true, load: viewModel.nextMonth) }
+        )
+        .padding(.horizontal, Self.screenMargin)
+        .padding(.top, Self.headerTopInset)
+    }
+
+    private var monthTitle: String {
+        MonthTitle.string(viewModel.month, language: AppLanguage(locale: locale))
+    }
+
+    // MARK: - Add button
+
+    /// Floats above the tab bar. Attached to the root screen only, so pushed lists don't show it.
+    private var addButton: some View {
+        addMenu
+            .padding(.trailing, Self.screenMargin)
+            .padding(.bottom, Self.addButtonBottomGap)
+    }
 
     /// The ways to add a transaction by hand.
     private var addMenu: some View {
@@ -159,9 +187,14 @@ struct SummaryView: View {
             }
         } label: {
             Label("summary.add", systemImage: "plus")
-                .foregroundStyle(.background)
+                .labelStyle(.iconOnly)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(Color(.ground))
+                .frame(width: Self.addSymbolSize, height: Self.addSymbolSize)
         }
         .buttonStyle(.glassProminent)
+        .buttonBorderShape(.circle)
+        .dynamicTypeSize(...Self.addButtonMaximumTypeSize)
     }
 
     // MARK: - Sections
@@ -202,14 +235,6 @@ struct SummaryView: View {
             card {
                 NeedsCheckLabel("settings.status.storeFailed")
             }
-        }
-    }
-
-    /// Attached to the root screen only, so pushed lists don't show it.
-    @ViewBuilder
-    private var reviewBanner: some View {
-        if viewModel.pendingCount > 0 {
-            ReviewBanner(pendingCount: viewModel.pendingCount, openReview: openReview)
         }
     }
 
