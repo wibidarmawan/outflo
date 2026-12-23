@@ -228,6 +228,14 @@ private struct HowItWorksIllustration: View {
     private static let iconSize: CGFloat = 40
 
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Stacked at accessibility text sizes, like a real transaction row.
+    private var sampleRowLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 12))
+    }
 
     private var sampleCategory: Domain.Category {
         if let food = CategoryPresets.presets(of: .expense).first(where: { $0.key == Self.samplePresetKey }) {
@@ -272,7 +280,7 @@ private struct HowItWorksIllustration: View {
                 .foregroundStyle(Color(.inkSecondary))
                 .accessibilityHidden(true)
 
-            HStack(spacing: 12) {
+            sampleRowLayout {
                 CategoryIcon(category: sampleCategory, size: Self.iconSize)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 0) {
@@ -286,6 +294,8 @@ private struct HowItWorksIllustration: View {
                 Text(verbatim: MoneyFormatter.plain(Self.sampleAmount, language: language))
                     .fontWeight(.semibold)
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .layoutPriority(1)
                     .accessibilityLabel(Text(verbatim: MoneyFormatter.string(Self.sampleAmount, language: language)))
             }
             .foregroundStyle(Color(.ink))

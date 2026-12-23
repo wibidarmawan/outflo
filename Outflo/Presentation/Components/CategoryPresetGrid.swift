@@ -14,10 +14,15 @@ struct CategoryPresetGrid: View {
 
     private static let gridSpacing: CGFloat = 10
     private static let sectionSpacing: CGFloat = 24
+    private static let nameLineLimit = 2
+    /// How far a tile's text shrinks before it would be cut.
+    private static let textMinimumScale: CGFloat = 0.6
 
     // MARK: - Properties
 
     @Binding var selection: CategoryPresetSelection
+    /// Every tile has this height, with room for two lines; it grows with the text size.
+    @ScaledMetric(relativeTo: .subheadline) private var tileHeight: CGFloat = 64
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -37,9 +42,13 @@ struct CategoryPresetGrid: View {
 
     // MARK: - Subviews
 
+    /// From `xxLarge` on, two columns are too narrow for the names.
+    private var hasOneColumn: Bool {
+        dynamicTypeSize >= .xxLarge
+    }
+
     private var columns: [GridItem] {
-        // From this size on, two columns would cut the names.
-        if dynamicTypeSize >= .xxLarge {
+        if hasOneColumn {
             return [GridItem(.flexible())]
         }
         return [
@@ -66,6 +75,10 @@ struct CategoryPresetGrid: View {
         let isOther = preset.key == CategoryPresets.otherKey
         let isSelected = selection.contains(preset)
         let language = AppLanguage(locale: locale)
+        let name = CategoryDisplayName.name(forPreset: preset, language: language)
+        // A lone word would break in the middle, so it shrinks instead; longer names take two lines.
+        // Other's second line is its hint.
+        let staysOnOneLine = isOther || !name.contains(" ")
         let shape = RoundedRectangle(cornerRadius: SurfaceRadius.card, style: .continuous)
 
         return Button {
@@ -75,21 +88,21 @@ struct CategoryPresetGrid: View {
                 CategoryIcon(colorKey: preset.colorKey, symbolName: preset.symbolName, size: 28)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(CategoryDisplayName.name(forPreset: preset, language: language))
+                    Text(verbatim: name)
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(Color(.ink))
                         .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(staysOnOneLine ? 1 : Self.nameLineLimit)
 
                     if isOther {
                         Text("category.other.hint")
                             .font(.caption)
                             .foregroundStyle(Color(.inkSecondary))
+                            .lineLimit(1)
                     }
                 }
-                .layoutPriority(1)
-
-                Spacer(minLength: 4)
+                .minimumScaleFactor(Self.textMinimumScale)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.body)
@@ -97,8 +110,8 @@ struct CategoryPresetGrid: View {
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: tileHeight)
             .background(Color(.surface))
             .clipShape(shape)
             .overlay {
