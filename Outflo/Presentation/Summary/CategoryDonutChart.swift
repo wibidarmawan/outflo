@@ -56,7 +56,7 @@ struct CategoryDonutChart: View {
                 innerRadius: .ratio(Self.innerRadiusRatio),
                 angularInset: Self.angularInset
             )
-            .foregroundStyle(CategoryStyle.color(item.category?.colorKey))
+            .foregroundStyle(CategoryStyle.color(item.category?.displayColorKey))
         }
         .chartLegend(.hidden)
         .chartAngleSelection(value: $selectedAngle)

@@ -18,7 +18,7 @@ import Testing
 
         let hobby = try await addCategory(name: "Hobby", kind: .expense)
         #expect(hobby.origin == .user)
-        #expect(hobby.colorKey == .pink)
+        #expect(hobby.colorKey == CategoryCatalog.rotation[0])
         #expect(hobby.symbolName == CategoryCatalog.defaultSymbolName)
 
         await #expect(throws: DomainError.duplicateCategoryName) {

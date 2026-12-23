@@ -33,7 +33,7 @@ struct ChartColorKey: View {
             ForEach(Array(categories.prefix(Self.categoryLimit).enumerated()), id: \.offset) { _, item in
                 HStack(spacing: Self.dotSpacing) {
                     RoundedRectangle(cornerRadius: Self.dotRadius, style: .continuous)
-                        .fill(CategoryStyle.color(item.category?.colorKey))
+                        .fill(CategoryStyle.color(item.category?.displayColorKey))
                         .frame(width: Self.dotSize, height: Self.dotSize)
                     Text(verbatim: CategoryDisplayName.name(for: item.category, language: language))
                         .font(.caption)

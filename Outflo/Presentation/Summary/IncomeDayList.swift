@@ -86,7 +86,7 @@ struct IncomeDayList: View {
     private func bar(_ row: IncomeDayRow, growth: Double) -> some View {
         GeometryReader { geometry in
             Capsule()
-                .fill(CategoryStyle.color(row.category?.colorKey))
+                .fill(CategoryStyle.color(row.category?.displayColorKey))
                 .frame(width: max(geometry.size.width * row.fraction, Self.minimumBarWidth) * growth)
         }
         .frame(height: Self.barHeight)

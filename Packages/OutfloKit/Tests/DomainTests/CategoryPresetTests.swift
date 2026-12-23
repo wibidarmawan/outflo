@@ -47,10 +47,10 @@ import Testing
         }
     }
 
-    @Test func defaultPresetsHaveDistinctColorsPerKind() {
+    @Test func presetsHaveDistinctColorsPerKind() {
         for kind in CategoryKind.allCases {
-            let defaults = CategoryPresets.defaultSelection.filter { $0.kind == kind }
-            #expect(Set(defaults.map(\.colorKey)).count == defaults.count)
+            let presets = CategoryPresets.presets(of: kind)
+            #expect(Set(presets.map(\.colorKey)).count == presets.count)
         }
     }
 

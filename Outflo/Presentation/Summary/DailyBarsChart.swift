@@ -61,7 +61,7 @@ struct DailyBarsChart: View {
                     x: .value("Day", segment.day, unit: .day),
                     y: .value("Amount", segment.part.amount.chartValue * segment.growth)
                 )
-                .foregroundStyle(CategoryStyle.color(segment.part.category?.colorKey))
+                .foregroundStyle(CategoryStyle.color(segment.part.category?.displayColorKey))
                 .cornerRadius(Self.barCornerRadius)
             }
             RuleMark(y: .value("Zero", 0))

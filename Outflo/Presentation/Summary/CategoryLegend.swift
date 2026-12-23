@@ -50,7 +50,7 @@ struct CategoryLegend: View {
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: Self.dotSpacing) {
                 RoundedRectangle(cornerRadius: Self.dotRadius, style: .continuous)
-                    .fill(CategoryStyle.color(item.category?.colorKey))
+                    .fill(CategoryStyle.color(item.category?.displayColorKey))
                     .frame(width: Self.dotSize, height: Self.dotSize)
                 VStack(alignment: .leading, spacing: Self.lineSpacing) {
                     Text(verbatim: name)

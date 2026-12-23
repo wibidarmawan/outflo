@@ -75,10 +75,10 @@ public enum CategoryPresets {
         CategoryPreset(key: "shopping", kind: .expense, name: "Shopping", colorKey: .pink, symbolName: "bag.fill", isSelectedByDefault: false),
         CategoryPreset(key: "entertainment", kind: .expense, name: "Entertainment", colorKey: .purple, symbolName: "film.fill", isSelectedByDefault: false),
         CategoryPreset(key: "health", kind: .expense, name: "Health", colorKey: .teal, symbolName: "cross.case.fill", isSelectedByDefault: false),
-        CategoryPreset(key: "education", kind: .expense, name: "Education", colorKey: .blue, symbolName: "book.fill", isSelectedByDefault: false),
-        CategoryPreset(key: "work", kind: .expense, name: "Work", colorKey: .purple, symbolName: "briefcase.fill", isSelectedByDefault: false),
-        CategoryPreset(key: "home", kind: .expense, name: "Home", colorKey: .green, symbolName: "house.fill", isSelectedByDefault: false),
-        CategoryPreset(key: "fees", kind: .expense, name: "Fees", colorKey: .yellow, symbolName: "percent", isSelectedByDefault: false),
+        CategoryPreset(key: "education", kind: .expense, name: "Education", colorKey: .magenta, symbolName: "book.fill", isSelectedByDefault: false),
+        CategoryPreset(key: "work", kind: .expense, name: "Work", colorKey: .tan, symbolName: "briefcase.fill", isSelectedByDefault: false),
+        CategoryPreset(key: "home", kind: .expense, name: "Home", colorKey: .olive, symbolName: "house.fill", isSelectedByDefault: false),
+        CategoryPreset(key: "fees", kind: .expense, name: "Fees", colorKey: .brown, symbolName: "percent", isSelectedByDefault: false),
         expenseOther,
         // Income presets
         CategoryPreset(key: "salary", kind: .income, name: "Salary", colorKey: .green, symbolName: "banknote.fill", isSelectedByDefault: true),
@@ -88,6 +88,11 @@ public enum CategoryPresets {
         CategoryPreset(key: "refund", kind: .income, name: "Refund & Cashback", colorKey: .orange, symbolName: "arrow.uturn.backward.circle.fill", isSelectedByDefault: false),
         incomeOther,
     ]
+
+    /// The preset with `key` and `kind`; nil when `key` is nil or unknown.
+    public static func preset(key: String?, kind: CategoryKind) -> CategoryPreset? {
+        all.first { $0.key == key && $0.kind == kind }
+    }
 
     /// Presets of the given kind, in display order.
     public static func presets(of kind: CategoryKind) -> [CategoryPreset] {
