@@ -129,6 +129,7 @@ struct SummaryView: View {
                 )
             }
         }
+        .environment(\.hidesAmounts, viewModel.hidesAmounts)
         .sheet(item: $addFormViewModel) { formViewModel in
             TransactionFormView(viewModel: formViewModel)
         }
@@ -152,6 +153,7 @@ struct SummaryView: View {
         SummaryHeader(
             title: monthTitle,
             net: loadedSummary?.net,
+            toggleAmounts: viewModel.toggleAmountVisibility,
             canGoToNextMonth: viewModel.canGoToNextMonth,
             previousMonth: { await stepMonth(forward: false, load: viewModel.previousMonth) },
             nextMonth: { await stepMonth(forward: true, load: viewModel.nextMonth) }

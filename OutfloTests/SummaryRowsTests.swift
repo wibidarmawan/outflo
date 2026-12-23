@@ -58,6 +58,13 @@ import Testing
         #expect(split.beside + split.below == categories)
     }
 
+    @Test func hiddenSpokenValueKeepsOnlyTheShare() {
+        let item = CategoryTotal(category: salary, total: 812_400, share: 0.364)
+
+        #expect(item.spokenValue(mask: AmountMask(isHidden: true, language: .english)) == "Amount hidden, 36.4%")
+        #expect(item.spokenValue(mask: AmountMask(isHidden: false, language: .english)) == "Rp812,400, 36.4%")
+    }
+
     // MARK: - Income rows
 
     @Test func incomeRowsFollowDayThenCategory() {

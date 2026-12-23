@@ -19,6 +19,8 @@ public struct AppSettings: Equatable, Sendable {
     public var hasCompletedWalletSetup: Bool
     /// Whether the What's New category step is done.
     public var hasCompletedCategorySetup: Bool
+    /// Whether Summary and Wallets show dots instead of amounts.
+    public var hidesAmounts: Bool
 
     /// Creates settings.
     public init(
@@ -28,7 +30,8 @@ public struct AppSettings: Equatable, Sendable {
         hasCompletedOnboarding: Bool,
         summaryKind: CategoryKind = .expense,
         hasCompletedWalletSetup: Bool = false,
-        hasCompletedCategorySetup: Bool = false
+        hasCompletedCategorySetup: Bool = false,
+        hidesAmounts: Bool = false
     ) {
         self.language = language
         self.theme = theme
@@ -37,9 +40,10 @@ public struct AppSettings: Equatable, Sendable {
         self.summaryKind = summaryKind
         self.hasCompletedWalletSetup = hasCompletedWalletSetup
         self.hasCompletedCategorySetup = hasCompletedCategorySetup
+        self.hidesAmounts = hidesAmounts
     }
 
-    /// English, Dark, Categories chart, expenses, onboarding and wallet setup not completed.
+    /// English, Dark, Categories chart, expenses, amounts visible, onboarding and wallet setup not completed.
     public static let defaults = AppSettings(
         language: .english,
         theme: .dark,

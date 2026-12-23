@@ -45,6 +45,7 @@ struct SummaryFigures: View {
     let onSelect: @MainActor (CategoryKind) -> Void
     @ScaledMetric(relativeTo: .title3) private var amountSize: CGFloat = 24
     @Environment(\.locale) private var locale
+    @Environment(\.hidesAmounts) private var hidesAmounts
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -138,17 +139,26 @@ struct SummaryFigures: View {
         let figure = figure(for: kind)
         let isSelected = kind == selectedKind
         return VStack(alignment: .leading, spacing: Self.lineSpacing) {
-            Text(verbatim: figure.amount)
-                .font(.system(size: amountSize, weight: .bold))
-                .monospacedDigit()
-                .foregroundStyle(isSelected ? Color(.ink) : Color(.inkSecondary))
-                .lineLimit(1)
-                .minimumScaleFactor(Self.stackedMinimumScale)
-                .fixedSize(horizontal: !isStacked, vertical: true)
-                .contentTransition(SummaryMotion.changingNumber(reduceMotion: reduceMotion))
-                .animation(reduceMotion ? nil : SummaryMotion.tabSlide(reduceMotion: false)) { content in
-                    content.scaleEffect(isSelected ? 1 : Self.unselectedScale, anchor: .bottomLeading)
+            // Two views, so hiding fades instead of rolling the digits.
+            ZStack(alignment: .leading) {
+                if hidesAmounts {
+                    Text(verbatim: figure.amount)
+                        .transition(.opacity)
+                } else {
+                    Text(verbatim: figure.amount)
+                        .contentTransition(SummaryMotion.changingNumber(reduceMotion: reduceMotion))
+                        .transition(.opacity)
                 }
+            }
+            .font(.system(size: amountSize, weight: .bold))
+            .monospacedDigit()
+            .foregroundStyle(isSelected ? Color(.ink) : Color(.inkSecondary))
+            .lineLimit(1)
+            .minimumScaleFactor(Self.stackedMinimumScale)
+            .fixedSize(horizontal: !isStacked, vertical: true)
+            .animation(reduceMotion ? nil : SummaryMotion.tabSlide(reduceMotion: false)) { content in
+                content.scaleEffect(isSelected ? 1 : Self.unselectedScale, anchor: .bottomLeading)
+            }
             Text(figure.label)
                 .font(.subheadline)
                 .fontWeight(isSelected ? .bold : .regular)
@@ -160,11 +170,12 @@ struct SummaryFigures: View {
 
     private func figure(for kind: CategoryKind) -> Figure {
         let language = AppLanguage(locale: locale)
+        let mask = AmountMask(isHidden: hidesAmounts, language: language)
         let total = kind == .expense ? summary.expenseTotal : summary.incomeTotal
         return Figure(
             label: kind == .expense ? "summary.expense" : "summary.income",
-            amount: MoneyFormatter.plain(total, language: language),
-            spokenAmount: MoneyFormatter.string(total, language: language)
+            amount: mask.shown(MoneyFormatter.plain(total, language: language)),
+            spokenAmount: mask.spoken(MoneyFormatter.string(total, language: language))
         )
     }
 

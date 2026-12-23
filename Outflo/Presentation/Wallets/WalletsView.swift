@@ -84,6 +84,7 @@ struct WalletsView: View {
                 }
             }
         }
+        .environment(\.hidesAmounts, viewModel.hidesAmounts)
         .sheet(item: $addWalletViewModel) { addWalletViewModel in
             AddWalletView(viewModel: addWalletViewModel)
         }
@@ -103,7 +104,7 @@ struct WalletsView: View {
     /// The total as the hero amount, named below it, on the screen ground.
     private var totalSection: some View {
         Section {
-            BalanceHeader(amount: viewModel.total, captionKey: "wallets.total")
+            BalanceHeader(amount: viewModel.total, captionKey: "wallets.total", toggleAmounts: viewModel.toggleAmountVisibility)
         }
         .groundRows()
     }
@@ -137,12 +138,13 @@ struct WalletsView: View {
 
 // MARK: - Balance header
 
-/// A hero balance with its name in secondary ink below; a negative balance shows a minus sign, never red.
+/// A hero balance with the eye at the trailing edge and its name in secondary ink below; a negative balance shows a minus sign, never red.
 struct BalanceHeader: View {
     // MARK: - Constants
 
     /// A long balance shrinks this far before it truncates.
     private static let minimumScale: CGFloat = 0.5
+    private static let buttonSpacing: CGFloat = 4
 
     // MARK: - Properties
 
@@ -150,39 +152,60 @@ struct BalanceHeader: View {
     let captionKey: LocalizedStringKey
     /// The wallet whose opening balance and its time are shown below; nil shows none.
     var openingWallet: Wallet?
+    /// Called when the eye is tapped.
+    let toggleAmounts: @MainActor () -> Void
     @ScaledMetric(relativeTo: .largeTitle) private var fontSize: CGFloat = 44
     @Environment(\.locale) private var locale
+    @Environment(\.hidesAmounts) private var hidesAmounts
 
     // MARK: - Body
 
     var body: some View {
         let language = AppLanguage(locale: locale)
         VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: MoneyFormatter.plainSigned(amount, language: language))
-                .font(.system(size: fontSize, weight: .bold))
-                .monospacedDigit()
-                .foregroundStyle(Color(.ink))
-                .lineLimit(1)
-                .minimumScaleFactor(Self.minimumScale)
-                .accessibilityLabel(Text(verbatim: MoneyFormatter.signedString(amount, language: language)))
+            HStack(spacing: Self.buttonSpacing) {
+                Text(verbatim: mask.shown(MoneyFormatter.plainSigned(amount, language: language)))
+                    .font(.system(size: fontSize, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(Color(.ink))
+                    .lineLimit(1)
+                    .minimumScaleFactor(Self.minimumScale)
+                    .contentTransition(.opacity)
+                    // Full width, so the eye stays in place when the amount turns into dots.
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityLabel(Text(captionKey))
+                    .accessibilityValue(Text(verbatim: mask.spoken(MoneyFormatter.signedString(amount, language: language))))
+                AmountVisibilityButton(isHidden: hidesAmounts, toggle: toggleAmounts)
+            }
             Text(captionKey)
                 .font(.subheadline)
                 .foregroundStyle(Color(.inkSecondary))
+                .accessibilityHidden(true)
             if let openingWallet {
-                openingText(openingWallet, amount: MoneyFormatter.plainSigned(openingWallet.openingBalance, language: language))
+                openingText(openingWallet, amount: mask.shown(MoneyFormatter.plainSigned(openingWallet.openingBalance, language: language)))
                     .font(.subheadline)
                     .foregroundStyle(Color(.inkSecondary))
                     .fixedSize(horizontal: false, vertical: true)
+                    .contentTransition(.opacity)
                     .accessibilityLabel(
-                        openingText(openingWallet, amount: MoneyFormatter.signedString(openingWallet.openingBalance, language: language))
+                        openingText(
+                            openingWallet,
+                            amount: mask.spoken(MoneyFormatter.signedString(openingWallet.openingBalance, language: language))
+                        )
                     )
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+        // Not combined: the eye has to stay a button of its own.
+        .accessibilityElement(children: .contain)
     }
 
     // MARK: - Text
+
+    /// Hides the amounts while the owner wants that.
+    private var mask: AmountMask {
+        AmountMask(isHidden: hidesAmounts, language: AppLanguage(locale: locale))
+    }
 
     /// "Opening balance 1,000,000, from Dec 23, 2026 at 11:05 AM".
     private func openingText(_ wallet: Wallet, amount: String) -> Text {
@@ -214,6 +237,7 @@ struct WalletBalanceRow: View {
     /// The chip's side length at the default text size.
     var iconSize: CGFloat = 46
     @Environment(\.locale) private var locale
+    @Environment(\.hidesAmounts) private var hidesAmounts
     /// At accessibility text sizes the balance moves under the name instead of squeezing it.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -264,10 +288,18 @@ struct WalletBalanceRow: View {
 
     private var balance: some View {
         let language = AppLanguage(locale: locale)
-        return Text(verbatim: MoneyFormatter.plainSigned(walletBalance.balance, language: language))
+        return Text(verbatim: mask.shown(MoneyFormatter.plainSigned(walletBalance.balance, language: language)))
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(Self.balanceMinimumScale)
-            .accessibilityLabel(Text(verbatim: MoneyFormatter.signedString(walletBalance.balance, language: language)))
+            .contentTransition(.opacity)
+            .accessibilityLabel(Text(verbatim: mask.spoken(MoneyFormatter.signedString(walletBalance.balance, language: language))))
+    }
+
+    // MARK: - Text
+
+    /// Hides the amounts while the owner wants that.
+    private var mask: AmountMask {
+        AmountMask(isHidden: hidesAmounts, language: AppLanguage(locale: locale))
     }
 }

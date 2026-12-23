@@ -30,6 +30,7 @@ struct IncomeDayList: View {
     /// Room for two digits; grows with Dynamic Type.
     @ScaledMetric(relativeTo: .subheadline) private var dayWidth: CGFloat = 22
     @Environment(\.locale) private var locale
+    @Environment(\.hidesAmounts) private var hidesAmounts
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.chartProgress) private var progress
 
@@ -45,7 +46,7 @@ struct IncomeDayList: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(verbatim: spokenName(row)))
-                .accessibilityValue(Text(verbatim: MoneyFormatter.string(row.amount, language: language)))
+                .accessibilityValue(Text(verbatim: mask.spoken(MoneyFormatter.string(row.amount, language: language))))
             }
         }
         .accessibilityElement(children: .contain)
@@ -80,10 +81,11 @@ struct IncomeDayList: View {
         return layout {
             Text(verbatim: CategoryDisplayName.name(for: row.category, language: language))
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(verbatim: MoneyFormatter.plain(row.amount, language: language))
+            Text(verbatim: mask.shown(MoneyFormatter.plain(row.amount, language: language)))
                 .fontWeight(.semibold)
                 .lineLimit(1)
                 .minimumScaleFactor(Self.amountMinimumScale)
+                .contentTransition(.opacity)
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
         }
@@ -99,6 +101,11 @@ struct IncomeDayList: View {
     }
 
     // MARK: - Text
+
+    /// Hides the amounts while the owner wants that.
+    private var mask: AmountMask {
+        AmountMask(isHidden: hidesAmounts, language: AppLanguage(locale: locale))
+    }
 
     private var language: AppLanguage {
         AppLanguage(locale: locale)

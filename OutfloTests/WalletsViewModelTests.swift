@@ -29,7 +29,11 @@ import Testing
     }
 
     private func makeViewModel() -> WalletsViewModel {
-        WalletsViewModel(getWalletBalances: container.getWalletBalances, changes: StoreChangeSignal(center: NotificationCenter()))
+        WalletsViewModel(
+            getWalletBalances: container.getWalletBalances,
+            settingsStore: container.makeSettingsStore(),
+            changes: StoreChangeSignal(center: NotificationCenter())
+        )
     }
 
     // MARK: - Tests
@@ -44,5 +48,20 @@ import Testing
         #expect(viewModel.hasLoaded)
         #expect(viewModel.balances.map(\.wallet.name) == ["BCA", "Arisan"])
         #expect(viewModel.total == 150_000)
+    }
+
+    @Test func amountVisibilityIsSharedAndStored() {
+        let store = container.makeSettingsStore()
+        let wallets = container.makeWalletsViewModel(settingsStore: store)
+        let detail = container.makeWalletDetailViewModel(walletID: UUID(), language: .english, settingsStore: store)
+        let summary = container.makeSummaryViewModel(settingsStore: store)
+        #expect(!wallets.hidesAmounts)
+
+        detail.toggleAmountVisibility()
+        #expect(wallets.hidesAmounts && detail.hidesAmounts && summary.hidesAmounts)
+        #expect(container.makeSettingsStore().settings.hidesAmounts)
+
+        summary.toggleAmountVisibility()
+        #expect(!wallets.hidesAmounts)
     }
 }

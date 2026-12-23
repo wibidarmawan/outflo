@@ -40,7 +40,7 @@ struct RootView: View {
         _receiptScanViewModel = State(initialValue: container.makeReceiptScanViewModel())
         _reviewViewModel = State(initialValue: container.makeReviewViewModel())
         _transactionsViewModel = State(initialValue: container.makeTransactionsViewModel())
-        _walletsViewModel = State(initialValue: container.makeWalletsViewModel())
+        _walletsViewModel = State(initialValue: container.makeWalletsViewModel(settingsStore: settingsStore))
         _settingsViewModel = State(initialValue: container.makeSettingsViewModel(settingsStore: settingsStore))
         _onboardingViewModel = State(initialValue: container.makeOnboardingViewModel(settingsStore: settingsStore))
         _whatsNewViewModel = State(
@@ -122,7 +122,11 @@ struct RootView: View {
 
     /// Builds a wallet screen's ViewModel in the language chosen now.
     private func makeWalletDetailViewModel(walletID: UUID) -> WalletDetailViewModel {
-        container.makeWalletDetailViewModel(walletID: walletID, language: settingsStore.settings.language)
+        container.makeWalletDetailViewModel(
+            walletID: walletID,
+            language: settingsStore.settings.language,
+            settingsStore: settingsStore
+        )
     }
 
     /// Builds Settings → Categories' ViewModel in the language chosen now.

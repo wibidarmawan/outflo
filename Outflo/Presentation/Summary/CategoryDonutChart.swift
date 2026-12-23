@@ -32,6 +32,7 @@ struct CategoryDonutChart: View {
     let onSelect: @MainActor (CategoryTotal) -> Void
     @State private var selectedAngle: Double?
     @Environment(\.locale) private var locale
+    @Environment(\.hidesAmounts) private var hidesAmounts
     @Environment(\.chartProgress) private var progress
 
     // MARK: - Body
@@ -86,7 +87,7 @@ struct CategoryDonutChart: View {
             ForEach(Array(summary.categories.enumerated()), id: \.offset) { _, item in
                 Rectangle()
                     .accessibilityLabel(CategoryDisplayName.name(for: item.category, language: language))
-                    .accessibilityValue(item.spokenValue(language: language))
+                    .accessibilityValue(item.spokenValue(mask: mask))
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction { onSelect(item) }
             }
@@ -97,17 +98,18 @@ struct CategoryDonutChart: View {
         // No visible "Spent" label (an eyebrow over the amount; Daily shows the total bare too).
         // VoiceOver still hears it as the label.
         VStack(spacing: 2) {
-            Text(verbatim: MoneyFormatter.compactTotal(summary.total, language: language))
+            Text(verbatim: mask.shown(MoneyFormatter.compactTotal(summary.total, language: language)))
                 .font(.title3.bold())
                 .foregroundStyle(Color(.ink))
                 .lineLimit(1)
-            Text(verbatim: average(MoneyFormatter.plainWhole(summary.averagePerDay, language: language), language: language)
+            Text(verbatim: average(mask.shown(MoneyFormatter.plainWhole(summary.averagePerDay, language: language)), language: language)
                 .replacing(Self.slash, with: Self.unbreakableSlash))
                 .font(.caption)
                 .foregroundStyle(Color(.inkSecondary))
                 .lineLimit(Self.averageLineLimit)
         }
         .monospacedDigit()
+        .contentTransition(.opacity)
         .minimumScaleFactor(Self.centerMinimumScale)
         .multilineTextAlignment(.center)
         .accessibilityElement(children: .ignore)
@@ -116,6 +118,11 @@ struct CategoryDonutChart: View {
     }
 
     // MARK: - Helpers
+
+    /// Hides the amounts while the owner wants that.
+    private var mask: AmountMask {
+        AmountMask(isHidden: hidesAmounts, language: AppLanguage(locale: locale))
+    }
 
     /// What VoiceOver calls the chart, for the kind shown.
     private var chartLabelKey: LocalizedStringKey {
@@ -145,9 +152,12 @@ struct CategoryDonutChart: View {
         return summary.categories.last
     }
 
-    /// The full total and average, with "Rp", for VoiceOver.
+    /// The full total and average, with "Rp", for VoiceOver; "Amount hidden" once while amounts are hidden.
     private func spokenTotal(language: AppLanguage) -> String {
-        let total = MoneyFormatter.string(summary.total, language: language)
+        let total = mask.spoken(MoneyFormatter.string(summary.total, language: language))
+        guard !mask.isHidden else {
+            return total
+        }
         let spokenAverage = average(MoneyFormatter.wholeString(summary.averagePerDay, language: language), language: language)
         return "\(total), \(spokenAverage)"
     }

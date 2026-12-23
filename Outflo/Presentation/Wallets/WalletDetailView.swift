@@ -49,7 +49,12 @@ struct WalletDetailView: View {
         List {
             if let balance = viewModel.balance {
                 Section {
-                    BalanceHeader(amount: balance.balance, captionKey: "wallet.balance.current", openingWallet: balance.wallet)
+                    BalanceHeader(
+                        amount: balance.balance,
+                        captionKey: "wallet.balance.current",
+                        openingWallet: balance.wallet,
+                        toggleAmounts: viewModel.toggleAmountVisibility
+                    )
                 }
                 .groundSections()
                 Group {
@@ -64,6 +69,7 @@ struct WalletDetailView: View {
                     .listSectionMargins(.horizontal, GroundRowInset.horizontal)
             }
         }
+        .environment(\.hidesAmounts, viewModel.hidesAmounts)
         .listStyle(.insetGrouped)
         .listSectionSpacing(Self.sectionSpacing)
         .groundBackground()

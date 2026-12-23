@@ -45,6 +45,7 @@ final class WalletDetailViewModel {
     @ObservationIgnored private let renameWallet: RenameWallet
     @ObservationIgnored private let updateWalletSourceApps: UpdateWalletSourceApps
     @ObservationIgnored private let deleteWallet: DeleteWallet
+    @ObservationIgnored private let settingsStore: AppSettingsStore
     @ObservationIgnored private let changes: StoreChangeSignal
     @ObservationIgnored private let calendar: Calendar
     private static let logger = Logger(subsystem: "com.wibisono.Outflo", category: "WalletDetailViewModel")
@@ -66,6 +67,7 @@ final class WalletDetailViewModel {
         renameWallet: RenameWallet,
         updateWalletSourceApps: UpdateWalletSourceApps,
         deleteWallet: DeleteWallet,
+        settingsStore: AppSettingsStore,
         changes: StoreChangeSignal,
         calendar: Calendar = .current
     ) {
@@ -79,6 +81,7 @@ final class WalletDetailViewModel {
         self.renameWallet = renameWallet
         self.updateWalletSourceApps = updateWalletSourceApps
         self.deleteWallet = deleteWallet
+        self.settingsStore = settingsStore
         self.changes = changes
         self.calendar = calendar
     }
@@ -105,6 +108,11 @@ final class WalletDetailViewModel {
         balance?.wallet.isBeforeOpeningBalance(transaction.date) ?? false
     }
 
+    /// True while the owner hides amounts on Summary and Wallets.
+    var hidesAmounts: Bool {
+        settingsStore.settings.hidesAmounts
+    }
+
     private var adjustedBalance: Decimal? {
         AmountInput.parse(adjustText, language: language)
     }
@@ -124,6 +132,11 @@ final class WalletDetailViewModel {
         } catch {
             Self.logger.error("Wallet failed: \(error.localizedDescription, privacy: .public)")
         }
+    }
+
+    /// Hides or shows amounts on Summary and Wallets, and remembers the choice.
+    func toggleAmountVisibility() {
+        settingsStore.update { $0.hidesAmounts.toggle() }
     }
 
     /// Prefills the adjust field with the current balance, or leaves it empty when the balance is negative.

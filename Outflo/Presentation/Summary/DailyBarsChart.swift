@@ -43,6 +43,7 @@ struct DailyBarsChart: View {
     /// Room under the plot for the day labels; grows with Dynamic Type.
     @ScaledMetric private var axisLabelHeight: CGFloat = 18
     @Environment(\.locale) private var locale
+    @Environment(\.hidesAmounts) private var hidesAmounts
     @Environment(\.calendar) private var calendar
     @Environment(\.chartProgress) private var progress
 
@@ -195,11 +196,17 @@ struct DailyBarsChart: View {
 
     // MARK: - Text
 
-    /// The day's total, then each category's part in the Summary list's order.
+    /// Hides the amounts while the owner wants that.
+    private var mask: AmountMask {
+        AmountMask(isHidden: hidesAmounts, language: AppLanguage(locale: locale))
+    }
+
+    /// The day's total, then each category's part in the Summary list's order; only the names while amounts are hidden.
     private func accessibilityValue(for day: DailyTotal, language: AppLanguage) -> String {
         let categoryParts = summary.categoryParts(of: day).map { part in
-            "\(CategoryDisplayName.name(for: part.category, language: language)) \(MoneyFormatter.string(part.amount, language: language))"
+            let name = CategoryDisplayName.name(for: part.category, language: language)
+            return mask.isHidden ? name : "\(name) \(MoneyFormatter.string(part.amount, language: language))"
         }
-        return ([MoneyFormatter.string(day.total, language: language)] + categoryParts).joined(separator: ", ")
+        return ([mask.spoken(MoneyFormatter.string(day.total, language: language))] + categoryParts).joined(separator: ", ")
     }
 }

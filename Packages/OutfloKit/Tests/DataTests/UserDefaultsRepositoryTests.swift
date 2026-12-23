@@ -61,6 +61,21 @@ import Testing
         #expect(reloaded.hasCompletedWalletSetup == false)
     }
 
+    @Test func hidesAmountsDefaultsToFalseAndRoundTrips() throws {
+        let defaults = try makeDefaults()
+        let repository = UserDefaultsSettingsRepository(defaults: defaults)
+        // Settings stored before the key existed.
+        defaults.set(AppLanguage.indonesian.rawValue, forKey: "outflo.settings.language")
+        var settings = repository.load()
+        #expect(settings.hidesAmounts == false)
+        #expect(settings.language == .indonesian)
+
+        settings.hidesAmounts = true
+        repository.save(settings)
+
+        #expect(repository.load() == settings)
+    }
+
     @Test func intakeStatusCountsIgnored() async throws {
         let defaults = try makeDefaults()
         let repository = UserDefaultsIntakeStatusRepository(defaults: defaults)

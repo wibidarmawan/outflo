@@ -129,13 +129,17 @@ extension AppContainer {
     }
 
     /// The Wallets tab's ViewModel.
-    func makeWalletsViewModel() -> WalletsViewModel {
-        WalletsViewModel(getWalletBalances: getWalletBalances, changes: StoreChangeSignal())
+    func makeWalletsViewModel(settingsStore: AppSettingsStore) -> WalletsViewModel {
+        WalletsViewModel(getWalletBalances: getWalletBalances, settingsStore: settingsStore, changes: StoreChangeSignal())
     }
 
     /// The ViewModel of one wallet's screen.
     /// - Parameter language: decides the adjusted balance's separators.
-    func makeWalletDetailViewModel(walletID: UUID, language: AppLanguage) -> WalletDetailViewModel {
+    func makeWalletDetailViewModel(
+        walletID: UUID,
+        language: AppLanguage,
+        settingsStore: AppSettingsStore
+    ) -> WalletDetailViewModel {
         WalletDetailViewModel(
             walletID: walletID,
             language: language,
@@ -147,6 +151,7 @@ extension AppContainer {
             renameWallet: renameWallet,
             updateWalletSourceApps: updateWalletSourceApps,
             deleteWallet: deleteWallet,
+            settingsStore: settingsStore,
             changes: StoreChangeSignal(),
             calendar: calendar
         )
