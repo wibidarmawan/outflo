@@ -363,12 +363,11 @@ private struct HowItWorksIllustration: View {
                         .foregroundStyle(Color(.inkSecondary))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text(verbatim: MoneyFormatter.plain(Self.sampleAmount, language: language))
+                Text(TransactionRow.signedAmount(Self.sampleAmount, kind: .expense, language: language))
                     .fontWeight(.semibold)
                     .monospacedDigit()
                     .lineLimit(1)
                     .layoutPriority(1)
-                    .accessibilityLabel(Text(verbatim: MoneyFormatter.string(Self.sampleAmount, language: language)))
             }
             .foregroundStyle(Color(.ink))
             .padding()

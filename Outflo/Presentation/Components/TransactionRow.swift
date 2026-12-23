@@ -160,9 +160,8 @@ struct TransactionRow: View {
     @ViewBuilder
     private func amountText(language: AppLanguage) -> some View {
         if let amount = transaction.amount {
-            Text(verbatim: Self.amountString(amount, kind: transaction.kind, language: language))
-                .foregroundStyle(transaction.kind == .income ? Color(.incomeText) : Color(.ink))
-                .accessibilityLabel(Text(verbatim: Self.spokenAmountString(amount, kind: transaction.kind, language: language)))
+            Text(Self.signedAmount(amount, kind: transaction.kind, language: language))
+                .foregroundStyle(Color(.ink))
         } else {
             Text(verbatim: "—")
                 .foregroundStyle(Color(.inkSecondary))
@@ -201,21 +200,21 @@ struct TransactionRow: View {
         [date.formatted(format.locale(locale)), walletName].compactMap(\.self).joined(separator: detailSeparator)
     }
 
-    /// The amount without "Rp": income gets "+"; an adjustment is signed ("+5,000" / "−5,000"); everything else is plain.
-    static func amountString(_ amount: Decimal, kind: TransactionKind?, language: AppLanguage) -> String {
-        sign(of: amount, kind: kind) + MoneyFormatter.plain(magnitude(of: amount, kind: kind), language: language)
-    }
-
-    /// The same amount with "Rp", for VoiceOver.
-    static func spokenAmountString(_ amount: Decimal, kind: TransactionKind?, language: AppLanguage) -> String {
-        sign(of: amount, kind: kind) + MoneyFormatter.string(magnitude(of: amount, kind: kind), language: language)
+    /// The amount with "Rp" and a colored sign: "−Rp35,000" for an expense, "+Rp35,000" for income.
+    /// An adjustment is signed by its direction; a transfer or an unknown kind has no sign.
+    static func signedAmount(_ amount: Decimal, kind: TransactionKind?, language: AppLanguage) -> AttributedString {
+        let signText = sign(of: amount, kind: kind)
+        var coloredSign = AttributedString(signText)
+        coloredSign.foregroundColor = signText == plusSign ? Color(.incomeText) : Color(.expenseText)
+        return coloredSign + AttributedString(MoneyFormatter.string(magnitude(of: amount, kind: kind), language: language))
     }
 
     private static func sign(of amount: Decimal, kind: TransactionKind?) -> String {
         switch kind {
         case .income: plusSign
         case .adjustment: amount < 0 ? minusSign : plusSign
-        case .expense, .transfer, nil: ""
+        case .expense: minusSign
+        case .transfer, nil: ""
         }
     }
 

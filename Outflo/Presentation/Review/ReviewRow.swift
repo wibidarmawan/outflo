@@ -114,11 +114,10 @@ struct ReviewRow: View {
     @ViewBuilder
     private var amountText: some View {
         if let amount = transaction.amount {
-            Text(verbatim: TransactionRow.amountString(amount, kind: transaction.kind, language: language))
+            Text(TransactionRow.signedAmount(amount, kind: transaction.kind, language: language))
                 .lineLimit(1)
                 .minimumScaleFactor(Self.amountMinimumScale)
-                .foregroundStyle(transaction.kind == .income ? Color(.incomeText) : Color(.ink))
-                .accessibilityLabel(Text(verbatim: TransactionRow.spokenAmountString(amount, kind: transaction.kind, language: language)))
+                .foregroundStyle(Color(.ink))
         } else {
             Text(verbatim: "—")
                 .foregroundStyle(Color(.inkSecondary))
