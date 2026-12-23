@@ -84,11 +84,16 @@ public extension Wallet {
         }
     }
 
+    /// True when something dated `date` came before the opening balance, which already includes it.
+    func isBeforeOpeningBalance(_ date: Date) -> Bool {
+        date < balanceStartDate
+    }
+
     /// The opening balance plus the effects of the transactions dated on or after `balanceStartDate`.
     /// - Parameter transactions: Every stored transaction; uncounted and unrelated ones add nothing.
     func balance(applying transactions: [Transaction]) -> Decimal {
         transactions
-            .filter { $0.date >= balanceStartDate }
+            .filter { !isBeforeOpeningBalance($0.date) }
             .reduce(openingBalance) { $0 + $1.balanceEffect(on: id) }
     }
 }

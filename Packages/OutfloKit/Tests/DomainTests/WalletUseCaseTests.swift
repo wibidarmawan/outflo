@@ -140,6 +140,13 @@ import Testing
         #expect(balances.first { $0.wallet.id == destination.id }?.balance == 30_000)
     }
 
+    @Test func onlyDatesBeforeTheStartAreBeforeTheOpeningBalance() {
+        let wallet = makeWallet(openingBalance: 100_000)
+        #expect(wallet.isBeforeOpeningBalance(startDate.addingTimeInterval(-1)))
+        #expect(!wallet.isBeforeOpeningBalance(startDate))
+        #expect(!wallet.isBeforeOpeningBalance(startDate.addingTimeInterval(1)))
+    }
+
     @Test func getWalletsOrdersByTypeThenName() async throws {
         let wallets = FakeWalletRepository([
             makeWallet(name: "Arisan", type: .other),

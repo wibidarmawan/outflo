@@ -3674,6 +3674,38 @@
         }
       }
     },
+    "wallet.balance.opening %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening balance %1$@, from %2$@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saldo awal %1$@, sejak %2$@"
+          }
+        }
+      }
+    },
+    "wallet.beforeOpening" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before opening balance, not counted"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sebelum saldo awal, tidak dihitung"
+          }
+        }
+      }
+    },
     "wallet.delete" : {
       "localizations" : {
         "en" : {

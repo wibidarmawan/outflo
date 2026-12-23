@@ -24,6 +24,7 @@ struct TransactionRow: View {
     private static let amountMinimumScale: CGFloat = 0.6
     private static let transferSymbol = "arrow.left.arrow.right"
     private static let adjustmentSymbol = "slider.horizontal.3"
+    private static let beforeOpeningBalanceSymbol = "info.circle"
     private static let transferArrow = " → "
     private static let plusSign = "+"
     /// The typographic minus (U+2212), which lines up with the plus sign in tabular digits.
@@ -44,6 +45,7 @@ struct TransactionRow: View {
     private let wallets: [UUID: Wallet]
     private let dateFormat: Date.FormatStyle
     private let headline: Headline
+    private let isBeforeOpeningBalance: Bool
     @Environment(\.locale) private var locale
     /// At accessibility text sizes the amount moves under the text instead of squeezing it.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -53,18 +55,21 @@ struct TransactionRow: View {
     ///   - wallets: every wallet by id, for the wallet name and a transfer's title; empty hides them.
     ///   - dateFormat: `dayAndTime` by default; `timeOnly` under a day header.
     ///   - headline: `.category` by default; `.note` when the screen title already names the category.
+    ///   - isBeforeOpeningBalance: true in a wallet's history when the wallet's balance leaves this transaction out.
     init(
         transaction: Domain.Transaction,
         category: Domain.Category?,
         wallets: [UUID: Wallet] = [:],
         dateFormat: Date.FormatStyle = TransactionRow.dayAndTime,
-        headline: Headline = .category
+        headline: Headline = .category,
+        isBeforeOpeningBalance: Bool = false
     ) {
         self.transaction = transaction
         self.category = category
         self.wallets = wallets
         self.dateFormat = dateFormat
         self.headline = headline
+        self.isBeforeOpeningBalance = isBeforeOpeningBalance
     }
 
     // MARK: - Body
@@ -83,6 +88,10 @@ struct TransactionRow: View {
                     noteHeadlineLines(language: language)
                 } else {
                     categoryHeadlineLines(language: language)
+                }
+                // One that isn't counted at all already says so.
+                if isBeforeOpeningBalance && transaction.isCounted {
+                    beforeOpeningBalanceLine
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -130,6 +139,15 @@ struct TransactionRow: View {
         } else {
             detailLine(language: language, isHeadline: true)
         }
+    }
+
+    /// Not `Attention`: the balance is right and nothing has to be checked.
+    private var beforeOpeningBalanceLine: some View {
+        Label("wallet.beforeOpening", systemImage: Self.beforeOpeningBalanceSymbol)
+            .labelStyle(CompactLabelStyle())
+            .font(.subheadline)
+            .foregroundStyle(Color(.inkSecondary))
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func detailLine(note: String? = nil, language: AppLanguage, isHeadline: Bool = false) -> some View {

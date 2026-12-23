@@ -85,6 +85,36 @@ import Testing
         #expect(try await container.getWallets().map(\.id) == [used.id])
     }
 
+    @Test func detailMarksIncomeFromBeforeTheOpeningBalance() async throws {
+        let wallet = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 1_000_000)
+        let older = Transaction(
+            amount: 10_941_000,
+            date: now.addingTimeInterval(-60),
+            status: .confirmed,
+            source: .manual,
+            parseResult: .ok,
+            createdAt: now,
+            kind: .income,
+            walletID: wallet.id
+        )
+        let newer = Transaction(
+            amount: 350_000,
+            date: now,
+            status: .confirmed,
+            source: .manual,
+            parseResult: .ok,
+            createdAt: now,
+            kind: .income,
+            walletID: wallet.id
+        )
+        let viewModel = makeViewModel(walletID: wallet.id)
+
+        await viewModel.load()
+
+        #expect(viewModel.isBeforeOpeningBalance(older))
+        #expect(!viewModel.isBeforeOpeningBalance(newer))
+    }
+
     @Test func detailShowsTransfersIntoWallet() async throws {
         let bca = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 100_000)
         let gopay = try #require(WalletPresets.preset(key: "gopay"))
