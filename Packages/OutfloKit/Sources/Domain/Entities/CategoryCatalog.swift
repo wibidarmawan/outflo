@@ -15,16 +15,29 @@ public enum CategoryCatalog {
     /// The symbol for any category outside the known myBCA set.
     public static let defaultSymbolName = "tag.fill"
 
-    /// Colors given to new categories, in order.
-    public static let rotation: [CategoryColorKey] = [.pink, .teal, .indigo]
+    /// Colors given to new categories, in order; no expense preset uses them.
+    /// Each one is as far as possible from the ones before it; the one nearest to the red for deleting comes last.
+    public static let rotation: [CategoryColorKey] = [
+        .orchid, .plum, .fuchsia, .mint, .rosewood, .blush, .emerald, .stone, .tangerine,
+        .pine, .violet, .cyan, .lilac, .sky, .mustard, .periwinkle, .mauve, .wine,
+    ]
 
     private static let knownStyles: [String: Style] = [
-        "Business Expense": (.purple, "briefcase.fill"),
+        "Business Expense": (.tan, "briefcase.fill"),
         "Groceries": (.green, "cart.fill"),
         "Food & Beverage": (.orange, "fork.knife"),
         "Transportation": (.blue, "car.fill"),
         "Utilities": (.yellow, "bolt.fill"),
     ]
+
+    /// The color of a category myBCA created, or nil for any other.
+    /// The symbol tells it from an owner's category of the same name, since the migration makes both the owner's.
+    static func knownColorKey(name: String, symbolName: String) -> CategoryColorKey? {
+        guard let known = knownStyles[name], known.symbolName == symbolName else {
+            return nil
+        }
+        return known.colorKey
+    }
 
     /// Returns the style for a new category named `name`.
     /// - Parameter existing: the categories that already exist, used to pick the next rotation color.

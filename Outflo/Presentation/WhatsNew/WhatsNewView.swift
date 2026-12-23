@@ -12,8 +12,7 @@ import SwiftUI
 struct WhatsNewView: View {
     // MARK: - Constants
 
-    private static let chipSize: CGFloat = 44
-    private static let cardCornerRadius: CGFloat = 20
+    private static let chipSize: CGFloat = 46
 
     // MARK: - Properties
 
@@ -30,6 +29,7 @@ struct WhatsNewView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text("whatsNew.title")
                     .font(.largeTitle.bold())
+                    .foregroundStyle(Color(.ink))
 
                 stepContent
                     .id(viewModel.step)
@@ -69,12 +69,12 @@ struct WhatsNewView: View {
         switch viewModel.step {
         case .wallet:
             Text("whatsNew.wallet.body")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(.inkSecondary))
             walletCard
                 .padding(.top, 16)
         case .categories:
             Text("whatsNew.categories.body")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(.inkSecondary))
             CategoryPresetGrid(selection: $viewModel.selection)
                 .padding(.top, 8)
                 .disabled(viewModel.isFinishing)
@@ -90,28 +90,31 @@ struct WhatsNewView: View {
                 WalletIcon(colorKey: WalletPresets.bca.colorKey, symbolName: WalletPresets.bca.symbolName, size: Self.chipSize)
                 Text(verbatim: WalletDisplayName.name(forPreset: WalletPresets.bca, language: AppLanguage(locale: locale)))
                     .font(.title3.weight(.semibold))
+                    .foregroundStyle(Color(.ink))
             }
             Divider()
+                .overlay(Color(.hairline))
             VStack(alignment: .leading, spacing: 4) {
                 Text("wallet.balance.current")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(.subheadline)
+                    .foregroundStyle(Color(.inkSecondary))
                     .accessibilityHidden(true)
                 HStack(spacing: 4) {
                     Text(verbatim: "Rp")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color(.inkSecondary))
                         .accessibilityHidden(true)
                     TextField("form.amount.placeholder", text: $viewModel.balanceText)
                         .keyboardType(.decimalPad)
                         .focused($isBalanceFocused)
                         .accessibilityLabel(Text("wallet.balance.current"))
+                        .foregroundStyle(Color(.ink))
                 }
                 .font(.title2.weight(.semibold))
                 .monospacedDigit()
             }
         }
         .padding()
-        .background(Color(.surface), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
+        .background(Color(.surface), in: .rect(cornerRadius: SurfaceRadius.card, style: .continuous))
         .disabled(viewModel.isFinishing)
     }
 
@@ -121,9 +124,10 @@ struct WhatsNewView: View {
             Task { await finishCurrentStep() }
         } label: {
             Text("whatsNew.continue")
+                .fontWeight(.semibold)
                 .frame(maxWidth: .infinity)
-                // The fill is the accent tint, so the title takes the background color to stay readable.
-                .foregroundStyle(.background)
+                // On the accent fill the title takes the background color; a disabled button has no such fill.
+                .foregroundStyle(isContinueDisabled ? Color(.inkSecondary) : Color(.ground))
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)

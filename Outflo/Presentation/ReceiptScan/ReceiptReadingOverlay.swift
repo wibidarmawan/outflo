@@ -12,7 +12,6 @@ struct ReceiptReadingOverlay: View {
     // MARK: - Constants
 
     private static let dimOpacity = 0.4
-    private static let cardCornerRadius: CGFloat = 20
     private static let cardPadding: CGFloat = 24
 
     // MARK: - Body
@@ -24,8 +23,9 @@ struct ReceiptReadingOverlay: View {
             ProgressView("scan.reading")
                 .controlSize(.large)
                 .multilineTextAlignment(.center)
+                .foregroundStyle(Color(.ink))
                 .padding(Self.cardPadding)
-                .background(Color(.surface), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
+                .background(Color(.surface), in: .rect(cornerRadius: SurfaceRadius.card, style: .continuous))
                 .padding(Self.cardPadding)
         }
         .accessibilityAddTraits(.isModal)

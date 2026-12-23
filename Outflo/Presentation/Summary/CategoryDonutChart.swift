@@ -15,11 +15,14 @@ struct CategoryDonutChart: View {
 
     private static let innerRadiusRatio: CGFloat = 0.72
     private static let angularInset: CGFloat = 1.5
-    /// How much of the hollow center's width the total may use.
-    private static let centerWidthRatio: CGFloat = 0.82
+    /// How much of the hollow center's width the text may use; the average sits low, where the circle is narrower.
+    private static let centerWidthRatio: CGFloat = 0.7
     private static let centerMinimumScale: CGFloat = 0.5
     private static let averageLineLimit = 2
     private static let averageKey = "summary.averagePerDay %@"
+    private static let slash = "/"
+    /// The slash with a word joiner, so "128,317/day" never breaks after it.
+    private static let unbreakableSlash = "/\u{2060}"
 
     // MARK: - Properties
 
@@ -45,6 +48,8 @@ struct CategoryDonutChart: View {
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
         }
+        // A container of its own, or the center's sort priority puts it before the whole screen.
+        .accessibilityElement(children: .contain)
     }
 
     // MARK: - Subviews
@@ -56,7 +61,7 @@ struct CategoryDonutChart: View {
                 innerRadius: .ratio(Self.innerRadiusRatio),
                 angularInset: Self.angularInset
             )
-            .foregroundStyle(CategoryStyle.color(item.category?.colorKey))
+            .foregroundStyle(CategoryStyle.color(item.category?.displayColorKey))
         }
         .chartLegend(.hidden)
         .chartAngleSelection(value: $selectedAngle)
@@ -96,7 +101,8 @@ struct CategoryDonutChart: View {
                 .font(.title3.bold())
                 .foregroundStyle(Color(.ink))
                 .lineLimit(1)
-            Text("summary.averagePerDay \(MoneyFormatter.plainWhole(summary.averagePerDay, language: language))")
+            Text(verbatim: average(MoneyFormatter.plainWhole(summary.averagePerDay, language: language), language: language)
+                .replacing(Self.slash, with: Self.unbreakableSlash))
                 .font(.caption)
                 .foregroundStyle(Color(.inkSecondary))
                 .lineLimit(Self.averageLineLimit)
@@ -142,7 +148,12 @@ struct CategoryDonutChart: View {
     /// The full total and average, with "Rp", for VoiceOver.
     private func spokenTotal(language: AppLanguage) -> String {
         let total = MoneyFormatter.string(summary.total, language: language)
-        let average = MoneyFormatter.wholeString(summary.averagePerDay, language: language)
-        return "\(total), \(String(format: Localizer.string(Self.averageKey, language: language), average))"
+        let spokenAverage = average(MoneyFormatter.wholeString(summary.averagePerDay, language: language), language: language)
+        return "\(total), \(spokenAverage)"
+    }
+
+    /// "avg 128,317/day", with `amount` already formatted.
+    private func average(_ amount: String, language: AppLanguage) -> String {
+        String(format: Localizer.string(Self.averageKey, language: language), amount)
     }
 }

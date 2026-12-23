@@ -57,8 +57,7 @@ struct RootView: View {
                     viewModel: summaryViewModel,
                     scanViewModel: receiptScanViewModel,
                     makeTransactionsViewModel: container.makeCategoryTransactionsViewModel(scope:),
-                    makeFormViewModel: makeFormViewModel,
-                    openReview: { selectedTab = .review }
+                    makeFormViewModel: makeFormViewModel
                 )
             }
             Tab("tab.review", systemImage: "checkmark.circle", value: AppTab.review) {

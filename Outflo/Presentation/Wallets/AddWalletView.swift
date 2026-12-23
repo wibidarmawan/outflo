@@ -37,6 +37,7 @@ struct AddWalletView: View {
                         // A one-entry group (Cash, Other) would repeat its row's name as its header.
                         if group.entries.count > 1 {
                             Text(WalletTypeText.key(for: group.type))
+                                .foregroundStyle(Color(.inkSecondary))
                         }
                     }
                 }
@@ -54,6 +55,7 @@ struct AddWalletView: View {
                     Button("form.cancel", role: .cancel) {
                         dismiss()
                     }
+                    .tint(Color(.ink))
                 }
             }
         }
@@ -89,6 +91,7 @@ private struct EntryLabel: View {
         HStack(spacing: 12) {
             EntryIcon(entry: entry)
             Text(verbatim: EntryName.name(for: entry, language: AppLanguage(locale: locale)))
+                .foregroundStyle(Color(.ink))
         }
     }
 }
@@ -126,6 +129,10 @@ private enum EntryName {
 
 /// The chosen entry, its name (required only for a custom wallet) and its current balance.
 private struct WalletDetailsForm: View {
+    // MARK: - Constants
+
+    private static let iconSize: CGFloat = 46
+
     // MARK: - Properties
 
     @Bindable var viewModel: AddWalletViewModel
@@ -133,58 +140,47 @@ private struct WalletDetailsForm: View {
     let onSaved: () -> Void
     @State private var isSaving = false
     @State private var failureKey: LocalizedStringKey?
-    @FocusState private var focusedField: Field?
+    @FocusState private var isNameFocused: Bool
+    @FocusState private var isBalanceFocused: Bool
     @Environment(\.locale) private var locale
-
-    private enum Field {
-        case name, balance
-    }
 
     // MARK: - Body
 
     var body: some View {
         Form {
-            Group {
-                Section {
-                    HStack(spacing: 12) {
-                        EntryIcon(entry: entry, size: 44)
-                        TextField(text: $viewModel.name, prompt: namePrompt) {
-                            Text("wallet.name")
-                        }
-                        .font(.title3.weight(.semibold))
-                        .textInputAutocapitalization(.words)
-                        .focused($focusedField, equals: .name)
+            Section {
+                HStack(spacing: 12) {
+                    EntryIcon(entry: entry, size: Self.iconSize)
+                    TextField(text: $viewModel.name, prompt: namePrompt) {
+                        Text("wallet.name")
                     }
-                } header: {
-                    Text("wallet.name")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Color(.ink))
+                    .textInputAutocapitalization(.words)
+                    .focused($isNameFocused)
                 }
-                Section {
-                    HStack(spacing: 4) {
-                        Text(verbatim: "Rp")
-                            .foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
-                        TextField("form.amount.placeholder", text: $viewModel.balanceText)
-                            .keyboardType(.decimalPad)
-                            .focused($focusedField, equals: .balance)
-                            .accessibilityLabel(Text("wallet.balance.current"))
-                    }
-                    .font(.title2.weight(.semibold))
-                    .monospacedDigit()
-                } header: {
-                    Text("wallet.balance.current")
-                }
+            } header: {
+                Text("wallet.name")
+                    .foregroundStyle(Color(.inkSecondary))
             }
             .surfaceRows()
+            Section {
+                AmountField(text: $viewModel.balanceText, isFocused: $isBalanceFocused, labelKey: "wallet.balance.current")
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            } header: {
+                Text("wallet.balance.current")
+                    .foregroundStyle(Color(.inkSecondary))
+            }
         }
         .groundBackground()
         .navigationTitle(Text(verbatim: EntryName.name(for: entry, language: AppLanguage(locale: locale))))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("form.add") {
+                SheetPrimaryButton(titleKey: "form.add", isEnabled: viewModel.canSave && !isSaving) {
                     Task { await save() }
                 }
-                .disabled(!viewModel.canSave || isSaving)
             }
         }
         .alert(failureKey ?? "form.error.save", isPresented: isShowingFailure) {
@@ -193,7 +189,11 @@ private struct WalletDetailsForm: View {
         .disabled(isSaving)
         .onAppear {
             viewModel.select(entry)
-            focusedField = viewModel.isCustom ? .name : .balance
+            if viewModel.isCustom {
+                isNameFocused = true
+            } else {
+                isBalanceFocused = true
+            }
         }
     }
 

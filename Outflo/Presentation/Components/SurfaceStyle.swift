@@ -58,6 +58,13 @@ extension View {
             ))
     }
 
+    /// Puts whole sections of a grouped list straight on the ground.
+    /// They reach the screen's edges, because the list rounds a section's corners and would cut text that starts there.
+    func groundSections() -> some View {
+        listSectionMargins(.horizontal, 0)
+            .groundRows()
+    }
+
     /// Makes each list row its own `Surface` card on the ground; apply it to rows of a plain list.
     func cardRows() -> some View {
         listRowBackground(

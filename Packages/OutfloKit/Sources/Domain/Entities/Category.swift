@@ -13,7 +13,7 @@ public struct Category: Equatable, Identifiable, Sendable {
     /// The unique display name, e.g. "Food & Beverage".
     public let name: String
     public let origin: CategoryOrigin
-    /// The color assigned when the category was created; it never changes.
+    /// The color assigned when the category was created; it never changes. Screens show `displayColorKey`.
     public let colorKey: CategoryColorKey
     public let symbolName: String
     /// Whether the category is for expenses or for income.
@@ -59,6 +59,13 @@ public extension Category {
         origin != .bca && !isOther
     }
 
+    /// The color to show: a preset's own color, also for an old myBCA category; otherwise the stored one.
+    var displayColorKey: CategoryColorKey {
+        CategoryPresets.preset(key: presetKey, kind: kind)?.colorKey
+            ?? CategoryCatalog.knownColorKey(name: name, symbolName: symbolName)
+            ?? colorKey
+    }
+
     /// Whether this category represents the given preset.
     func matches(_ preset: CategoryPreset) -> Bool {
         kind == preset.kind && presetKey == preset.key
@@ -77,5 +84,11 @@ public enum CategoryKind: String, CaseIterable, Sendable {
 
 /// The palette color a category is drawn with; the raw value is stored, so cases are never renamed.
 public enum CategoryColorKey: String, CaseIterable, Sendable {
+    /// Used by presets and wallets.
     case purple, green, orange, blue, yellow, pink, teal, indigo
+    /// Used by presets only.
+    case magenta, tan, olive, brown
+    /// Given to new categories, in `CategoryCatalog.rotation` order.
+    case orchid, plum, fuchsia, mint, rosewood, blush, emerald, stone, tangerine
+    case pine, violet, cyan, lilac, sky, mustard, periwinkle, mauve, wine
 }

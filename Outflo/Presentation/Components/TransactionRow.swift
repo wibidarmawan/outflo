@@ -20,8 +20,6 @@ struct TransactionRow: View {
     /// Starts with a no-break space, so a wrapped line never begins with the dot.
     fileprivate static let detailSeparator = "\u{00A0}· "
     private static let iconSize: CGFloat = 40
-    /// Long names wrap once at large text sizes instead of being cut.
-    private static let titleLineLimit = 2
     /// Lets a very long amount shrink instead of losing its last digits.
     private static let amountMinimumScale: CGFloat = 0.6
     private static let transferSymbol = "arrow.left.arrow.right"
@@ -114,7 +112,7 @@ struct TransactionRow: View {
         title(language: language)
             .font(.body.weight(.semibold))
             .foregroundStyle(Color(.ink))
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : Self.titleLineLimit)
+            // Long names wrap instead of being cut.
             .fixedSize(horizontal: false, vertical: true)
         detailLine(note: transaction.note, language: language)
     }
@@ -146,6 +144,7 @@ struct TransactionRow: View {
     private func title(language: AppLanguage) -> some View {
         if transaction.amount == nil {
             NeedsCheckLabel()
+                .labelStyle(CompactLabelStyle())
         } else {
             switch transaction.kind {
             case .transfer:
@@ -328,6 +327,7 @@ private struct TransactionDetailLine: View {
 
     private var notCountedLabel: some View {
         NeedsCheckLabel("transactions.notCounted")
+            .labelStyle(CompactLabelStyle())
             .foregroundStyle(Color(.attention))
             .fixedSize(horizontal: false, vertical: true)
     }

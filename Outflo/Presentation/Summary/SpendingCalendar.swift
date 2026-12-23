@@ -17,6 +17,7 @@ struct SpendingCalendar: View {
     private static let cellTextSpacing: CGFloat = 1
     private static let cellTextInset: CGFloat = 2
     private static let amountMinimumScale: CGFloat = 0.6
+    private static let weekdayMinimumScale: CGFloat = 0.7
     /// A sliding month travels this much further than its own width, so it also crosses the screen's margin.
     private static let slideMargin: CGFloat = 20
 
@@ -55,6 +56,7 @@ struct SpendingCalendar: View {
                     .font(.caption)
                     .foregroundStyle(Color(.inkSecondary))
                     .lineLimit(1)
+                    .minimumScaleFactor(Self.weekdayMinimumScale)
                     .frame(maxWidth: .infinity)
             }
         }

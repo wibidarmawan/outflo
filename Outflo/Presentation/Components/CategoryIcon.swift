@@ -33,7 +33,7 @@ struct CategoryIcon: View {
     ///   - size: the side length at the default text size; it scales with Dynamic Type.
     init(category: Domain.Category?, size: CGFloat = 28) {
         self.category = category
-        colorKey = category?.colorKey
+        colorKey = category?.displayColorKey
         symbolName = category?.symbolName ?? Self.missingSymbol
         isDecorative = false
         baseSize = size

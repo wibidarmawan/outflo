@@ -1645,6 +1645,22 @@
         }
       }
     },
+    "onboarding.page %lld %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page %lld of %lld"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halaman %lld dari %lld"
+          }
+        }
+      }
+    },
     "onboarding.sample.app" : {
       "localizations" : {
         "en" : {
@@ -2983,6 +2999,7 @@
       }
     },
     "summary.averagePerDay %@" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3379,56 +3396,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hari ini"
-          }
-        }
-      }
-    },
-    "summary.toReview %lld" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld transaction to review"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld transactions to review"
-                }
-              }
-            }
-          }
-        },
-        "id" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld transaksi perlu dikonfirmasi"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "summary.toReview.hint" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opens the Review tab."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Membuka tab Konfirmasi."
           }
         }
       }

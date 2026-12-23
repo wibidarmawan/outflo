@@ -17,8 +17,6 @@ struct CategoryLegend: View {
     private static let dotRadius: CGFloat = 3
     private static let dotSpacing: CGFloat = 8
     private static let lineSpacing: CGFloat = 1
-    /// Long names the owner typed wrap instead of being cut off.
-    private static let nameLineLimit = 2
     private static let minimumTextScale: CGFloat = 0.7
     private static let shareSeparator = " · "
 
@@ -50,14 +48,13 @@ struct CategoryLegend: View {
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: Self.dotSpacing) {
                 RoundedRectangle(cornerRadius: Self.dotRadius, style: .continuous)
-                    .fill(CategoryStyle.color(item.category?.colorKey))
+                    .fill(CategoryStyle.color(item.category?.displayColorKey))
                     .frame(width: Self.dotSize, height: Self.dotSize)
                 VStack(alignment: .leading, spacing: Self.lineSpacing) {
                     Text(verbatim: name)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color(.ink))
-                        .lineLimit(Self.nameLineLimit)
-                    Text(amountAndShare(item, language: language))
+                    amountAndShare(item, language: language)
                         .font(.footnote)
                         .foregroundStyle(Color(.inkSecondary))
                         .monospacedDigit()
@@ -73,13 +70,26 @@ struct CategoryLegend: View {
         .accessibilityValue(Text(verbatim: item.spokenValue(language: language)))
     }
 
+    /// "812,400 · 36.4%", or the share under the amount when a long amount leaves it no room.
+    private func amountAndShare(_ item: CategoryTotal, language: AppLanguage) -> some View {
+        let amount = amountText(item, language: language)
+        let share = item.shareText(language: language)
+        return ViewThatFits(in: .horizontal) {
+            Text(amount + AttributedString(Self.shareSeparator + share))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(amount)
+                Text(verbatim: share)
+            }
+        }
+    }
+
     // MARK: - Text
 
-    /// "812,400 · 36.4%", with the amount in the main text color.
-    private func amountAndShare(_ item: CategoryTotal, language: AppLanguage) -> AttributedString {
+    /// The amount in the main text color.
+    private func amountText(_ item: CategoryTotal, language: AppLanguage) -> AttributedString {
         var amount = AttributedString(MoneyFormatter.plain(item.total, language: language))
         amount.inlinePresentationIntent = .stronglyEmphasized
         amount.foregroundColor = Color(.ink)
-        return amount + AttributedString(Self.shareSeparator + item.shareText(language: language))
+        return amount
     }
 }

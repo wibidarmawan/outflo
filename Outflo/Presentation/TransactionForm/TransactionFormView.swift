@@ -19,6 +19,8 @@ struct TransactionFormView: View {
     private static let storeLineLimit = 1...3
     /// Between a field's caption and its text.
     private static let captionSpacing: CGFloat = 4
+    /// Lets the title shrink at large text sizes instead of being cut between the two buttons.
+    private static let titleMinimumScale: CGFloat = 0.5
 
     // MARK: - Properties
 
@@ -116,6 +118,7 @@ struct TransactionFormView: View {
                     .listRowBackground(Color.clear)
             } footer: {
                 Text("form.scan.check")
+                    .foregroundStyle(Color(.inkSecondary))
             }
         }
     }
@@ -192,6 +195,7 @@ struct TransactionFormView: View {
                     .textSelection(.enabled)
             } header: {
                 NeedsCheckLabel()
+                    .foregroundStyle(Color(.inkSecondary))
             }
         }
     }
@@ -311,6 +315,14 @@ struct TransactionFormView: View {
                 dismiss()
             }
             .tint(Color(.ink))
+        }
+        ToolbarItem(placement: .principal) {
+            Text(titleKey)
+                .font(.headline)
+                .foregroundStyle(Color(.ink))
+                .lineLimit(1)
+                .minimumScaleFactor(Self.titleMinimumScale)
+                .accessibilityAddTraits(.isHeader)
         }
         ToolbarItem(placement: .confirmationAction) {
             Button {

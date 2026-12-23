@@ -31,7 +31,7 @@ import Testing
             ("HeatExpense1", Color(.heatExpense1), 0xDBE2FF, 0x1D2A5E),
             ("HeatExpense5", Color(.heatExpense5), 0x0C23A8, 0xDBE2FF),
             ("HeatIncome5", Color(.heatIncome5), 0x0B7540, 0xA6F3C5),
-            ("CategoryBlue", Color(.categoryBlue), 0x0C96BA, 0x52C8EE),
+            ("CategoryBlue", Color(.categoryBlue), 0x269BBA, 0x269BBA),
         ]
         for entry in expected {
             expectColor(entry.color, equals: theme == .dark ? entry.dark : entry.light, in: theme, entry.name)
@@ -75,6 +75,18 @@ import Testing
         #expect(contrast(Color(.inkSecondary), Color(.surface), in: theme) >= Self.textContrast)
         #expect(contrast(Color(.incomeText), Color(.surface), in: theme) >= Self.textContrast)
         #expect(contrast(Color(.attention), Color(.surface), in: theme) >= Self.textContrast)
+    }
+
+    /// A category keeps its color when the theme changes (owner's call, 2026-12-23).
+    @Test(arguments: CategoryColorKey.allCases)
+    func categoryColorIsTheSameInBothThemes(key: CategoryColorKey) {
+        let color = CategoryStyle.color(key)
+        #expect(resolve(color, in: .light) == resolve(color, in: .dark))
+    }
+
+    @Test func everyCategoryColorIsDifferent() {
+        let colors = CategoryColorKey.allCases.map { resolve(CategoryStyle.color($0), in: .light) }
+        #expect(Set(colors).count == CategoryColorKey.allCases.count)
     }
 
     // MARK: - Helpers
