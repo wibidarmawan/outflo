@@ -91,6 +91,8 @@ struct TransactionRow: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(Self.amountMinimumScale)
+                // Shrinks to fit the width only, never the height.
+                .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
         }
         .accessibilityElement(children: .combine)
