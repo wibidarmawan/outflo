@@ -34,3 +34,18 @@ struct NeedsCheckLabel: View {
         }
     }
 }
+
+// MARK: - Label style
+
+/// Keeps a label's symbol beside its text; a List gives it a column of its own.
+struct CompactLabelStyle: LabelStyle {
+    private static let spacing: CGFloat = 5
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Self.spacing) {
+            configuration.icon
+                .accessibilityHidden(true)
+            configuration.title
+        }
+    }
+}
