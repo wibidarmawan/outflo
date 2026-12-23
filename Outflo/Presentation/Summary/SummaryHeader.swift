@@ -5,14 +5,16 @@
 //  Created by Wibi Darmawan on 23/12/26.
 //
 
+import Domain
 import SwiftUI
 
-/// Summary's first line: the month and ‹ ›. It is content, not a toolbar, so it scrolls away.
+/// Summary's first lines: the month with its net, and ‹ ›. It is content, not a toolbar, so it scrolls away.
 struct SummaryHeader: View {
     // MARK: - Constants
 
     private static let buttonSize: CGFloat = 44
     private static let spacing: CGFloat = 12
+    private static let netSpacing: CGFloat = 2
     /// The controls keep their size at larger text sizes, like toolbar buttons.
     private static let controlsMaximumTypeSize = DynamicTypeSize.large
 
@@ -20,23 +22,27 @@ struct SummaryHeader: View {
 
     /// The month as text, such as "December 2026".
     let title: String
+    /// Income minus expenses; nil shows no net, for a month that is loading or has nothing.
+    let net: Decimal?
     let canGoToNextMonth: Bool
     let previousMonth: @MainActor () async -> Void
     let nextMonth: @MainActor () async -> Void
+    @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // MARK: - Body
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Self.spacing) {
-                titleText
+                titleAndNet
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 controls
             }
             // A large title takes its own line instead of being cut.
             VStack(alignment: .leading, spacing: Self.spacing) {
-                titleText
+                titleAndNet
                     .fixedSize(horizontal: false, vertical: true)
                 controls
             }
@@ -45,6 +51,34 @@ struct SummaryHeader: View {
     }
 
     // MARK: - Subviews
+
+    private var titleAndNet: some View {
+        VStack(alignment: .leading, spacing: Self.netSpacing) {
+            titleText
+            if let net {
+                netText(net)
+            }
+        }
+    }
+
+    private func netText(_ net: Decimal) -> some View {
+        let language = AppLanguage(locale: locale)
+        return Text(netLine(net, language: language))
+            .font(.subheadline)
+            .monospacedDigit()
+            .foregroundStyle(Color(.inkSecondary))
+            .contentTransition(SummaryMotion.changingNumber(reduceMotion: reduceMotion))
+            .accessibilityLabel(Text("summary.net"))
+            .accessibilityValue(Text(verbatim: MoneyFormatter.netString(net, language: language)))
+    }
+
+    /// "Net +9,015,800" with the amount in the main text color; one text, so it can wrap at large sizes.
+    private func netLine(_ net: Decimal, language: AppLanguage) -> AttributedString {
+        var amount = AttributedString(MoneyFormatter.plainNet(net, language: language))
+        amount.inlinePresentationIntent = .stronglyEmphasized
+        amount.foregroundColor = Color(.ink)
+        return AttributedString(Localizer.string("summary.net", language: language) + " ") + amount
+    }
 
     private var titleText: some View {
         Text(verbatim: title)

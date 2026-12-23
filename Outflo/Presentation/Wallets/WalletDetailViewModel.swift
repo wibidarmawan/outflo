@@ -100,6 +100,11 @@ final class WalletDetailViewModel {
         transaction.canBeEdited
     }
 
+    /// True when the wallet's balance leaves out `transaction` because it is older than the opening balance.
+    func isBeforeOpeningBalance(_ transaction: Transaction) -> Bool {
+        balance?.wallet.isBeforeOpeningBalance(transaction.date) ?? false
+    }
+
     private var adjustedBalance: Decimal? {
         AmountInput.parse(adjustText, language: language)
     }

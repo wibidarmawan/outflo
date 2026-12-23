@@ -5,6 +5,7 @@
 //  Created by Wibi Darmawan on 22/12/26.
 //
 
+import Domain
 import SwiftUI
 
 /// Every animation on Summary, each with its Reduce Motion form: a short fade.
@@ -19,12 +20,25 @@ enum SummaryMotion {
 
     // MARK: - Animations
 
-    /// A calendar cell's color change when the kind switches: a diagonal sweep from the top left.
-    static func kindSweep(row: Int, column: Int, reduceMotion: Bool) -> Animation {
+    /// The outline and the amounts of the Expenses and Income tabs when the kind switches.
+    static func tabSlide(reduceMotion: Bool) -> Animation {
+        reduceMotion ? fade : .snappy(duration: 0.34)
+    }
+
+    /// A calendar cell's color change when the kind switches: a diagonal sweep from the side of the tapped tab.
+    static func kindSweep(row: Int, column: Int, kind: CategoryKind, reduceMotion: Bool) -> Animation {
         guard !reduceMotion else {
             return fade
         }
-        return .snappy(duration: 0.32).delay(sweepStep * Double(row + column))
+        return .snappy(duration: 0.32).delay(sweepStep * Double(sweepOrder(row: row, column: column, kind: kind)))
+    }
+
+    /// A cell's turn in the sweep to `kind`: from the top left for expenses, from the top right for income.
+    static func sweepOrder(row: Int, column: Int, kind: CategoryKind) -> Int {
+        switch kind {
+        case .expense: row + column
+        case .income: row + MonthGrid.columnCount - 1 - column
+        }
     }
 
     /// The panel's change of view, for the mode and the kind.

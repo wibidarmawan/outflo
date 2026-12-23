@@ -296,6 +296,16 @@ final class TransactionFormViewModel: Identifiable {
         }
     }
 
+    /// The chosen wallets whose balance this transaction won't change, because it is older than their opening balance.
+    var walletsOpenedLater: [Wallet] {
+        let chosenWallets: [Wallet?] = switch kind {
+        case .expense, .income: [wallet]
+        case .transfer: [wallet, destinationWallet]
+        case nil: []
+        }
+        return chosenWallets.compactMap(\.self).filter { $0.isBeforeOpeningBalance(date) }
+    }
+
     // MARK: - Actions
 
     /// Loads the categories and wallets and selects the transaction's own.

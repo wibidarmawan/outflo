@@ -74,6 +74,7 @@ import Testing
         #expect(contrast(Color(.inkSecondary), Color(.ground), in: theme) >= Self.textContrast)
         #expect(contrast(Color(.inkSecondary), Color(.surface), in: theme) >= Self.textContrast)
         #expect(contrast(Color(.incomeText), Color(.surface), in: theme) >= Self.textContrast)
+        #expect(contrast(Color(.expenseText), Color(.surface), in: theme) >= Self.textContrast)
         #expect(contrast(Color(.attention), Color(.surface), in: theme) >= Self.textContrast)
     }
 

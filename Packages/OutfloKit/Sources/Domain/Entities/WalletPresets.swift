@@ -42,7 +42,7 @@ public enum WalletPresets {
         ewallet("ovo", "OVO", .purple, ["OVO"]),
         ewallet("dana", "DANA", .blue, ["DANA"]),
         ewallet("shopeepay", "ShopeePay", .orange, ["Shopee"]),
-        ewallet("linkaja", "LinkAja", .pink, ["LinkAja"]),
+        ewallet("bliblipay", "BlibliPay", .sky, ["Blibli"]),
         WalletPreset(key: "cash", name: "Cash", type: .cash, colorKey: .green, symbolName: cashSymbol, sourceAppNames: [])
     ]
 

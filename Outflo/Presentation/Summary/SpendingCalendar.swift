@@ -89,7 +89,12 @@ struct SpendingCalendar: View {
                             .frame(maxWidth: .infinity)
                             .frame(height: grid.cellHeight * cellScale + MonthGrid.cellGap)
                             .animation(
-                                SummaryMotion.kindSweep(row: row, column: column, reduceMotion: reduceMotion),
+                                SummaryMotion.kindSweep(
+                                    row: row,
+                                    column: column,
+                                    kind: summary.kind,
+                                    reduceMotion: reduceMotion
+                                ),
                                 value: summary.kind
                             )
                     }

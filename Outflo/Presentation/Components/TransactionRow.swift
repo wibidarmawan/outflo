@@ -24,6 +24,7 @@ struct TransactionRow: View {
     private static let amountMinimumScale: CGFloat = 0.6
     private static let transferSymbol = "arrow.left.arrow.right"
     private static let adjustmentSymbol = "slider.horizontal.3"
+    private static let beforeOpeningBalanceSymbol = "info.circle"
     private static let transferArrow = " → "
     private static let plusSign = "+"
     /// The typographic minus (U+2212), which lines up with the plus sign in tabular digits.
@@ -44,6 +45,7 @@ struct TransactionRow: View {
     private let wallets: [UUID: Wallet]
     private let dateFormat: Date.FormatStyle
     private let headline: Headline
+    private let isBeforeOpeningBalance: Bool
     @Environment(\.locale) private var locale
     /// At accessibility text sizes the amount moves under the text instead of squeezing it.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -53,18 +55,21 @@ struct TransactionRow: View {
     ///   - wallets: every wallet by id, for the wallet name and a transfer's title; empty hides them.
     ///   - dateFormat: `dayAndTime` by default; `timeOnly` under a day header.
     ///   - headline: `.category` by default; `.note` when the screen title already names the category.
+    ///   - isBeforeOpeningBalance: true in a wallet's history when the wallet's balance leaves this transaction out.
     init(
         transaction: Domain.Transaction,
         category: Domain.Category?,
         wallets: [UUID: Wallet] = [:],
         dateFormat: Date.FormatStyle = TransactionRow.dayAndTime,
-        headline: Headline = .category
+        headline: Headline = .category,
+        isBeforeOpeningBalance: Bool = false
     ) {
         self.transaction = transaction
         self.category = category
         self.wallets = wallets
         self.dateFormat = dateFormat
         self.headline = headline
+        self.isBeforeOpeningBalance = isBeforeOpeningBalance
     }
 
     // MARK: - Body
@@ -84,6 +89,10 @@ struct TransactionRow: View {
                 } else {
                     categoryHeadlineLines(language: language)
                 }
+                // One that isn't counted at all already says so.
+                if isBeforeOpeningBalance && transaction.isCounted {
+                    beforeOpeningBalanceLine
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             amountText(language: language)
@@ -91,6 +100,8 @@ struct TransactionRow: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(Self.amountMinimumScale)
+                // Shrinks to fit the width only, never the height.
+                .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
         }
         .accessibilityElement(children: .combine)
@@ -130,6 +141,15 @@ struct TransactionRow: View {
         }
     }
 
+    /// Not `Attention`: the balance is right and nothing has to be checked.
+    private var beforeOpeningBalanceLine: some View {
+        Label("wallet.beforeOpening", systemImage: Self.beforeOpeningBalanceSymbol)
+            .labelStyle(CompactLabelStyle())
+            .font(.subheadline)
+            .foregroundStyle(Color(.inkSecondary))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     private func detailLine(note: String? = nil, language: AppLanguage, isHeadline: Bool = false) -> some View {
         TransactionDetailLine(
             transaction: transaction,
@@ -160,9 +180,8 @@ struct TransactionRow: View {
     @ViewBuilder
     private func amountText(language: AppLanguage) -> some View {
         if let amount = transaction.amount {
-            Text(verbatim: Self.amountString(amount, kind: transaction.kind, language: language))
-                .foregroundStyle(transaction.kind == .income ? Color(.incomeText) : Color(.ink))
-                .accessibilityLabel(Text(verbatim: Self.spokenAmountString(amount, kind: transaction.kind, language: language)))
+            Text(Self.signedAmount(amount, kind: transaction.kind, language: language))
+                .foregroundStyle(Color(.ink))
         } else {
             Text(verbatim: "—")
                 .foregroundStyle(Color(.inkSecondary))
@@ -201,21 +220,21 @@ struct TransactionRow: View {
         [date.formatted(format.locale(locale)), walletName].compactMap(\.self).joined(separator: detailSeparator)
     }
 
-    /// The amount without "Rp": income gets "+"; an adjustment is signed ("+5,000" / "−5,000"); everything else is plain.
-    static func amountString(_ amount: Decimal, kind: TransactionKind?, language: AppLanguage) -> String {
-        sign(of: amount, kind: kind) + MoneyFormatter.plain(magnitude(of: amount, kind: kind), language: language)
-    }
-
-    /// The same amount with "Rp", for VoiceOver.
-    static func spokenAmountString(_ amount: Decimal, kind: TransactionKind?, language: AppLanguage) -> String {
-        sign(of: amount, kind: kind) + MoneyFormatter.string(magnitude(of: amount, kind: kind), language: language)
+    /// The amount with "Rp" and a colored sign: "−Rp35,000" for an expense, "+Rp35,000" for income.
+    /// An adjustment is signed by its direction; a transfer or an unknown kind has no sign.
+    static func signedAmount(_ amount: Decimal, kind: TransactionKind?, language: AppLanguage) -> AttributedString {
+        let signText = sign(of: amount, kind: kind)
+        var coloredSign = AttributedString(signText)
+        coloredSign.foregroundColor = signText == plusSign ? Color(.incomeText) : Color(.expenseText)
+        return coloredSign + AttributedString(MoneyFormatter.string(magnitude(of: amount, kind: kind), language: language))
     }
 
     private static func sign(of amount: Decimal, kind: TransactionKind?) -> String {
         switch kind {
         case .income: plusSign
         case .adjustment: amount < 0 ? minusSign : plusSign
-        case .expense, .transfer, nil: ""
+        case .expense: minusSign
+        case .transfer, nil: ""
         }
     }
 

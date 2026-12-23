@@ -68,7 +68,8 @@ struct DailyFigures: View {
 
     private func figure(_ key: String, shown: String, spoken: String, language: AppLanguage) -> some View {
         Text(emphasized(key, amount: shown, language: language))
-            .accessibilityLabel(Text(emphasized(key, amount: spoken, language: language)))
+            // A label has to be plain text, so only the characters are passed on.
+            .accessibilityLabel(Text(verbatim: String(emphasized(key, amount: spoken, language: language).characters)))
     }
 
     // MARK: - Text

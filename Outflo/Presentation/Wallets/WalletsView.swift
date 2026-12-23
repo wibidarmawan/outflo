@@ -145,6 +145,8 @@ struct BalanceHeader: View {
 
     let amount: Decimal
     let captionKey: LocalizedStringKey
+    /// The wallet whose opening balance and its time are shown below; nil shows none.
+    var openingWallet: Wallet?
     @ScaledMetric(relativeTo: .largeTitle) private var fontSize: CGFloat = 44
     @Environment(\.locale) private var locale
 
@@ -163,9 +165,33 @@ struct BalanceHeader: View {
             Text(captionKey)
                 .font(.subheadline)
                 .foregroundStyle(Color(.inkSecondary))
+            if let openingWallet {
+                openingText(openingWallet, amount: MoneyFormatter.plainSigned(openingWallet.openingBalance, language: language))
+                    .font(.subheadline)
+                    .foregroundStyle(Color(.inkSecondary))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(
+                        openingText(openingWallet, amount: MoneyFormatter.signedString(openingWallet.openingBalance, language: language))
+                    )
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Text
+
+    /// "Opening balance 1,000,000, from Dec 23, 2026 at 11:05 AM".
+    private func openingText(_ wallet: Wallet, amount: String) -> Text {
+        Text("wallet.balance.opening \(amount) \(WalletStartDate.string(wallet, locale: locale))")
+    }
+}
+
+/// When a wallet's opening balance was set; what is older doesn't change the balance.
+enum WalletStartDate {
+    /// Returns the day with its year and the time, such as "Dec 23, 2026 at 11:05 AM".
+    static func string(_ wallet: Wallet, locale: Locale) -> String {
+        wallet.balanceStartDate.formatted(.dateTime.day().month(.abbreviated).year().hour().minute().locale(locale))
     }
 }
 

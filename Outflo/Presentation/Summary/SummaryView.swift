@@ -17,7 +17,7 @@ struct TransactionListRoute: Hashable {
     let zoomSource: Date?
 }
 
-/// The Summary tab: the month with ‹ ›, expenses/income/net, the spending calendar, the
+/// The Summary tab: the month with its net and ‹ ›, the expenses/income tabs, the spending calendar, the
 /// Categories/Daily panel and a floating + button.
 struct SummaryView: View {
     // MARK: - Constants
@@ -77,11 +77,12 @@ struct SummaryView: View {
             ScrollView {
                 VStack(spacing: Self.sectionSpacing) {
                     header
+                        .animation(monthAnimation, value: loadedMonth)
                     VStack(spacing: Self.sectionSpacing) {
                         storeFailedCard
                         content
                     }
-                    .animation(monthStep.isPending ? SummaryMotion.monthStep(reduceMotion: reduceMotion) : nil, value: loadedMonth)
+                    .animation(monthAnimation, value: loadedMonth)
                 }
             }
             .groundBackground()
@@ -145,6 +146,7 @@ struct SummaryView: View {
     private var header: some View {
         SummaryHeader(
             title: monthTitle,
+            net: loadedSummary?.net,
             canGoToNextMonth: viewModel.canGoToNextMonth,
             previousMonth: { await stepMonth(forward: false, load: viewModel.previousMonth) },
             nextMonth: { await stepMonth(forward: true, load: viewModel.nextMonth) }
@@ -213,7 +215,6 @@ struct SummaryView: View {
                 .padding(.top, Self.sectionSpacing)
         case .loaded(let summary):
             SummaryFigures(summary: summary, selectedKind: viewModel.summaryKind, onSelect: selectKind)
-                .padding(.horizontal, Self.screenMargin)
             SpendingCalendar(summary: summary, monthStep: monthStep, zoomNamespace: dayZoom) { day in
                 path.append(route(forDay: day, kind: summary.kind, zoomSource: day))
             }
@@ -297,12 +298,22 @@ struct SummaryView: View {
         SummaryMotion.modeSwitch(reduceMotion: reduceMotion)
     }
 
-    /// The month whose numbers are on screen; nil while loading or when it has none.
-    private var loadedMonth: Date? {
+    /// Only for a month the owner stepped to; one that changes on its own doesn't animate.
+    private var monthAnimation: Animation? {
+        monthStep.isPending ? SummaryMotion.monthStep(reduceMotion: reduceMotion) : nil
+    }
+
+    /// The numbers on screen; nil while loading or when the month has none.
+    private var loadedSummary: MonthlySummary? {
         guard case .loaded(let summary) = viewModel.state else {
             return nil
         }
-        return summary.monthStart
+        return summary
+    }
+
+    /// The month whose numbers are on screen.
+    private var loadedMonth: Date? {
+        loadedSummary?.monthStart
     }
 
     // MARK: - Bindings

@@ -430,4 +430,28 @@ import Testing
         #expect(viewModel.destinationWallet == nil)
         #expect(viewModel.category == nil)
     }
+
+    // MARK: - Opening balance
+
+    @Test func formNamesTheWalletsWhoseBalanceStartsLater() async throws {
+        let bca = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 500_000)
+        let arisan = try await container.addWallet(preset: nil, name: "Arisan", balance: 0)
+        let viewModel = makeViewModel(mode: .add)
+        await viewModel.load()
+        viewModel.kind = .income
+        viewModel.wallet = bca
+
+        viewModel.date = now
+        #expect(viewModel.walletsOpenedLater.isEmpty)
+        viewModel.date = now.addingTimeInterval(-60)
+        #expect(viewModel.walletsOpenedLater == [bca])
+
+        viewModel.wallet = nil
+        #expect(viewModel.walletsOpenedLater.isEmpty)
+
+        viewModel.kind = .transfer
+        viewModel.wallet = bca
+        viewModel.destinationWallet = arisan
+        #expect(viewModel.walletsOpenedLater == [bca, arisan])
+    }
 }

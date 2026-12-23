@@ -730,6 +730,22 @@
         }
       }
     },
+    "form.beforeOpening %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not counted in the %1$@ balance, which starts %2$@. Choose a later time if it should count."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dihitung ke saldo %1$@, yang dimulai %2$@. Pilih waktu setelahnya kalau harus dihitung."
+          }
+        }
+      }
+    },
     "form.cancel" : {
       "localizations" : {
         "en" : {
@@ -3670,6 +3686,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saldo saat ini"
+          }
+        }
+      }
+    },
+    "wallet.balance.opening %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening balance %1$@, from %2$@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saldo awal %1$@, sejak %2$@"
+          }
+        }
+      }
+    },
+    "wallet.beforeOpening" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before opening balance, not counted"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sebelum saldo awal, tidak dihitung"
           }
         }
       }

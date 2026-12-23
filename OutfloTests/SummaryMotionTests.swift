@@ -5,10 +5,11 @@
 //  Created by Wibi Darmawan on 22/12/26.
 //
 
+import Domain
 import Testing
 @testable import Outflo
 
-/// Pins how the daily bars grow one after another, and which month step may animate.
+/// Pins how the daily bars grow one after another, which month step may animate, and where the kind sweep starts.
 @MainActor
 @Suite struct SummaryMotionTests {
     private static let dayCount = 31
@@ -45,6 +46,14 @@ import Testing
 
         step.finish(newer)
         #expect(!step.isPending)
+    }
+
+    @Test func kindSweepStartsOnTheSideOfTheTappedTab() {
+        let lastColumn = MonthGrid.columnCount - 1
+        #expect(SummaryMotion.sweepOrder(row: 0, column: 0, kind: .expense) == 0)
+        #expect(SummaryMotion.sweepOrder(row: 0, column: lastColumn, kind: .income) == 0)
+        #expect(SummaryMotion.sweepOrder(row: 2, column: 1, kind: .expense) == 3)
+        #expect(SummaryMotion.sweepOrder(row: 2, column: lastColumn - 1, kind: .income) == 3)
     }
 
     @Test func singleBarGrowsToo() {

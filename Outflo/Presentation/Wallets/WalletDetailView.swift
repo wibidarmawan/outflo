@@ -49,7 +49,7 @@ struct WalletDetailView: View {
         List {
             if let balance = viewModel.balance {
                 Section {
-                    BalanceHeader(amount: balance.balance, captionKey: "wallet.balance.current")
+                    BalanceHeader(amount: balance.balance, captionKey: "wallet.balance.current", openingWallet: balance.wallet)
                 }
                 .groundSections()
                 Group {
@@ -215,7 +215,8 @@ struct WalletDetailView: View {
             transaction: row.transaction,
             category: row.category,
             wallets: viewModel.walletsByID,
-            dateFormat: TransactionRow.timeOnly
+            dateFormat: TransactionRow.timeOnly,
+            isBeforeOpeningBalance: viewModel.isBeforeOpeningBalance(row.transaction)
         )
         if viewModel.canEdit(row.transaction) {
             Button {

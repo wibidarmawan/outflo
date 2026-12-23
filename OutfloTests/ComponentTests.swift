@@ -7,6 +7,7 @@
 
 import Domain
 import Foundation
+import SwiftUI
 import Testing
 @testable import Outflo
 
@@ -55,18 +56,28 @@ import Testing
         #expect(MoneyFormatter.netString(0, language: .english) == "Rp0")
     }
 
-    @Test func rowAmountsDropRupiah() {
-        #expect(TransactionRow.amountString(1_000_000, kind: .income, language: .indonesian) == "+1.000.000")
-        #expect(TransactionRow.amountString(-5_000, kind: .adjustment, language: .indonesian) == "\u{2212}5.000")
-        #expect(TransactionRow.amountString(5_000, kind: .adjustment, language: .indonesian) == "+5.000")
-        #expect(TransactionRow.amountString(75_000, kind: .expense, language: .indonesian) == "75.000")
-        #expect(TransactionRow.amountString(200_000, kind: .transfer, language: .indonesian) == "200.000")
+    @Test(arguments: [
+        (Decimal(1_000_000), TransactionKind.income, "+Rp1.000.000"),
+        (Decimal(75_000), .expense, "\u{2212}Rp75.000"),
+        (Decimal(5_000), .adjustment, "+Rp5.000"),
+        (Decimal(-5_000), .adjustment, "\u{2212}Rp5.000"),
+        (Decimal(200_000), .transfer, "Rp200.000"),
+        (Decimal(200_000), nil, "Rp200.000"),
+    ] as [(Decimal, TransactionKind?, String)])
+    func rowAmountsShowRupiahAndSign(amount: Decimal, kind: TransactionKind?, expected: String) {
+        let text = TransactionRow.signedAmount(amount, kind: kind, language: .indonesian)
+        #expect(String(text.characters) == expected)
     }
 
-    @Test func spokenRowAmountsKeepRupiah() {
-        #expect(TransactionRow.spokenAmountString(1_000_000, kind: .income, language: .indonesian) == "+Rp1.000.000")
-        #expect(TransactionRow.spokenAmountString(-5_000, kind: .adjustment, language: .indonesian) == "\u{2212}Rp5.000")
-        #expect(TransactionRow.spokenAmountString(75_000, kind: .expense, language: .english) == "Rp75,000")
+    @Test func onlyTheSignOfARowAmountIsColored() {
+        let expense = TransactionRow.signedAmount(75_000, kind: .expense, language: .english)
+        #expect(expense.runs.map(\.swiftUI.foregroundColor) == [Color(.expenseText), nil])
+
+        let income = TransactionRow.signedAmount(75_000, kind: .income, language: .english)
+        #expect(income.runs.map(\.swiftUI.foregroundColor) == [Color(.incomeText), nil])
+
+        let transfer = TransactionRow.signedAmount(75_000, kind: .transfer, language: .english)
+        #expect(transfer.runs.map(\.swiftUI.foregroundColor) == [nil])
     }
 
     @Test func dateLineNamesTheWalletWhenThereIsOne() throws {
