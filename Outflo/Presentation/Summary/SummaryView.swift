@@ -27,6 +27,8 @@ struct SummaryView: View {
     private static let sectionSpacing: CGFloat = 16
     private static let cardInset: CGFloat = 16
     private static let headerTopInset: CGFloat = 4
+    private static let cardTextSpacing: CGFloat = 6
+    private static let storeFailedIllustrationWidth: CGFloat = 190
     /// The + symbol with its room; the button style adds its own padding around it.
     private static let addSymbolSize: CGFloat = 40
     private static let addButtonBottomGap: CGFloat = 12
@@ -40,11 +42,12 @@ struct SummaryView: View {
     @State private var viewModel: SummaryViewModel
     @State private var path: [TransactionListRoute] = []
     @State private var addFormViewModel: TransactionFormViewModel?
-    @State private var isShowingShortcutSetup = false
     @State private var scanViewModel: ReceiptScanViewModel
     /// The camera or photo picker opened from the + menu.
     @State private var receiptSource: ReceiptSource?
     @State private var monthStep = MonthStep()
+    /// How far a whole month slides when the other month has nothing to show.
+    @State private var screenWidth: CGFloat = 0
     /// Links a calendar day with the list that zooms out of it.
     @Namespace private var dayZoom
     private let makeTransactionsViewModel: @MainActor (TransactionScope) -> CategoryTransactionsViewModel
@@ -77,23 +80,28 @@ struct SummaryView: View {
             ScrollView {
                 VStack(spacing: Self.sectionSpacing) {
                     header
-                        .animation(monthAnimation, value: loadedMonth)
+                        .animation(monthAnimation, value: shownMonth)
                     VStack(spacing: Self.sectionSpacing) {
                         storeFailedCard
                         content
                     }
-                    .animation(monthAnimation, value: loadedMonth)
+                    .animation(monthAnimation, value: shownMonth)
                 }
             }
             .groundBackground()
+            .overlay {
+                emptyMonthOverlay
+                    .animation(monthAnimation, value: shownMonth)
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { screenWidth = $0 }
             .scrollEdgeEffectStyle(.soft, for: .top)
             // An empty bar: it only makes the system blur what scrolls under the status bar.
             .safeAreaBar(edge: .top, spacing: 0) {
                 Color.clear.frame(height: 0)
             }
-            .onChange(of: loadedMonth) { _, loaded in
+            .onChange(of: shownMonth) { _, shown in
                 // A month that loads after another tap leaves the newer step pending.
-                if loaded == nil || loaded == viewModel.month {
+                if shown == nil || shown == viewModel.month {
                     monthStep.finish()
                 }
             }
@@ -123,9 +131,6 @@ struct SummaryView: View {
         }
         .sheet(item: $addFormViewModel) { formViewModel in
             TransactionFormView(viewModel: formViewModel)
-        }
-        .sheet(isPresented: $isShowingShortcutSetup) {
-            ShortcutSetupSheet()
         }
         .receiptScan(source: $receiptSource, viewModel: scanViewModel) { draft in
             addFormViewModel = makeFormViewModel(.scan(draft))
@@ -207,26 +212,53 @@ struct SummaryView: View {
         case .loading:
             ProgressView()
                 .frame(maxWidth: .infinity, minHeight: Self.loadingHeight)
-        case .neverReceived:
-            guideCard
         case .emptyMonth:
-            SummaryEmptyLine(kind: viewModel.summaryKind, month: viewModel.month)
-                .padding(.horizontal, Self.screenMargin)
-                .padding(.top, Self.sectionSpacing)
+            // Drawn by `emptyMonthOverlay`, centered on the screen like the other tabs' empty states.
+            EmptyView()
         case .loaded(let summary):
-            SummaryFigures(summary: summary, selectedKind: viewModel.summaryKind, onSelect: selectKind)
-            SpendingCalendar(summary: summary, monthStep: monthStep, zoomNamespace: dayZoom) { day in
-                path.append(route(forDay: day, kind: summary.kind, zoomSource: day))
+            VStack(spacing: Self.sectionSpacing) {
+                SummaryFigures(summary: summary, selectedKind: viewModel.summaryKind, onSelect: selectKind)
+                SpendingCalendar(summary: summary, monthStep: monthStep, zoomNamespace: dayZoom) { day in
+                    path.append(route(forDay: day, kind: summary.kind, zoomSource: day))
+                }
+                .dynamicTypeSize(...Self.calendarMaximumTypeSize)
+                .padding(.horizontal, Self.screenMargin)
+                SummaryPanel(
+                    summary: summary,
+                    mode: chartModeBinding,
+                    onSelectCategory: { path.append(route(for: $0, in: summary)) },
+                    onSelectDay: { path.append(route(forDay: $0, kind: summary.kind)) }
+                )
             }
-            .dynamicTypeSize(...Self.calendarMaximumTypeSize)
-            .padding(.horizontal, Self.screenMargin)
-            SummaryPanel(
-                summary: summary,
-                mode: chartModeBinding,
-                onSelectCategory: { path.append(route(for: $0, in: summary)) },
-                onSelectDay: { path.append(route(forDay: $0, kind: summary.kind)) }
-            )
+            // Runs only to and from an empty month; between two loaded months just the calendar slides.
+            .transition(monthSlide)
         }
+    }
+
+    /// Hidden while the store is closed: the month may have spending that can't be read.
+    private var emptyMonthOverlay: some View {
+        ZStack {
+            if case .emptyMonth(let month) = viewModel.state, !viewModel.storeFailed {
+                ContentUnavailableView {
+                    Label {
+                        SummaryEmptyText(kind: viewModel.summaryKind, month: month)
+                            .contentTransition(.opacity)
+                    } icon: {
+                        EmptyStateIllustration(.illustrationMonthEmpty)
+                    }
+                }
+                // Between two empty months the drawing stays and only the month's name fades over.
+                .transition(monthSlide)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // It covers the header, whose ‹ › must stay tappable.
+        .allowsHitTesting(false)
+    }
+
+    /// Moves a whole month across the screen in the direction of time.
+    private var monthSlide: MonthSlide {
+        MonthSlide(step: monthStep, distance: screenWidth, reduceMotion: reduceMotion)
     }
 
     /// Records only last until the app closes; said here too, since Settings is easy to miss.
@@ -234,28 +266,20 @@ struct SummaryView: View {
     private var storeFailedCard: some View {
         if viewModel.storeFailed {
             card {
-                NeedsCheckLabel("settings.status.storeFailed")
+                VStack(spacing: Self.cardInset) {
+                    EmptyStateIllustration(.illustrationDataError, width: Self.storeFailedIllustrationWidth)
+                    VStack(spacing: Self.cardTextSpacing) {
+                        Text("summary.storeFailed.title")
+                            .font(.headline)
+                        Text("settings.status.storeFailed")
+                            .font(.subheadline)
+                            .foregroundStyle(Color(.inkSecondary))
+                    }
+                    .multilineTextAlignment(.center)
+                    .accessibilityElement(children: .combine)
+                }
+                .frame(maxWidth: .infinity)
             }
-        }
-    }
-
-    private var guideCard: some View {
-        card {
-            VStack(alignment: .leading, spacing: 6) {
-                Label("summary.never.title", systemImage: "bell.badge")
-                    .font(.headline)
-                Text("summary.never.body")
-                    .font(.subheadline)
-                    .foregroundStyle(Color(.inkSecondary))
-            }
-            Button {
-                isShowingShortcutSetup = true
-            } label: {
-                Text("setup.title")
-                    .foregroundStyle(Color(.ground))
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
         }
     }
 
@@ -282,13 +306,13 @@ struct SummaryView: View {
         }
     }
 
-    /// Loads another month and animates to it. A step that leaves the same month on screen, such as from one empty
-    /// month to the next, ends here, so a later change on its own doesn't animate.
+    /// Loads another month and animates to it. A step that leaves the same month on screen, such as after a failed
+    /// load, ends here, so a later change on its own doesn't animate.
     private func stepMonth(forward: Bool, load: @MainActor () async -> Void) async {
-        let monthBefore = loadedMonth
+        let monthBefore = shownMonth
         let stepID = monthStep.begin(forward: forward)
         await load()
-        if loadedMonth == monthBefore {
+        if shownMonth == monthBefore {
             monthStep.finish(stepID)
         }
     }
@@ -311,9 +335,13 @@ struct SummaryView: View {
         return summary
     }
 
-    /// The month whose numbers are on screen.
-    private var loadedMonth: Date? {
-        loadedSummary?.monthStart
+    /// The month whose numbers or empty state are on screen; nil while loading.
+    private var shownMonth: Date? {
+        switch viewModel.state {
+        case .loading: nil
+        case .emptyMonth(let month): month
+        case .loaded(let summary): summary.monthStart
+        }
     }
 
     // MARK: - Bindings

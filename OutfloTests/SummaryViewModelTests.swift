@@ -48,7 +48,6 @@ import Testing
     private func makeViewModel(clock: TestClock) -> SummaryViewModel {
         SummaryViewModel(
             getMonthlySummary: container.getMonthlySummary,
-            getIntakeStatus: container.getIntakeStatus,
             settingsStore: container.makeSettingsStore(),
             changes: StoreChangeSignal(center: changeCenter),
             calendar: calendar,
@@ -67,12 +66,12 @@ import Testing
 
     // MARK: - Tests
 
-    @Test func neverReceivedWhenNoNotificationsEver() async {
+    @Test func emptyMonthWhenNothingWasEverRecorded() async throws {
         let viewModel = makeViewModel()
 
         await viewModel.load()
 
-        #expect(viewModel.state == .neverReceived)
+        #expect(try viewModel.state == .emptyMonth(monthStart(of: now)))
     }
 
     @Test func emptyMonthWhenReceivedButNoSpending() async throws {
@@ -82,7 +81,7 @@ import Testing
 
         await viewModel.load()
 
-        #expect(viewModel.state == .emptyMonth)
+        #expect(try viewModel.state == .emptyMonth(monthStart(of: now)))
     }
 
     @Test func loadedWithSummary() async throws {
@@ -205,7 +204,7 @@ import Testing
     @Test func reloadsOnStoreChange() async throws {
         let viewModel = makeViewModel()
         await viewModel.load()
-        #expect(viewModel.state == .neverReceived)
+        #expect(try viewModel.state == .emptyMonth(monthStart(of: now)))
         let observer = Task { await viewModel.observeStoreChanges() }
         defer { observer.cancel() }
 

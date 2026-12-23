@@ -47,7 +47,13 @@ struct CategoryTransactionsView: View {
         .groundBackground()
         .overlay {
             if viewModel.hasLoaded && viewModel.rows.isEmpty {
-                ContentUnavailableView("transactions.empty", systemImage: "list.bullet")
+                ContentUnavailableView {
+                    Label {
+                        Text("transactions.empty")
+                    } icon: {
+                        EmptyStateIllustration(.illustrationTransactionsEmpty)
+                    }
+                }
             }
         }
         .navigationTitle(title)

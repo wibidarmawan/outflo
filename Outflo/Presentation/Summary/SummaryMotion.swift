@@ -171,7 +171,8 @@ final class MonthStep {
     }
 }
 
-/// Slides the calendar in the direction of time while it fades; only fades under Reduce Motion.
+/// Slides the calendar, or a whole month to and from an empty one, in the direction of time while it fades;
+/// only fades under Reduce Motion.
 struct MonthSlide: Transition {
     let step: MonthStep
     let distance: CGFloat
