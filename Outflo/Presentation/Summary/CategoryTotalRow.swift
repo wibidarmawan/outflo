@@ -13,6 +13,8 @@ struct CategoryTotalRow: View {
     // MARK: - Constants
 
     private static let iconSize: CGFloat = 40
+    /// Lets a very long amount shrink instead of losing its last digits.
+    private static let amountMinimumScale: CGFloat = 0.6
 
     // MARK: - Properties
 
@@ -36,6 +38,7 @@ struct CategoryTotalRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
                     .font(.body.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: item.shareText(language: language))
                     .font(.subheadline)
                     .foregroundStyle(Color(.inkSecondary))
@@ -45,6 +48,10 @@ struct CategoryTotalRow: View {
             Text(verbatim: MoneyFormatter.plain(item.total, language: language))
                 .font(.body.weight(.semibold))
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(Self.amountMinimumScale)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
         }
         .foregroundStyle(Color(.ink))
         .accessibilityElement(children: .ignore)

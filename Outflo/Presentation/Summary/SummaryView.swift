@@ -251,7 +251,7 @@ struct SummaryView: View {
                 isShowingShortcutSetup = true
             } label: {
                 Text("setup.title")
-                    .foregroundStyle(.background)
+                    .foregroundStyle(Color(.ground))
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)

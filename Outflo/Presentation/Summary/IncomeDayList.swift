@@ -18,6 +18,8 @@ struct IncomeDayList: View {
     private static let barHeight: CGFloat = 7
     /// Keeps the bar of a small amount visible.
     private static let minimumBarWidth: CGFloat = 5
+    /// Lets a very long amount shrink instead of losing its last digits.
+    private static let amountMinimumScale: CGFloat = 0.6
 
     // MARK: - Properties
 
@@ -80,6 +82,10 @@ struct IncomeDayList: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(verbatim: MoneyFormatter.plain(row.amount, language: language))
                 .fontWeight(.semibold)
+                .lineLimit(1)
+                .minimumScaleFactor(Self.amountMinimumScale)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
         }
     }
 
