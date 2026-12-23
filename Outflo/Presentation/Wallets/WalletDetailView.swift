@@ -51,15 +51,17 @@ struct WalletDetailView: View {
                 Section {
                     BalanceHeader(amount: balance.balance, captionKey: "wallet.balance.current")
                 }
-                .groundRows(horizontal: 0)
+                .groundSections()
                 Group {
                     manageSection
                     sourceAppsSection(for: balance.wallet)
                 }
                 .surfaceRows()
+                .listSectionMargins(.horizontal, GroundRowInset.horizontal)
                 historySections
                 deleteSection
                     .surfaceRows()
+                    .listSectionMargins(.horizontal, GroundRowInset.horizontal)
             }
         }
         .listStyle(.insetGrouped)
@@ -176,7 +178,8 @@ struct WalletDetailView: View {
         }
     }
 
-    /// The wallet's transactions by day, straight on the ground like the Transactions tab; adjustments are not tappable, every other row opens the edit sheet.
+    /// The wallet's transactions by day, straight on the ground like the Transactions tab.
+    /// Adjustments are not tappable; every other row opens the edit sheet.
     private var historySections: some View {
         ForEach(viewModel.sections, id: \.day) { section in
             Section {
@@ -185,10 +188,10 @@ struct WalletDetailView: View {
                         // The days carry their own space, so the last row keeps the gap before Delete Wallet.
                         .padding(.bottom, row.id == viewModel.sections.last?.rows.last?.id ? Self.sectionSpacing : 0)
                 }
-                .groundRows(horizontal: 0)
             } header: {
                 dayHeader(section.day)
             }
+            .groundSections()
             .listSectionSpacing(0)
         }
     }
@@ -200,6 +203,7 @@ struct WalletDetailView: View {
             .foregroundStyle(Color(.inkSecondary))
             .padding(.top, Self.dayTopInset)
             .padding(.bottom, Self.dayBottomInset)
+            .padding(.horizontal, GroundRowInset.horizontal)
             .listRowInsets(EdgeInsets())
     }
 
