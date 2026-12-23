@@ -16,7 +16,7 @@ private struct PanelContentID: Hashable {
 }
 
 /// The panel under the calendar: the Categories | Daily control and the chosen view of the month.
-/// It is as wide as the screen and its color continues to the bottom, behind the bars.
+/// It sits on the ground like the calendar, below a thin line.
 struct SummaryPanel: View {
     // MARK: - Constants
 
@@ -27,8 +27,7 @@ struct SummaryPanel: View {
     private static let donutSpacing: CGFloat = 18
     private static let barsHeight: CGFloat = 140
     private static let rowInset: CGFloat = 8
-    /// How far the panel's color runs past its content, enough to cover the bars and an overscroll.
-    private static let bottomOverflow: CGFloat = 1_000
+    private static let separatorHeight: CGFloat = 1
     /// The charts have a fixed height, so their text stops growing here; everything else keeps every size.
     private static let chartMaximumTypeSize = DynamicTypeSize.xxxLarge
 
@@ -55,18 +54,13 @@ struct SummaryPanel: View {
                     .transition(SummaryMotion.panelTransition(reduceMotion: reduceMotion))
             }
         }
-        .padding(.horizontal, Self.screenMargin)
         .padding(.vertical, Self.verticalInset)
         .frame(maxWidth: .infinity)
-        .background {
-            UnevenRoundedRectangle(
-                topLeadingRadius: SurfaceRadius.panel,
-                topTrailingRadius: SurfaceRadius.panel,
-                style: .continuous
-            )
-            .fill(Color(.surface))
-            .padding(.bottom, -Self.bottomOverflow)
+        .overlay(alignment: .top) {
+            Color(.hairline)
+                .frame(height: Self.separatorHeight)
         }
+        .padding(.horizontal, Self.screenMargin)
     }
 
     // MARK: - Subviews

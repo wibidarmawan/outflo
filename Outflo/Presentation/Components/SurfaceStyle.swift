@@ -8,11 +8,9 @@
 import SwiftUI
 
 /// Corner radii shared by every surface; all of them use continuous corners.
-enum SurfaceRadius {
+nonisolated enum SurfaceRadius {
     /// Cards and grouped rows.
     static let card: CGFloat = 22
-    /// The top corners of Summary's panel.
-    static let panel: CGFloat = 28
     /// One day in the spending calendar.
     static let calendarCell: CGFloat = 11
 }

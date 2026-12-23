@@ -8,7 +8,8 @@
 import Domain
 import SwiftUI
 
-/// The month's expenses, income and net; the first two are buttons that choose the kind shown below.
+/// The month's expenses and income as two tabs that choose the kind shown below; one line joins the chosen tab
+/// to the calendar and the panel. As wide as the screen.
 /// Stacked when they don't fit or at accessibility sizes.
 struct SummaryFigures: View {
     // MARK: - Types
@@ -22,11 +23,17 @@ struct SummaryFigures: View {
 
     // MARK: - Constants
 
-    private static let minimumColumnGap: CGFloat = 12
+    private static let screenMargin: CGFloat = 20
+    /// Between an amount and the end of its tab.
+    private static let trailingInset: CGFloat = 12
+    private static let verticalInset: CGFloat = 12
+    private static let minimumTabHeight: CGFloat = 72
     private static let stackedSpacing: CGFloat = 8
+    private static let stackedInset: CGFloat = 16
     private static let stackedMinimumScale: CGFloat = 0.5
     private static let lineSpacing: CGFloat = 2
-    private static let minimumTapHeight: CGFloat = 44
+    /// The amount that isn't chosen, next to the chosen one. Shrinking it keeps room for the larger size in both tabs.
+    private static let unselectedScale: CGFloat = 1 / 1.2
 
     // MARK: - Properties
 
@@ -36,6 +43,7 @@ struct SummaryFigures: View {
     let selectedKind: CategoryKind
     /// Called with the kind of the tapped figure.
     let onSelect: @MainActor (CategoryKind) -> Void
+    @ScaledMetric(relativeTo: .title3) private var amountSize: CGFloat = 24
     @Environment(\.locale) private var locale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -43,85 +51,109 @@ struct SummaryFigures: View {
     // MARK: - Body
 
     var body: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            stacked
-        } else {
-            ViewThatFits(in: .horizontal) {
-                columns
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
                 stacked
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    tabs
+                    stacked
+                }
             }
         }
+        .animation(SummaryMotion.tabSlide(reduceMotion: reduceMotion), value: selectedKind)
     }
 
     // MARK: - Layouts
 
-    private var columns: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
-            kindButton(.expense, isStacked: false)
-            Spacer(minLength: Self.minimumColumnGap)
-            kindButton(.income, isStacked: false)
-            Spacer(minLength: Self.minimumColumnGap)
-            netView(isStacked: false)
+    private var tabs: some View {
+        EqualColumns {
+            tab(.expense)
+            tab(.income)
+        }
+        .background {
+            ZStack {
+                KindTabOutline(position: selectedKind == .expense ? 0 : 1)
+                    .stroke(tint(for: selectedKind), lineWidth: KindTabOutline.lineWidth)
+                    // Under Reduce Motion a new outline fades in, instead of one sliding across.
+                    .id(reduceMotion ? selectedKind : nil)
+                    .transition(.opacity)
+            }
+            .accessibilityHidden(true)
         }
     }
 
     private var stacked: some View {
         VStack(alignment: .leading, spacing: Self.stackedSpacing) {
-            kindButton(.expense, isStacked: true)
-            kindButton(.income, isStacked: true)
-            netView(isStacked: true)
+            stackedRow(.expense)
+            stackedRow(.income)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Self.screenMargin)
     }
 
     // MARK: - Subviews
 
-    private func kindButton(_ kind: CategoryKind, isStacked: Bool) -> some View {
+    private func tab(_ kind: CategoryKind) -> some View {
+        kindButton(kind) {
+            figureView(kind, isStacked: false)
+                .padding(.leading, Self.screenMargin)
+                .padding(.trailing, Self.trailingInset)
+                .padding(.vertical, Self.verticalInset)
+                .frame(maxWidth: .infinity, minHeight: Self.minimumTabHeight, alignment: .leading)
+        }
+    }
+
+    /// The chosen row has an outline of its own, since there is no tab to join.
+    private func stackedRow(_ kind: CategoryKind) -> some View {
+        kindButton(kind) {
+            figureView(kind, isStacked: true)
+                .padding(.horizontal, Self.stackedInset)
+                .padding(.vertical, Self.verticalInset)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay {
+                    RoundedRectangle(cornerRadius: SurfaceRadius.card, style: .continuous)
+                        .strokeBorder(tint(for: kind), lineWidth: KindTabOutline.lineWidth)
+                        .opacity(kind == selectedKind ? 1 : 0)
+                }
+        }
+    }
+
+    private func kindButton(_ kind: CategoryKind, @ViewBuilder label: () -> some View) -> some View {
         let figure = figure(for: kind)
-        let isSelected = kind == selectedKind
         return Button {
             onSelect(kind)
         } label: {
-            figureView(
-                figure,
-                labelColor: isSelected ? selectedColor(for: kind) : Color(.inkSecondary),
-                isSelected: isSelected,
-                isStacked: isStacked
-            )
-            .contentShape(.rect)
+            label()
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(figure.label))
         .accessibilityValue(Text(verbatim: figure.spokenAmount))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    private func netView(isStacked: Bool) -> some View {
-        let figure = netFigure
-        return figureView(figure, labelColor: Color(.inkSecondary), isSelected: false, isStacked: isStacked)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(figure.label))
-            .accessibilityValue(Text(verbatim: figure.spokenAmount))
+        .accessibilityAddTraits(kind == selectedKind ? .isSelected : [])
     }
 
     /// The amount first, its label below it, never above.
-    /// In columns the amount keeps its full width, which tells `ViewThatFits` when to stack; stacked, a huge one shrinks.
-    private func figureView(_ figure: Figure, labelColor: Color, isSelected: Bool, isStacked: Bool) -> some View {
-        VStack(alignment: .leading, spacing: Self.lineSpacing) {
+    /// In tabs the amount keeps its full width, which tells `ViewThatFits` when to stack; stacked, a huge one shrinks.
+    private func figureView(_ kind: CategoryKind, isStacked: Bool) -> some View {
+        let figure = figure(for: kind)
+        let isSelected = kind == selectedKind
+        return VStack(alignment: .leading, spacing: Self.lineSpacing) {
             Text(verbatim: figure.amount)
-                .font(.title3.bold())
+                .font(.system(size: amountSize, weight: .bold))
                 .monospacedDigit()
-                .foregroundStyle(Color(.ink))
+                .foregroundStyle(isSelected ? Color(.ink) : Color(.inkSecondary))
                 .lineLimit(1)
                 .minimumScaleFactor(Self.stackedMinimumScale)
                 .fixedSize(horizontal: !isStacked, vertical: true)
                 .contentTransition(SummaryMotion.changingNumber(reduceMotion: reduceMotion))
+                .animation(reduceMotion ? nil : SummaryMotion.tabSlide(reduceMotion: false)) { content in
+                    content.scaleEffect(isSelected ? 1 : Self.unselectedScale, anchor: .bottomLeading)
+                }
             Text(figure.label)
                 .font(.subheadline)
                 .fontWeight(isSelected ? .bold : .regular)
-                .foregroundStyle(labelColor)
+                .foregroundStyle(isSelected ? tint(for: kind) : Color(.inkSecondary))
         }
-        .frame(minHeight: Self.minimumTapHeight, alignment: .leading)
     }
 
     // MARK: - Figures
@@ -136,17 +168,8 @@ struct SummaryFigures: View {
         )
     }
 
-    private var netFigure: Figure {
-        let language = AppLanguage(locale: locale)
-        return Figure(
-            label: "summary.net",
-            amount: MoneyFormatter.plainNet(summary.net, language: language),
-            spokenAmount: MoneyFormatter.netString(summary.net, language: language)
-        )
-    }
-
     /// Blue is the app's own color, green means money in.
-    private func selectedColor(for kind: CategoryKind) -> Color {
+    private func tint(for kind: CategoryKind) -> Color {
         switch kind {
         case .expense: .accentColor
         case .income: Color(.incomeText)
