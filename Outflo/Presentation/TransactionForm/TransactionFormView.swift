@@ -215,7 +215,22 @@ struct TransactionFormView: View {
                 EmptyView()
             }
             dateRow
+        } footer: {
+            if !viewModel.walletsOpenedLater.isEmpty {
+                VStack(alignment: .leading, spacing: Self.captionSpacing) {
+                    ForEach(viewModel.walletsOpenedLater) { wallet in
+                        beforeOpeningText(wallet)
+                    }
+                }
+                .foregroundStyle(Color(.inkSecondary))
+            }
         }
+    }
+
+    /// Says why the wallet's balance won't change, and from when it would.
+    private func beforeOpeningText(_ wallet: Wallet) -> Text {
+        let name = WalletDisplayName.name(for: wallet, language: AppLanguage(locale: locale))
+        return Text("form.beforeOpening \(name) \(WalletStartDate.string(wallet, locale: locale))")
     }
 
     private var categoryRow: some View {
