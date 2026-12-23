@@ -46,6 +46,7 @@ import Testing
             renameWallet: container.renameWallet,
             updateWalletSourceApps: container.updateWalletSourceApps,
             deleteWallet: container.deleteWallet,
+            settingsStore: container.makeSettingsStore(),
             changes: StoreChangeSignal(center: NotificationCenter()),
             calendar: calendar
         )

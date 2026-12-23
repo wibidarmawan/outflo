@@ -22,6 +22,7 @@ struct DailyFigures: View {
     /// The month's numbers.
     let summary: MonthlySummary
     @Environment(\.locale) private var locale
+    @Environment(\.hidesAmounts) private var hidesAmounts
 
     // MARK: - Body
 
@@ -42,6 +43,7 @@ struct DailyFigures: View {
         }
         .font(.subheadline)
         .monospacedDigit()
+        .contentTransition(.opacity)
         .foregroundStyle(Color(.inkSecondary))
         .accessibilityElement(children: .combine)
     }
@@ -51,8 +53,8 @@ struct DailyFigures: View {
     private func average(language: AppLanguage) -> some View {
         figure(
             Self.averageKey,
-            shown: MoneyFormatter.plainWhole(summary.averagePerDay, language: language),
-            spoken: MoneyFormatter.wholeString(summary.averagePerDay, language: language),
+            shown: mask.shown(MoneyFormatter.plainWhole(summary.averagePerDay, language: language)),
+            spoken: mask.spoken(MoneyFormatter.wholeString(summary.averagePerDay, language: language)),
             language: language
         )
     }
@@ -60,22 +62,27 @@ struct DailyFigures: View {
     private func peak(_ total: Decimal, language: AppLanguage) -> some View {
         figure(
             Self.peakKey,
-            shown: MoneyFormatter.plain(total, language: language),
-            spoken: MoneyFormatter.string(total, language: language),
+            shown: mask.shown(MoneyFormatter.plain(total, language: language)),
+            spoken: mask.spoken(MoneyFormatter.string(total, language: language)),
             language: language
         )
     }
 
     private func figure(_ key: String, shown: String, spoken: String, language: AppLanguage) -> some View {
-        Text(emphasized(key, amount: shown, language: language))
+        Text(Self.emphasized(key, amount: shown, language: language))
             // A label has to be plain text, so only the characters are passed on.
-            .accessibilityLabel(Text(verbatim: String(emphasized(key, amount: spoken, language: language).characters)))
+            .accessibilityLabel(Text(verbatim: String(Self.emphasized(key, amount: spoken, language: language).characters)))
     }
 
     // MARK: - Text
 
+    /// Hides the amounts while the owner wants that.
+    private var mask: AmountMask {
+        AmountMask(isHidden: hidesAmounts, language: AppLanguage(locale: locale))
+    }
+
     /// Fills `amount` into the translation of `key`, whose Markdown marks the amount bold, and gives that part the main text color.
-    private func emphasized(_ key: String, amount: String, language: AppLanguage) -> AttributedString {
+    static func emphasized(_ key: String, amount: String, language: AppLanguage) -> AttributedString {
         let markdown = String(format: Localizer.string(key, language: language), amount)
         guard var text = try? AttributedString(markdown: markdown) else {
             return AttributedString(markdown)

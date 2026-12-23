@@ -16,8 +16,8 @@ extension CategoryTotal {
         share.formatted(.percent.precision(.fractionLength(Self.shareFractionDigits)).locale(language.formattingLocale))
     }
 
-    /// Returns what VoiceOver reads after the category's name: the amount with "Rp" and the share.
-    func spokenValue(language: AppLanguage) -> String {
-        "\(MoneyFormatter.string(total, language: language)), \(shareText(language: language))"
+    /// Returns what VoiceOver reads after the category's name: the amount with "Rp", unless `mask` hides it, and the share.
+    func spokenValue(mask: AmountMask) -> String {
+        "\(mask.spoken(MoneyFormatter.string(total, language: mask.language))), \(shareText(language: mask.language))"
     }
 }

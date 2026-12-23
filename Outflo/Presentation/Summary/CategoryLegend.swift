@@ -27,6 +27,7 @@ struct CategoryLegend: View {
     /// Called with the tapped row's category total.
     let onSelect: @MainActor (CategoryTotal) -> Void
     @Environment(\.locale) private var locale
+    @Environment(\.hidesAmounts) private var hidesAmounts
 
     // MARK: - Body
 
@@ -60,6 +61,7 @@ struct CategoryLegend: View {
                         .monospacedDigit()
                         .lineLimit(1)
                 }
+                .contentTransition(.opacity)
                 .minimumScaleFactor(Self.minimumTextScale)
             }
             .frame(maxWidth: .infinity, minHeight: Self.rowHeight, alignment: .leading)
@@ -67,7 +69,7 @@ struct CategoryLegend: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: name))
-        .accessibilityValue(Text(verbatim: item.spokenValue(language: language)))
+        .accessibilityValue(Text(verbatim: item.spokenValue(mask: mask)))
     }
 
     /// "812,400 · 36.4%", or the share under the amount when a long amount leaves it no room.
@@ -85,9 +87,14 @@ struct CategoryLegend: View {
 
     // MARK: - Text
 
+    /// Hides the amounts while the owner wants that.
+    private var mask: AmountMask {
+        AmountMask(isHidden: hidesAmounts, language: AppLanguage(locale: locale))
+    }
+
     /// The amount in the main text color.
     private func amountText(_ item: CategoryTotal, language: AppLanguage) -> AttributedString {
-        var amount = AttributedString(MoneyFormatter.plain(item.total, language: language))
+        var amount = AttributedString(mask.shown(MoneyFormatter.plain(item.total, language: language)))
         amount.inlinePresentationIntent = .stronglyEmphasized
         amount.foregroundColor = Color(.ink)
         return amount

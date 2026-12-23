@@ -18,6 +18,7 @@ public final class UserDefaultsSettingsRepository: SettingsRepository, @unchecke
         static let summaryKind = "outflo.settings.summaryKind"
         static let hasCompletedWalletSetup = "outflo.settings.hasCompletedWalletSetup"
         static let hasCompletedCategorySetup = "outflo.settings.hasCompletedCategorySetup"
+        static let hidesAmounts = "outflo.settings.hidesAmounts"
     }
 
     private let defaults: UserDefaults
@@ -37,7 +38,8 @@ public final class UserDefaultsSettingsRepository: SettingsRepository, @unchecke
             hasCompletedOnboarding: defaults.bool(forKey: Key.hasCompletedOnboarding),
             summaryKind: defaults.string(forKey: Key.summaryKind).flatMap(CategoryKind.init(rawValue:)) ?? fallback.summaryKind,
             hasCompletedWalletSetup: defaults.bool(forKey: Key.hasCompletedWalletSetup),
-            hasCompletedCategorySetup: defaults.bool(forKey: Key.hasCompletedCategorySetup)
+            hasCompletedCategorySetup: defaults.bool(forKey: Key.hasCompletedCategorySetup),
+            hidesAmounts: defaults.bool(forKey: Key.hidesAmounts)
         )
     }
 
@@ -49,5 +51,6 @@ public final class UserDefaultsSettingsRepository: SettingsRepository, @unchecke
         defaults.set(settings.summaryKind.rawValue, forKey: Key.summaryKind)
         defaults.set(settings.hasCompletedWalletSetup, forKey: Key.hasCompletedWalletSetup)
         defaults.set(settings.hasCompletedCategorySetup, forKey: Key.hasCompletedCategorySetup)
+        defaults.set(settings.hidesAmounts, forKey: Key.hidesAmounts)
     }
 }

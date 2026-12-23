@@ -84,6 +84,11 @@ final class SummaryViewModel {
         settingsStore.settings.summaryChartMode
     }
 
+    /// True while the owner hides amounts on Summary and Wallets.
+    var hidesAmounts: Bool {
+        settingsStore.settings.hidesAmounts
+    }
+
     /// False on the current month: the future has no spending to show.
     var canGoToNextMonth: Bool {
         month < Self.monthStart(of: now(), in: calendar)
@@ -141,6 +146,11 @@ final class SummaryViewModel {
     /// Switches the chart and remembers the choice.
     func setChartMode(_ mode: SummaryChartMode) {
         settingsStore.update { $0.summaryChartMode = mode }
+    }
+
+    /// Hides or shows amounts on Summary and Wallets, and remembers the choice.
+    func toggleAmountVisibility() {
+        settingsStore.update { $0.hidesAmounts.toggle() }
     }
 
     /// Reloads after every store save until the calling task is cancelled.

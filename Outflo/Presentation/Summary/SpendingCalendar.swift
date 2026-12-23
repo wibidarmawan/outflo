@@ -33,6 +33,7 @@ struct SpendingCalendar: View {
     let onSelect: @MainActor (Date) -> Void
     @ScaledMetric(relativeTo: .caption) private var textScale: CGFloat = 1
     @Environment(\.locale) private var locale
+    @Environment(\.hidesAmounts) private var hidesAmounts
     @Environment(\.calendar) private var calendar
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -135,7 +136,7 @@ struct SpendingCalendar: View {
         .buttonStyle(CalendarCellButtonStyle())
         .disabled(!hasTotal)
         .accessibilityLabel(Text(day.date, format: .dateTime.day().month(.wide)))
-        .accessibilityValue(Text(verbatim: MoneyFormatter.string(day.total, language: language)))
+        .accessibilityValue(Text(verbatim: mask.spoken(MoneyFormatter.string(day.total, language: language))))
         .accessibilityHidden(!hasTotal)
     }
 
@@ -171,7 +172,7 @@ struct SpendingCalendar: View {
     /// The compact amount; days without one show only their date.
     private func amountText(_ day: DailyTotal, style: CalendarDayStyle) -> String? {
         switch style {
-        case .filled, .zero: MoneyFormatter.compactCell(day.total, language: language)
+        case .filled, .zero: mask.cell(MoneyFormatter.compactCell(day.total, language: language))
         case .blank, .future: nil
         }
     }
@@ -200,6 +201,11 @@ struct SpendingCalendar: View {
     }
 
     // MARK: - Text
+
+    /// Hides the amounts while the owner wants that.
+    private var mask: AmountMask {
+        AmountMask(isHidden: hidesAmounts, language: AppLanguage(locale: locale))
+    }
 
     private var language: AppLanguage {
         AppLanguage(locale: locale)
