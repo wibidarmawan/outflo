@@ -56,7 +56,13 @@ struct TransactionsView: View {
             .listSectionSpacing(0)
             .overlay {
                 if viewModel.hasLoaded && viewModel.sections.isEmpty {
-                    ContentUnavailableView("transactions.empty", systemImage: "list.bullet")
+                    ContentUnavailableView {
+                        Label {
+                            Text("transactions.empty")
+                        } icon: {
+                            EmptyStateIllustration(.illustrationTransactionsEmpty)
+                        }
+                    }
                 }
             }
             .navigationTitle(MonthTitle.string(viewModel.month, language: AppLanguage(locale: locale)))

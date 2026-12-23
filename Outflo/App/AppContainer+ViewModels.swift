@@ -45,7 +45,6 @@ extension AppContainer {
     func makeSummaryViewModel(settingsStore: AppSettingsStore) -> SummaryViewModel {
         SummaryViewModel(
             getMonthlySummary: getMonthlySummary,
-            getIntakeStatus: getIntakeStatus,
             settingsStore: settingsStore,
             changes: StoreChangeSignal(),
             storeFailed: storeFailed,

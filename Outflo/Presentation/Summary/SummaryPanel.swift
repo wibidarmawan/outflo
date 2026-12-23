@@ -79,7 +79,10 @@ struct SummaryPanel: View {
     @ViewBuilder
     private var kindContent: some View {
         if summary.total == 0 {
-            SummaryEmptyLine(kind: summary.kind, month: summary.monthStart)
+            SummaryEmptyText(kind: summary.kind, month: summary.monthStart)
+                .foregroundStyle(Color(.inkSecondary))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
                 .padding(.vertical, Self.verticalInset)
         } else {
             switch mode {
@@ -150,7 +153,7 @@ struct SummaryPanel: View {
 }
 
 /// "No spending in December", for a month without anything of `kind`.
-struct SummaryEmptyLine: View {
+struct SummaryEmptyText: View {
     let kind: CategoryKind
     /// Any moment of the month shown.
     let month: Date
@@ -158,9 +161,6 @@ struct SummaryEmptyLine: View {
 
     var body: some View {
         Text(textKey)
-            .foregroundStyle(Color(.inkSecondary))
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
     }
 
     private var textKey: LocalizedStringKey {

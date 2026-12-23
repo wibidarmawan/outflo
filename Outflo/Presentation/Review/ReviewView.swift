@@ -95,11 +95,16 @@ struct ReviewView: View {
             .groundBackground()
             .overlay {
                 if viewModel.hasLoaded && viewModel.isEmpty && shownQueue.isEmpty {
-                    ContentUnavailableView(
-                        "review.empty.title",
-                        systemImage: "checkmark.circle",
-                        description: Text("review.empty.body").foregroundStyle(Color(.inkSecondary))
-                    )
+                    ContentUnavailableView {
+                        Label {
+                            Text("review.empty.title")
+                        } icon: {
+                            EmptyStateIllustration(.illustrationReviewTidy)
+                        }
+                    } description: {
+                        Text("review.empty.body")
+                            .foregroundStyle(Color(.inkSecondary))
+                    }
                 }
             }
             .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))

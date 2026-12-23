@@ -3287,38 +3287,6 @@
         }
       }
     },
-    "summary.never.body" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set up the Shortcuts automation and Outflo records every purchase for you."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pasang otomasi Shortcuts, lalu Outflo mencatat setiap pembelian untukmu."
-          }
-        }
-      }
-    },
-    "summary.never.title" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No myBCA notifications yet"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Belum ada notifikasi myBCA yang masuk"
-          }
-        }
-      }
-    },
     "summary.nextMonth" : {
       "localizations" : {
         "en" : {
@@ -3396,6 +3364,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terpakai"
+          }
+        }
+      }
+    },
+    "summary.storeFailed.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't Open Your Data"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data Gagal Dibuka"
           }
         }
       }

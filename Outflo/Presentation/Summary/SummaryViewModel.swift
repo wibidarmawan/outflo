@@ -19,10 +19,8 @@ final class SummaryViewModel {
     /// What the Summary screen shows in place of, or as, its chart.
     enum State: Equatable {
         case loading
-        /// No myBCA notification has ever arrived and nothing is recorded: the setup card shows.
-        case neverReceived
-        /// Notifications arrive, but the month shown has neither income nor expenses.
-        case emptyMonth
+        /// The month that starts at this moment has neither income nor expenses.
+        case emptyMonth(Date)
         case loaded(MonthlySummary)
     }
 
@@ -38,12 +36,9 @@ final class SummaryViewModel {
 
     /// Both kinds' summaries of the month shown, so switching kind needs no reload.
     @ObservationIgnored private var loadedSummaries: [CategoryKind: MonthlySummary] = [:]
-    /// When the last notification arrived, as of the last load.
-    @ObservationIgnored private var lastReceivedAt: Date?
     /// The current month at the last refresh, to notice when a new month begins.
     @ObservationIgnored private var lastCurrentMonth: Date
     @ObservationIgnored private let getMonthlySummary: GetMonthlySummary
-    @ObservationIgnored private let getIntakeStatus: GetIntakeStatus
     @ObservationIgnored private let settingsStore: AppSettingsStore
     @ObservationIgnored private let changes: StoreChangeSignal
     @ObservationIgnored private let calendar: Calendar
@@ -60,7 +55,6 @@ final class SummaryViewModel {
     ///   - now: the clock; injected for tests.
     init(
         getMonthlySummary: GetMonthlySummary,
-        getIntakeStatus: GetIntakeStatus,
         settingsStore: AppSettingsStore,
         changes: StoreChangeSignal,
         storeFailed: Bool = false,
@@ -68,7 +62,6 @@ final class SummaryViewModel {
         now: @escaping () -> Date = Date.init
     ) {
         self.getMonthlySummary = getMonthlySummary
-        self.getIntakeStatus = getIntakeStatus
         self.settingsStore = settingsStore
         self.changes = changes
         self.storeFailed = storeFailed
@@ -104,12 +97,10 @@ final class SummaryViewModel {
         do {
             let expenses = try await getMonthlySummary(monthContaining: requestedMonth, kind: .expense)
             let income = try await getMonthlySummary(monthContaining: requestedMonth, kind: .income)
-            let status = try await getIntakeStatus()
             guard requestedMonth == month else {
                 return
             }
             loadedSummaries = [.expense: expenses, .income: income]
-            lastReceivedAt = status.lastReceivedAt
             pendingCount = expenses.pendingCount
             showLoadedSummary()
         } catch {
@@ -166,7 +157,7 @@ final class SummaryViewModel {
         guard let summary = loadedSummaries[summaryKind] else {
             return
         }
-        state = Self.state(for: summary, lastReceivedAt: lastReceivedAt)
+        state = Self.state(for: summary)
     }
 
     /// A new month began while the app stayed open: a screen on the old current month moves on; a browsed month stays.
@@ -179,11 +170,11 @@ final class SummaryViewModel {
         month = currentMonth
     }
 
-    private static func state(for summary: MonthlySummary, lastReceivedAt: Date?) -> State {
+    private static func state(for summary: MonthlySummary) -> State {
         guard summary.incomeTotal == 0, summary.expenseTotal == 0 else {
             return .loaded(summary)
         }
-        return lastReceivedAt == nil ? .neverReceived : .emptyMonth
+        return .emptyMonth(summary.monthStart)
     }
 
     private static func monthStart(of date: Date, in calendar: Calendar) -> Date {

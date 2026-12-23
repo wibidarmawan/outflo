@@ -14,7 +14,6 @@ struct WalletsView: View {
 
     /// A resolved string, not a key: the navigation bar keeps a key's old translation after an in-app language change.
     private static let titleKey = "tab.wallets"
-    private static let emptySymbol = "wallet.bifold"
     private static let cardSpacing: CGFloat = 10
 
     // MARK: - Properties
@@ -111,7 +110,11 @@ struct WalletsView: View {
 
     private var emptyState: some View {
         ContentUnavailableView {
-            Label("tab.wallets", systemImage: Self.emptySymbol)
+            Label {
+                Text("tab.wallets")
+            } icon: {
+                EmptyStateIllustration(.illustrationWalletsEmpty)
+            }
         } description: {
             Text("wallets.empty")
                 .foregroundStyle(Color(.inkSecondary))
