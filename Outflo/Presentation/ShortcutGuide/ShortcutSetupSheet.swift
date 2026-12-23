@@ -56,7 +56,7 @@ struct ShortcutSetupSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("setup.done") {
+                    SheetPrimaryButton(titleKey: "setup.done", isEnabled: true) {
                         dismiss()
                     }
                 }
@@ -73,24 +73,24 @@ struct ShortcutSetupSheet: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Image(systemName: ShortcutSetup.numberSymbol(forStepAt: index))
                     .font(.headline)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color(.ink))
                     .accessibilityHidden(true)
 
                 Text(step.title)
                     .font(.headline)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color(.ink))
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             Text(step.body)
                 .font(.body)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color(.ink))
                 .fixedSize(horizontal: false, vertical: true)
 
             if let note = step.note {
                 Text(note)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color(.inkSecondary))
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -113,7 +113,8 @@ struct ShortcutSetupSheet: View {
         } label: {
             Text(ShortcutSetup.addButtonTitle(for: mode))
                 .fontWeight(.semibold)
-                .foregroundStyle(.background)
+                // The fill is the accent tint, so the title takes the background color to stay readable.
+                .foregroundStyle(Color(.ground))
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)

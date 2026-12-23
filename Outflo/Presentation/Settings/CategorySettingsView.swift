@@ -93,7 +93,7 @@ struct CategorySettingsView: View {
                     CategoryIcon(category: category)
                         .accessibilityHidden(true)
                     Text(CategoryDisplayName.name(for: category, language: language))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Color(.ink))
                 }
                 .swipeActions(edge: .trailing) {
                     if viewModel.canDelete(category) {
@@ -126,8 +126,8 @@ struct CategorySettingsView: View {
                         HStack(spacing: 12) {
                             CategoryIcon(colorKey: preset.colorKey, symbolName: preset.symbolName)
                             Text(verbatim: name)
-                                // `Color.primary`: a plain `.primary` would take the button's accent tint.
-                                .foregroundStyle(Color.primary)
+                                // `Color(.ink)`: a plain `.primary` would take the button's accent tint.
+                                .foregroundStyle(Color(.ink))
                             Spacer(minLength: 8)
                             Image(systemName: "plus.circle")
                                 .foregroundStyle(.primary)
@@ -144,7 +144,7 @@ struct CategorySettingsView: View {
         Section {
             if viewModel.rules.isEmpty {
                 Text("categories.rules.empty")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color(.inkSecondary))
             } else {
                 ForEach(viewModel.rules) { row in
                     NavigationLink {
@@ -177,23 +177,32 @@ struct CategorySettingsView: View {
 
     // MARK: - Subviews
 
+    /// The label and its category, stacked when they don't fit on one line, so neither name is cut.
     private func ruleRowLabel(_ row: CategorySettingsViewModel.RuleRow) -> some View {
-        let isStacked = dynamicTypeSize.isAccessibilitySize
-        let layout = isStacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-            : AnyLayout(HStackLayout(spacing: 8))
-        return layout {
-            Text(verbatim: row.rule.label)
-                .foregroundStyle(.primary)
-            if !isStacked {
-                Spacer(minLength: 8)
-            }
-            HStack(spacing: 6) {
-                CategoryIcon(category: row.category, size: 22)
-                    .accessibilityHidden(true)
-                Text(CategoryDisplayName.name(for: row.category, language: language))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+        let label = Text(verbatim: row.rule.label)
+            .foregroundStyle(Color(.ink))
+        let target = HStack(spacing: 6) {
+            CategoryIcon(category: row.category, size: 22)
+                .accessibilityHidden(true)
+            Text(CategoryDisplayName.name(for: row.category, language: language))
+                .foregroundStyle(Color(.inkSecondary))
+        }
+        let stacked = VStack(alignment: .leading, spacing: 6) {
+            label
+            target
+        }
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                stacked
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        label
+                        Spacer(minLength: 8)
+                        target
+                    }
+                    stacked
+                }
             }
         }
     }
@@ -304,8 +313,8 @@ private struct RuleCategoryPickerView: View {
                         CategoryIcon(category: category)
                             .accessibilityHidden(true)
                         Text(CategoryDisplayName.name(for: category, language: AppLanguage(locale: locale)))
-                            // `Color.primary`: a plain `.primary` would take the button's accent tint.
-                            .foregroundStyle(Color.primary)
+                            // `Color(.ink)`: a plain `.primary` would take the button's accent tint.
+                            .foregroundStyle(Color(.ink))
                         Spacer()
                         if category.id == rule.categoryID {
                             Image(systemName: "checkmark")

@@ -18,6 +18,7 @@ struct OnboardingView: View {
     @State private var isAddingWallet = false
     @State private var isShowingShortcutSetup = false
     @State private var isShowingFailure = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // MARK: - Body
 
@@ -56,6 +57,8 @@ struct OnboardingView: View {
             }
             .tabViewStyle(.page(indexDisplayMode: .always))
             .indexViewStyle(.page(backgroundDisplayMode: .always))
+            // Continue changes the page from code, which only slides inside an animation.
+            .animation(reduceMotion ? nil : .default, value: viewModel.page)
             .background(Color(.ground))
             .safeAreaInset(edge: .bottom) {
                 primaryButton
@@ -67,6 +70,7 @@ struct OnboardingView: View {
                     Button("onboarding.skip") {
                         Task { await skip() }
                     }
+                    .tint(Color(.ink))
                     .disabled(viewModel.isFinishing)
                 }
             }
@@ -96,9 +100,10 @@ struct OnboardingView: View {
             Task { await primaryAction() }
         } label: {
             Text(primaryTitleKey)
+                .fontWeight(.semibold)
                 .frame(maxWidth: .infinity)
-                // The fill is the accent tint, so the title takes the background color to stay readable.
-                .foregroundStyle(.background)
+                // On the accent fill the title takes the background color; a disabled button has no such fill.
+                .foregroundStyle(viewModel.isFinishing ? Color(.inkSecondary) : Color(.ground))
                 .contentTransition(.opacity)
         }
         .buttonStyle(.borderedProminent)
@@ -158,8 +163,9 @@ private struct OnboardingPage<Content: View>: View {
             VStack(alignment: .leading, spacing: 16) {
                 Text(titleKey)
                     .font(.largeTitle.bold())
+                    .foregroundStyle(Color(.ink))
                 Text(bodyKey)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color(.inkSecondary))
                 content
                     .padding(.top, 16)
             }
@@ -174,27 +180,32 @@ private struct OnboardingPage<Content: View>: View {
 
 /// Lists wallets added during onboarding with a button to add more.
 private struct WalletsStepContent: View {
-    private static let cardCornerRadius: CGFloat = 20
+    private static let iconSize: CGFloat = 28
+    /// Starts the separator under the names, past the row's margin and chip.
+    private static let separatorInset: CGFloat = 56
 
     let wallets: [Wallet]
     let onAddWallet: () -> Void
-    @Environment(\.locale) private var locale
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let language = AppLanguage(locale: locale)
         VStack(alignment: .leading, spacing: 16) {
             if !wallets.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(Array(wallets.enumerated()), id: \.element.id) { index, wallet in
-                        walletRow(wallet, language: language)
+                        WalletBalanceRow(
+                            walletBalance: WalletBalance(wallet: wallet, balance: wallet.openingBalance),
+                            iconSize: Self.iconSize
+                        )
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
                         if index < wallets.count - 1 {
                             Divider()
-                                .padding(.leading, 56)
+                                .overlay(Color(.hairline))
+                                .padding(.leading, Self.separatorInset)
                         }
                     }
                 }
-                .background(Color(.surface), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
+                .background(Color(.surface), in: .rect(cornerRadius: SurfaceRadius.card, style: .continuous))
             }
 
             Button(action: onAddWallet) {
@@ -205,29 +216,6 @@ private struct WalletsStepContent: View {
             .controlSize(.large)
         }
     }
-
-    private func walletRow(_ wallet: Wallet, language: AppLanguage) -> some View {
-        let isStacked = dynamicTypeSize.isAccessibilitySize
-        let layout = isStacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-            : AnyLayout(HStackLayout(spacing: 12))
-        return layout {
-            WalletIcon(wallet: wallet)
-                .accessibilityHidden(true)
-            Text(verbatim: WalletDisplayName.name(for: wallet, language: language))
-                .foregroundStyle(.primary)
-            if !isStacked {
-                Spacer(minLength: 8)
-            }
-            Text(verbatim: MoneyFormatter.signedString(wallet.openingBalance, language: language))
-                .fontWeight(.medium)
-                .monospacedDigit()
-                .foregroundStyle(.primary)
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .accessibilityElement(children: .combine)
-    }
 }
 
 // MARK: - Illustrations
@@ -236,7 +224,8 @@ private struct WalletsStepContent: View {
 private struct HowItWorksIllustration: View {
     private static let samplePresetKey = "food"
     private static let sampleAmount: Decimal = 31_000
-    private static let cardCornerRadius: CGFloat = 20
+    /// The chip of a real transaction row.
+    private static let iconSize: CGFloat = 40
 
     @Environment(\.locale) private var locale
 
@@ -267,37 +256,41 @@ private struct HowItWorksIllustration: View {
             VStack(alignment: .leading, spacing: 4) {
                 Label("onboarding.sample.app", systemImage: "bell.fill")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color(.inkSecondary))
                 Text("onboarding.sample.title")
                     .font(.subheadline.bold())
                 Text("onboarding.sample.body")
                     .font(.subheadline)
             }
+            .foregroundStyle(Color(.ink))
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
-            .background(Color(.surface), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
+            .background(Color(.surface), in: .rect(cornerRadius: SurfaceRadius.card, style: .continuous))
 
             Image(systemName: "arrow.down")
                 .font(.title3)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(.inkSecondary))
                 .accessibilityHidden(true)
 
             HStack(spacing: 12) {
-                CategoryIcon(category: sampleCategory, size: 36)
+                CategoryIcon(category: sampleCategory, size: Self.iconSize)
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 0) {
                     Text(CategoryDisplayName.name(for: sampleCategory, language: language))
+                        .fontWeight(.semibold)
                     Text("onboarding.sample.recorded")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .font(.subheadline)
+                        .foregroundStyle(Color(.inkSecondary))
                 }
-                Spacer()
-                Text(MoneyFormatter.string(Self.sampleAmount, language: language))
-                    .fontWeight(.medium)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: MoneyFormatter.plain(Self.sampleAmount, language: language))
+                    .fontWeight(.semibold)
                     .monospacedDigit()
+                    .accessibilityLabel(Text(verbatim: MoneyFormatter.string(Self.sampleAmount, language: language)))
             }
+            .foregroundStyle(Color(.ink))
             .padding()
-            .background(Color(.surface), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
+            .background(Color(.surface), in: .rect(cornerRadius: SurfaceRadius.card, style: .continuous))
         }
         .accessibilityElement(children: .combine)
     }
@@ -305,8 +298,6 @@ private struct HowItWorksIllustration: View {
 
 /// A preview of the four shortcut setup steps with a button that opens the setup sheet.
 private struct AutomationSteps: View {
-    private static let cardCornerRadius: CGFloat = 20
-
     let onOpenSetup: () -> Void
 
     var body: some View {
@@ -317,18 +308,17 @@ private struct AutomationSteps: View {
                 ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Image(systemName: ShortcutSetup.numberSymbol(forStepAt: index))
-                            .foregroundStyle(.primary)
                             .accessibilityHidden(true)
 
                         Text(step.title)
-                            .foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    .foregroundStyle(Color(.ink))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
-            .background(Color(.surface), in: .rect(cornerRadius: Self.cardCornerRadius, style: .continuous))
+            .background(Color(.surface), in: .rect(cornerRadius: SurfaceRadius.card, style: .continuous))
 
             Button(action: onOpenSetup) {
                 Text("setup.title")
@@ -347,7 +337,7 @@ private struct BadgeIllustration: View {
     var body: some View {
         Image(systemName: "app.badge.fill")
             .symbolRenderingMode(.palette)
-            .foregroundStyle(.red, .primary)
+            .foregroundStyle(.red, Color(.ink))
             .font(.system(size: symbolSize))
             .frame(maxWidth: .infinity)
             .accessibilityHidden(true)

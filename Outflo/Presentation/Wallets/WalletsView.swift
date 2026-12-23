@@ -171,10 +171,9 @@ struct BalanceHeader: View {
 // MARK: - Wallet row
 
 /// A wallet: chip, display name, and its balance trailing in tabular digits; stacked at accessibility text sizes.
-private struct WalletBalanceRow: View {
+struct WalletBalanceRow: View {
     // MARK: - Constants
 
-    private static let iconSize: CGFloat = 46
     private static let lineSpacing: CGFloat = 2
     /// Lets a very long balance shrink instead of losing its last digits.
     private static let balanceMinimumScale: CGFloat = 0.6
@@ -182,6 +181,8 @@ private struct WalletBalanceRow: View {
     // MARK: - Properties
 
     let walletBalance: WalletBalance
+    /// The chip's side length at the default text size.
+    var iconSize: CGFloat = 46
     @Environment(\.locale) private var locale
     /// At accessibility text sizes the balance moves under the name instead of squeezing it.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -192,7 +193,7 @@ private struct WalletBalanceRow: View {
         let isStacked = dynamicTypeSize.isAccessibilitySize
         let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
         layout {
-            WalletIcon(wallet: walletBalance.wallet, size: Self.iconSize)
+            WalletIcon(wallet: walletBalance.wallet, size: iconSize)
                 .accessibilityHidden(true)
             Group {
                 if isStacked {

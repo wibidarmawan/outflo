@@ -12,7 +12,6 @@ import SwiftUI
 struct CategoryPresetGrid: View {
     // MARK: - Constants
 
-    private static let tileCornerRadius: CGFloat = 14
     private static let gridSpacing: CGFloat = 10
     private static let sectionSpacing: CGFloat = 24
 
@@ -39,7 +38,8 @@ struct CategoryPresetGrid: View {
     // MARK: - Subviews
 
     private var columns: [GridItem] {
-        if dynamicTypeSize.isAccessibilitySize {
+        // From this size on, two columns would cut the names.
+        if dynamicTypeSize >= .xxLarge {
             return [GridItem(.flexible())]
         }
         return [
@@ -52,7 +52,7 @@ struct CategoryPresetGrid: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(titleKey)
                 .font(.headline)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color(.ink))
 
             LazyVGrid(columns: columns, spacing: Self.gridSpacing) {
                 ForEach(CategoryPresets.presets(of: kind), id: \.self) { preset in
@@ -66,7 +66,7 @@ struct CategoryPresetGrid: View {
         let isOther = preset.key == CategoryPresets.otherKey
         let isSelected = selection.contains(preset)
         let language = AppLanguage(locale: locale)
-        let shape = RoundedRectangle(cornerRadius: Self.tileCornerRadius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: SurfaceRadius.card, style: .continuous)
 
         return Button {
             selection.toggle(preset)
@@ -77,23 +77,23 @@ struct CategoryPresetGrid: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(CategoryDisplayName.name(forPreset: preset, language: language))
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Color(.ink))
                         .multilineTextAlignment(.leading)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.9)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     if isOther {
                         Text("category.other.hint")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color(.inkSecondary))
                     }
                 }
+                .layoutPriority(1)
 
                 Spacer(minLength: 4)
 
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.body)
-                    .foregroundStyle(isOther ? Color.secondary : (isSelected ? Color.primary : Color.secondary))
+                    .foregroundStyle(isSelected && !isOther ? Color.accentColor : Color(.inkSecondary))
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 12)
@@ -103,7 +103,7 @@ struct CategoryPresetGrid: View {
             .clipShape(shape)
             .overlay {
                 shape.strokeBorder(
-                    isSelected && !isOther ? Color.primary : Color(.separator),
+                    isSelected && !isOther ? Color.accentColor : Color(.hairline),
                     lineWidth: isSelected && !isOther ? 1.5 : 0.5
                 )
             }

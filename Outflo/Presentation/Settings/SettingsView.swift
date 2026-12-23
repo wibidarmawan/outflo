@@ -37,6 +37,7 @@ struct SettingsView: View {
             }
             .groundBackground()
             .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))
+            .toolbarTitleDisplayMode(.inlineLarge)
         }
         .sheet(isPresented: $isShowingShortcutSetup) {
             ShortcutSetupSheet()
@@ -110,11 +111,11 @@ struct SettingsView: View {
             if viewModel.ignoredCount > 0 {
                 Text("settings.status.ignored \(viewModel.ignoredCount)")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color(.inkSecondary))
             }
         } else {
             Text("settings.status.none")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(.inkSecondary))
         }
     }
 }
