@@ -37,6 +37,7 @@ struct AddWalletView: View {
                         // A one-entry group (Cash, Other) would repeat its row's name as its header.
                         if group.entries.count > 1 {
                             Text(WalletTypeText.key(for: group.type))
+                                .foregroundStyle(Color(.inkSecondary))
                         }
                     }
                 }
@@ -160,6 +161,7 @@ private struct WalletDetailsForm: View {
                 }
             } header: {
                 Text("wallet.name")
+                    .foregroundStyle(Color(.inkSecondary))
             }
             .surfaceRows()
             Section {
@@ -168,6 +170,7 @@ private struct WalletDetailsForm: View {
                     .listRowBackground(Color.clear)
             } header: {
                 Text("wallet.balance.current")
+                    .foregroundStyle(Color(.inkSecondary))
             }
         }
         .groundBackground()

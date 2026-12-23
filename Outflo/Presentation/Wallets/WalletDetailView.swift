@@ -146,8 +146,10 @@ struct WalletDetailView: View {
             addSourceAppRow
         } header: {
             Text("wallet.sourceApps")
+                .foregroundStyle(Color(.inkSecondary))
         } footer: {
             Text("wallet.sourceApps.footer")
+                .foregroundStyle(Color(.inkSecondary))
         }
     }
 
@@ -237,6 +239,7 @@ struct WalletDetailView: View {
         } footer: {
             if !viewModel.canDelete {
                 Text("wallet.delete.inUse")
+                    .foregroundStyle(Color(.inkSecondary))
             }
         }
     }
@@ -353,8 +356,10 @@ private struct AdjustBalanceView: View {
                         .listRowBackground(Color.clear)
                 } header: {
                     Text("wallet.balance.current")
+                        .foregroundStyle(Color(.inkSecondary))
                 } footer: {
                     Text("wallet.adjust.footer")
+                        .foregroundStyle(Color(.inkSecondary))
                 }
             }
             .groundBackground()

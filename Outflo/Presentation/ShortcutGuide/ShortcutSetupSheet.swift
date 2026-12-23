@@ -141,6 +141,7 @@ struct ShortcutSetupSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .foregroundStyle(Color(.inkSecondary))
     }
 
     // MARK: - Actions

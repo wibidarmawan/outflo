@@ -79,7 +79,7 @@ struct WalletsView: View {
                 ToolbarItem(placement: .primaryAction) {
                     Button(action: showAddWallet) {
                         Label("wallets.add", systemImage: "plus")
-                            .foregroundStyle(.background)
+                            .foregroundStyle(Color(.ground))
                     }
                     .buttonStyle(.glassProminent)
                 }
@@ -114,11 +114,12 @@ struct WalletsView: View {
             Label("tab.wallets", systemImage: Self.emptySymbol)
         } description: {
             Text("wallets.empty")
+                .foregroundStyle(Color(.inkSecondary))
         } actions: {
             Button(action: showAddWallet) {
                 Text("wallets.add")
                     // The fill is the accent tint, so the title takes the background color to stay readable.
-                    .foregroundStyle(.background)
+                    .foregroundStyle(Color(.ground))
             }
             .buttonStyle(.borderedProminent)
         }

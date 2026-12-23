@@ -111,13 +111,14 @@ struct CategorySettingsView: View {
             }
         } footer: {
             Text("categories.other.footer")
+                .foregroundStyle(Color(.inkSecondary))
         }
     }
 
     @ViewBuilder
     private var recommendedSection: some View {
         if !viewModel.recommendations.isEmpty {
-            Section("categories.section.recommended") {
+            Section {
                 ForEach(viewModel.recommendations, id: \.self) { preset in
                     let name = CategoryDisplayName.name(forPreset: preset, language: language)
                     Button {
@@ -136,6 +137,9 @@ struct CategorySettingsView: View {
                     }
                     .accessibilityLabel(Text("categories.preset.add \(name)"))
                 }
+            } header: {
+                Text("categories.section.recommended")
+                    .foregroundStyle(Color(.inkSecondary))
             }
         }
     }
@@ -168,9 +172,11 @@ struct CategorySettingsView: View {
             }
         } header: {
             Text("categories.section.rules")
+                .foregroundStyle(Color(.inkSecondary))
         } footer: {
             if !viewModel.rules.isEmpty {
                 Text("categories.rules.footer")
+                    .foregroundStyle(Color(.inkSecondary))
             }
         }
     }
@@ -198,8 +204,10 @@ struct CategorySettingsView: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
                         label
+                            .fixedSize()
                         Spacer(minLength: 8)
                         target
+                            .fixedSize()
                     }
                     stacked
                 }
