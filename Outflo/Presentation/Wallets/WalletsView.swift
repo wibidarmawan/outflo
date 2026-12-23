@@ -15,6 +15,7 @@ struct WalletsView: View {
     /// A resolved string, not a key: the navigation bar keeps a key's old translation after an in-app language change.
     private static let titleKey = "tab.wallets"
     private static let emptySymbol = "wallet.bifold"
+    private static let cardSpacing: CGFloat = 10
 
     // MARK: - Properties
 
@@ -57,10 +58,12 @@ struct WalletsView: View {
                             }
                         }
                     }
-                    .surfaceRows()
+                    .cardRows()
                 }
             }
-            .listStyle(.insetGrouped)
+            .listStyle(.plain)
+            .listRowSpacing(Self.cardSpacing)
+            .listSectionSpacing(Self.cardSpacing)
             .groundBackground()
             .overlay {
                 if viewModel.hasLoaded && viewModel.balances.isEmpty {
@@ -68,13 +71,17 @@ struct WalletsView: View {
                 }
             }
             .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))
-            .navigationBarTitleDisplayMode(.large)
+            .toolbarTitleDisplayMode(.inlineLarge)
             .navigationDestination(for: UUID.self) { walletID in
                 WalletDetailView(viewModel: makeDetailViewModel(walletID), makeFormViewModel: makeFormViewModel)
             }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button("wallets.add", systemImage: "plus", action: showAddWallet)
+                    Button(action: showAddWallet) {
+                        Label("wallets.add", systemImage: "plus")
+                            .foregroundStyle(.background)
+                    }
+                    .buttonStyle(.glassProminent)
                 }
             }
         }
@@ -99,8 +106,7 @@ struct WalletsView: View {
         Section {
             BalanceHeader(amount: viewModel.total, captionKey: "wallets.total")
         }
-        .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets())
+        .groundRows()
     }
 
     private var emptyState: some View {
@@ -127,31 +133,35 @@ struct WalletsView: View {
 
 // MARK: - Balance header
 
-/// A hero balance with its name in footnote gray below; a negative balance shows a minus sign, never red.
+/// A hero balance with its name in secondary ink below; a negative balance shows a minus sign, never red.
 struct BalanceHeader: View {
     // MARK: - Constants
 
     /// A long balance shrinks this far before it truncates.
-    private static let minimumScale: CGFloat = 0.7
+    private static let minimumScale: CGFloat = 0.5
 
     // MARK: - Properties
 
     let amount: Decimal
     let captionKey: LocalizedStringKey
+    @ScaledMetric(relativeTo: .largeTitle) private var fontSize: CGFloat = 44
     @Environment(\.locale) private var locale
 
     // MARK: - Body
 
     var body: some View {
+        let language = AppLanguage(locale: locale)
         VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: MoneyFormatter.signedString(amount, language: AppLanguage(locale: locale)))
-                .font(.title.bold())
+            Text(verbatim: MoneyFormatter.plainSigned(amount, language: language))
+                .font(.system(size: fontSize, weight: .bold))
                 .monospacedDigit()
+                .foregroundStyle(Color(.ink))
                 .lineLimit(1)
                 .minimumScaleFactor(Self.minimumScale)
+                .accessibilityLabel(Text(verbatim: MoneyFormatter.signedString(amount, language: language)))
             Text(captionKey)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .font(.subheadline)
+                .foregroundStyle(Color(.inkSecondary))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -162,6 +172,13 @@ struct BalanceHeader: View {
 
 /// A wallet: chip, display name, and its balance trailing in tabular digits; stacked at accessibility text sizes.
 private struct WalletBalanceRow: View {
+    // MARK: - Constants
+
+    private static let iconSize: CGFloat = 46
+    private static let lineSpacing: CGFloat = 2
+    /// Lets a very long balance shrink instead of losing its last digits.
+    private static let balanceMinimumScale: CGFloat = 0.6
+
     // MARK: - Properties
 
     let walletBalance: WalletBalance
@@ -172,19 +189,54 @@ private struct WalletBalanceRow: View {
     // MARK: - Body
 
     var body: some View {
-        let language = AppLanguage(locale: locale)
         let isStacked = dynamicTypeSize.isAccessibilitySize
         let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
         layout {
-            WalletIcon(wallet: walletBalance.wallet)
+            WalletIcon(wallet: walletBalance.wallet, size: Self.iconSize)
                 .accessibilityHidden(true)
-            Text(verbatim: WalletDisplayName.name(for: walletBalance.wallet, language: language))
-                .lineLimit(isStacked ? nil : 1)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(verbatim: MoneyFormatter.signedString(walletBalance.balance, language: language))
-                .fontWeight(.medium)
-                .monospacedDigit()
+            Group {
+                if isStacked {
+                    stackedText
+                } else {
+                    // A long name keeps all its letters: the balance drops under it.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) {
+                            name
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            balance
+                                .layoutPriority(1)
+                        }
+                        stackedText
+                    }
+                }
+            }
+            .font(.body.weight(.semibold))
+            .foregroundStyle(Color(.ink))
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Subviews
+
+    private var stackedText: some View {
+        VStack(alignment: .leading, spacing: Self.lineSpacing) {
+            name
+                .fixedSize(horizontal: false, vertical: true)
+            balance
+        }
+    }
+
+    private var name: some View {
+        Text(verbatim: WalletDisplayName.name(for: walletBalance.wallet, language: AppLanguage(locale: locale)))
+    }
+
+    private var balance: some View {
+        let language = AppLanguage(locale: locale)
+        return Text(verbatim: MoneyFormatter.plainSigned(walletBalance.balance, language: language))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(Self.balanceMinimumScale)
+            .accessibilityLabel(Text(verbatim: MoneyFormatter.signedString(walletBalance.balance, language: language)))
     }
 }

@@ -24,6 +24,8 @@ struct AmountField: View {
     @Binding var text: String
     /// Whether the keyboard types into this field.
     let isFocused: FocusState<Bool>.Binding
+    /// What VoiceOver calls the field.
+    var labelKey: LocalizedStringKey = "form.amount"
     @ScaledMetric(relativeTo: .largeTitle) private var fontSize: CGFloat = 60
     /// The width left for the digits, and the width they want at full size.
     @State private var availableWidth: CGFloat = 0
@@ -55,7 +57,7 @@ struct AmountField: View {
         TextField("form.amount.placeholder", text: $text, selection: $selection)
             .keyboardType(.decimalPad)
             .focused(isFocused)
-            .accessibilityLabel(Text("form.amount"))
+            .accessibilityLabel(Text(labelKey))
             .multilineTextAlignment(.center)
             .font(font(size: fontSize * scale))
             .foregroundStyle(Color(.ink))

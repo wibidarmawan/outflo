@@ -10,6 +10,13 @@ import SwiftUI
 
 /// One wallet: its balance, Adjust Balance, its name, notification source apps, history by day, and Delete.
 struct WalletDetailView: View {
+    // MARK: - Constants
+
+    private static let sectionSpacing: CGFloat = 20
+    private static let captionSpacing: CGFloat = 4
+    private static let dayTopInset: CGFloat = 14
+    private static let dayBottomInset: CGFloat = 2
+
     // MARK: - Properties
 
     @State private var viewModel: WalletDetailViewModel
@@ -44,18 +51,19 @@ struct WalletDetailView: View {
                 Section {
                     BalanceHeader(amount: balance.balance, captionKey: "wallet.balance.current")
                 }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
+                .groundRows(horizontal: 0)
                 Group {
                     manageSection
                     sourceAppsSection(for: balance.wallet)
-                    historySections
-                    deleteSection
                 }
                 .surfaceRows()
+                historySections
+                deleteSection
+                    .surfaceRows()
             }
         }
         .listStyle(.insetGrouped)
+        .listSectionSpacing(Self.sectionSpacing)
         .groundBackground()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
@@ -99,9 +107,15 @@ struct WalletDetailView: View {
                 viewModel.startAdjusting()
                 isAdjusting = true
             }
-            LabeledContent("wallet.name") {
+            // The name has its own line, so a long one is readable.
+            VStack(alignment: .leading, spacing: Self.captionSpacing) {
+                Text("wallet.name")
+                    .font(.subheadline)
+                    .foregroundStyle(Color(.inkSecondary))
+                    .accessibilityHidden(true)
                 TextField("wallet.name", text: $name)
-                    .multilineTextAlignment(.trailing)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Color(.ink))
                     .textInputAutocapitalization(.words)
                     .submitLabel(.done)
                     .focused($isNameFocused)
@@ -112,6 +126,8 @@ struct WalletDetailView: View {
                         Task { await rename() }
                     }
             }
+            .contentShape(.rect)
+            .onTapGesture { isNameFocused = true }
         }
     }
 
@@ -120,6 +136,7 @@ struct WalletDetailView: View {
         Section {
             ForEach(wallet.sourceAppNames, id: \.self) { appName in
                 Text(verbatim: appName)
+                    .foregroundStyle(Color(.ink))
             }
             .onDelete { offsets in
                 Task { await removeSourceApps(at: offsets) }
@@ -159,17 +176,31 @@ struct WalletDetailView: View {
         }
     }
 
-    /// The wallet's transactions by day; adjustments are not tappable, every other row opens the edit sheet.
+    /// The wallet's transactions by day, straight on the ground like the Transactions tab; adjustments are not tappable, every other row opens the edit sheet.
     private var historySections: some View {
         ForEach(viewModel.sections, id: \.day) { section in
             Section {
                 ForEach(section.rows) { row in
                     historyRow(row)
+                        // The days carry their own space, so the last row keeps the gap before Delete Wallet.
+                        .padding(.bottom, row.id == viewModel.sections.last?.rows.last?.id ? Self.sectionSpacing : 0)
                 }
+                .groundRows(horizontal: 0)
             } header: {
-                Text(section.day, format: .dateTime.weekday(.wide).day().month(.wide).year())
+                dayHeader(section.day)
             }
+            .listSectionSpacing(0)
         }
+    }
+
+    /// The day with its year, since a wallet's history spans years.
+    private func dayHeader(_ day: Date) -> some View {
+        Text(day, format: .dateTime.weekday(.wide).day().month(.wide).year())
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color(.inkSecondary))
+            .padding(.top, Self.dayTopInset)
+            .padding(.bottom, Self.dayBottomInset)
+            .listRowInsets(EdgeInsets())
     }
 
     @ViewBuilder
@@ -313,23 +344,14 @@ private struct AdjustBalanceView: View {
         NavigationStack {
             Form {
                 Section {
-                    HStack(spacing: 4) {
-                        Text(verbatim: "Rp")
-                            .foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
-                        TextField("wallet.balance.current", text: $viewModel.adjustText)
-                            .keyboardType(.decimalPad)
-                            .focused($isAmountFocused)
-                            .accessibilityLabel(Text("wallet.balance.current"))
-                    }
-                    .font(.title2.weight(.semibold))
-                    .monospacedDigit()
+                    AmountField(text: $viewModel.adjustText, isFocused: $isAmountFocused, labelKey: "wallet.balance.current")
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                 } header: {
                     Text("wallet.balance.current")
                 } footer: {
                     Text("wallet.adjust.footer")
                 }
-                .surfaceRows()
             }
             .groundBackground()
             .navigationTitle(Text("wallet.adjust"))
@@ -339,12 +361,12 @@ private struct AdjustBalanceView: View {
                     Button("form.cancel", role: .cancel) {
                         dismiss()
                     }
+                    .tint(Color(.ink))
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("form.save") {
+                    SheetPrimaryButton(titleKey: "form.save", isEnabled: viewModel.canAdjust && !isSaving) {
                         Task { await save() }
                     }
-                    .disabled(!viewModel.canAdjust || isSaving)
                 }
             }
             .alert("form.error.save", isPresented: $hasFailed) {

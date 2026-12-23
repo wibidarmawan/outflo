@@ -47,14 +47,15 @@ extension View {
     }
 
     /// Puts list rows straight on the ground, without a card or separators; apply it to rows of a plain list.
-    func groundRows() -> some View {
+    /// - Parameter horizontal: the space beside the row; 0 in a grouped list, which already has the screen's margin.
+    func groundRows(horizontal: CGFloat = GroundRowInset.horizontal) -> some View {
         listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(
                 top: GroundRowInset.vertical,
-                leading: GroundRowInset.horizontal,
+                leading: horizontal,
                 bottom: GroundRowInset.vertical,
-                trailing: GroundRowInset.horizontal
+                trailing: horizontal
             ))
     }
 
