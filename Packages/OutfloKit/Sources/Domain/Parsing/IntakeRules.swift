@@ -15,6 +15,8 @@ public enum IntakeRules {
     public static let bcaAppName = "myBCA"
     /// Same text within this many seconds is flagged as a possible duplicate.
     public static let duplicateWindow: TimeInterval = 60
+    /// Two different texts about one payment arrive at most this many seconds apart.
+    public static let paymentPairWindow: TimeInterval = 60
     /// Matches an amount marker: "IDR" or "Rp", an optional space, then a digit.
     public static let amountMarkerPattern = #"(?i)\b(IDR|Rp)\s?[0-9]"#
 }

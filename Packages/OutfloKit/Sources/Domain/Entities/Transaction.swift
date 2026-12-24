@@ -39,6 +39,10 @@ public struct Transaction: Equatable, Identifiable, Sendable {
     public var possiblePromo: Bool
     /// The other side's original notification text, set when two notifications are merged.
     public var counterpartRawText: String?
+    /// The bank's second notification text about this same payment, kept verbatim; nil when only one arrived.
+    public var pairedRawText: String?
+    /// The date of the notification in `pairedRawText`.
+    public var pairedDate: Date?
 
     /// Creates a transaction.
     public init(
@@ -59,7 +63,9 @@ public struct Transaction: Equatable, Identifiable, Sendable {
         label: String? = nil,
         categoryGuessed: Bool = false,
         possiblePromo: Bool = false,
-        counterpartRawText: String? = nil
+        counterpartRawText: String? = nil,
+        pairedRawText: String? = nil,
+        pairedDate: Date? = nil
     ) {
         self.id = id
         self.amount = amount
@@ -79,6 +85,8 @@ public struct Transaction: Equatable, Identifiable, Sendable {
         self.categoryGuessed = categoryGuessed
         self.possiblePromo = possiblePromo
         self.counterpartRawText = counterpartRawText
+        self.pairedRawText = pairedRawText
+        self.pairedDate = pairedDate
     }
 }
 
