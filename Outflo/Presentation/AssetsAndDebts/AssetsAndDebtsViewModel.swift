@@ -1,0 +1,105 @@
+//
+//  AssetsAndDebtsViewModel.swift
+//  Outflo
+//
+//  Created by Wibi Darmawan on 24/12/26.
+//
+
+import Domain
+import Foundation
+import Observation
+import os
+
+/// State for the Assets & Debts tab: every debt with the total, and today's date for the due lines.
+@Observable
+@MainActor
+final class AssetsAndDebtsViewModel {
+    // MARK: - State
+
+    /// Every debt, in the order to show.
+    private(set) var overview = DebtOverview.empty
+    /// False until the first load finishes, so the empty state does not flash.
+    private(set) var hasLoaded = false
+    /// The moment of the last load; due lines count from its day.
+    private(set) var today: Date
+    /// Decides day boundaries; the same calendar the use cases use.
+    let calendar: Calendar
+
+    @ObservationIgnored private let getDebts: GetDebts
+    @ObservationIgnored private let deleteDebt: DeleteDebt
+    @ObservationIgnored private let settingsStore: AppSettingsStore
+    @ObservationIgnored private let changes: StoreChangeSignal
+    @ObservationIgnored private let now: () -> Date
+    private static let logger = Logger(subsystem: "com.wibisono.Outflo", category: "AssetsAndDebtsViewModel")
+
+    // MARK: - Init
+
+    /// Creates the view model.
+    /// - Parameters:
+    ///   - changes: reloads the list after every store save.
+    ///   - now: the clock; injected for tests.
+    init(
+        getDebts: GetDebts,
+        deleteDebt: DeleteDebt,
+        settingsStore: AppSettingsStore,
+        changes: StoreChangeSignal,
+        calendar: Calendar,
+        now: @escaping () -> Date
+    ) {
+        self.getDebts = getDebts
+        self.deleteDebt = deleteDebt
+        self.settingsStore = settingsStore
+        self.changes = changes
+        self.calendar = calendar
+        self.now = now
+        today = now()
+    }
+
+    // MARK: - Derived
+
+    /// True while the owner hides amounts on Summary, Assets & Debts and Wallets.
+    var hidesAmounts: Bool {
+        settingsStore.settings.hidesAmounts
+    }
+
+    // MARK: - Actions
+
+    /// Loads every debt and moves on to the current day.
+    func load() async {
+        do {
+            overview = try await getDebts()
+            today = now()
+            hasLoaded = true
+        } catch {
+            Self.logger.error("Debts failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// Reloads and returns the debt `id` as it is stored now; nil when it is gone.
+    func currentDebt(_ id: UUID) async -> Debt? {
+        await load()
+        return (overview.active + overview.paidOff).first { $0.id == id }
+    }
+
+    /// Deletes one debt and reloads.
+    func delete(_ id: UUID) async {
+        do {
+            try await deleteDebt(id: id)
+        } catch {
+            Self.logger.error("Delete failed: \(error.localizedDescription, privacy: .public)")
+        }
+        await load()
+    }
+
+    /// Hides or shows amounts on Summary, Assets & Debts and Wallets, and remembers the choice.
+    func toggleAmountVisibility() {
+        settingsStore.update { $0.hidesAmounts.toggle() }
+    }
+
+    /// Reloads after every store save until the calling task is cancelled.
+    func observeStoreChanges() async {
+        for await _ in changes.changes() {
+            await load()
+        }
+    }
+}

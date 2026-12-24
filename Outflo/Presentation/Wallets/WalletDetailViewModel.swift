@@ -108,7 +108,7 @@ final class WalletDetailViewModel {
         balance?.wallet.isBeforeOpeningBalance(transaction.date) ?? false
     }
 
-    /// True while the owner hides amounts on Summary and Wallets.
+    /// True while the owner hides amounts on Summary, Assets & Debts and Wallets.
     var hidesAmounts: Bool {
         settingsStore.settings.hidesAmounts
     }
@@ -134,7 +134,7 @@ final class WalletDetailViewModel {
         }
     }
 
-    /// Hides or shows amounts on Summary and Wallets, and remembers the choice.
+    /// Hides or shows amounts on Summary, Assets & Debts and Wallets, and remembers the choice.
     func toggleAmountVisibility() {
         settingsStore.update { $0.hidesAmounts.toggle() }
     }

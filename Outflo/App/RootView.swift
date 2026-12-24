@@ -8,12 +8,12 @@
 import Domain
 import SwiftUI
 
-/// The four tabs, in tab bar order.
+/// The five tabs, in tab bar order.
 enum AppTab: Hashable {
-    case summary, transactions, wallets, settings
+    case summary, transactions, assetsAndDebts, wallets, settings
 }
 
-/// The four-tab shell; applies the chosen language and theme, shows onboarding on first run and the wallet step once.
+/// The five-tab shell; applies the chosen language and theme, shows onboarding on first run and the wallet step once.
 struct RootView: View {
     // MARK: - Properties
 
@@ -25,6 +25,7 @@ struct RootView: View {
     @State private var receiptScanViewModel: ReceiptScanViewModel
     @State private var reviewViewModel: ReviewViewModel
     @State private var transactionsViewModel: TransactionsViewModel
+    @State private var assetsAndDebtsViewModel: AssetsAndDebtsViewModel
     @State private var walletsViewModel: WalletsViewModel
     @State private var settingsViewModel: SettingsViewModel
     @State private var onboardingViewModel: OnboardingViewModel
@@ -40,6 +41,7 @@ struct RootView: View {
         _receiptScanViewModel = State(initialValue: container.makeReceiptScanViewModel())
         _reviewViewModel = State(initialValue: container.makeReviewViewModel())
         _transactionsViewModel = State(initialValue: container.makeTransactionsViewModel())
+        _assetsAndDebtsViewModel = State(initialValue: container.makeAssetsAndDebtsViewModel(settingsStore: settingsStore))
         _walletsViewModel = State(initialValue: container.makeWalletsViewModel(settingsStore: settingsStore))
         _settingsViewModel = State(initialValue: container.makeSettingsViewModel(settingsStore: settingsStore))
         _onboardingViewModel = State(initialValue: container.makeOnboardingViewModel(settingsStore: settingsStore))
@@ -69,6 +71,13 @@ struct RootView: View {
                     reviewCounts: rootViewModel.reviewCounts,
                     makeFormViewModel: makeFormViewModel,
                     makeReviewView: makeReviewView
+                )
+            }
+            Tab("tab.assetsAndDebts", systemImage: "square.stack.3d.up", value: AppTab.assetsAndDebts) {
+                AssetsAndDebtsView(
+                    viewModel: assetsAndDebtsViewModel,
+                    makeFormViewModel: makeDebtFormViewModel,
+                    makePaymentViewModel: makeDebtPaymentViewModel
                 )
             }
             Tab("tab.wallets", systemImage: "wallet.bifold", value: AppTab.wallets) {
@@ -126,6 +135,16 @@ struct RootView: View {
     /// Builds a form sheet's ViewModel in the language chosen now.
     private func makeFormViewModel(mode: TransactionFormViewModel.Mode) -> TransactionFormViewModel {
         container.makeTransactionFormViewModel(mode: mode, language: settingsStore.settings.language)
+    }
+
+    /// Builds a debt sheet's ViewModel in the language chosen now; nil adds a debt.
+    private func makeDebtFormViewModel(debt: Debt?) -> DebtFormViewModel {
+        container.makeDebtFormViewModel(debt: debt, language: settingsStore.settings.language)
+    }
+
+    /// Builds a payment's ViewModel in the language chosen now.
+    private func makeDebtPaymentViewModel(debt: Debt) -> DebtPaymentViewModel {
+        container.makeDebtPaymentViewModel(debt: debt, language: settingsStore.settings.language)
     }
 
     /// Builds the Add Wallet sheet's ViewModel in the language chosen now.

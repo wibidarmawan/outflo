@@ -303,7 +303,7 @@ struct TransactionRow: View {
 
 // MARK: - Kind icon
 
-/// The chip of a transfer or an adjustment: its symbol on a neutral square, since neither has a category color.
+/// The chip of a transfer, an adjustment or a debt: its symbol on a neutral square, since none has a category color.
 struct KindIcon: View {
     // MARK: - Constants
 

@@ -82,7 +82,7 @@ final class SummaryViewModel {
         settingsStore.settings.summaryChartMode
     }
 
-    /// True while the owner hides amounts on Summary and Wallets.
+    /// True while the owner hides amounts on Summary, Assets & Debts and Wallets.
     var hidesAmounts: Bool {
         settingsStore.settings.hidesAmounts
     }
@@ -145,7 +145,7 @@ final class SummaryViewModel {
         settingsStore.update { $0.summaryChartMode = mode }
     }
 
-    /// Hides or shows amounts on Summary and Wallets, and remembers the choice.
+    /// Hides or shows amounts on Summary, Assets & Debts and Wallets, and remembers the choice.
     func toggleAmountVisibility() {
         settingsStore.update { $0.hidesAmounts.toggle() }
     }

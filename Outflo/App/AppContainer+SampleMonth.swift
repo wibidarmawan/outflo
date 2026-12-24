@@ -10,7 +10,7 @@ import Domain
 import Foundation
 import os
 
-/// Debug-only sample data: the month used in the Summary mockups plus wallets, income and transfers, for the Simulator.
+/// Debug-only sample data: the month used in the Summary mockups plus wallets, income, transfers and debts, for the Simulator.
 extension AppContainer {
     // MARK: - Constants
 
@@ -65,16 +65,26 @@ extension AppContainer {
     private static let sampleTopUpAmount: Decimal = 200_000
     private static let sampleCashLunchAmount: Decimal = 35_000
     private static let sampleCashLunchCategory = "Food & Beverage"
+    /// One overdue, one without an installment and one with it; `daysUntilDue` counts from today.
+    private static let sampleDebts: [(name: String, remaining: Decimal, daysUntilDue: Int, installment: Decimal?, repeatsMonthly: Bool)] = [
+        ("Kartu Toko", 300_000, -4, nil, false),
+        ("SPayLater", 700_000, 12, nil, true),
+        ("Pinjaman Bank", 4_500_000, 27, 500_000, true),
+    ]
+    /// Paid off right after it is added.
+    private static let samplePaidOffDebt = (name: "Cicilan Laptop", amount: Decimal(750_000), daysUntilDue: -39)
     private static let seedLogger = Logger(subsystem: "com.wibisono.Outflo", category: "SampleMonth")
 
     // MARK: - Seeding
 
-    /// Records the sample data when launched with `-seedSampleMonth` and the current month is still empty.
+    /// Records the sample data when launched with `-seedSampleMonth`: the debts while there are none, and the rest while
+    /// the current month is still empty.
     func seedSampleMonthIfRequested() async {
         guard ProcessInfo.processInfo.arguments.contains(Self.seedArgument) else {
             return
         }
         do {
+            try await seedSampleDebts()
             guard try await getTransactions(monthContaining: now()).isEmpty else {
                 return
             }
@@ -103,6 +113,30 @@ extension AppContainer {
             added.append(try await addWallet(preset: preset, name: "", balance: sample.balance))
         }
         return added
+    }
+
+    /// Adds the sample debts when there are none yet.
+    private func seedSampleDebts() async throws {
+        guard try await getDebts().isEmpty else {
+            return
+        }
+        for sample in Self.sampleDebts {
+            try await addDebt(DebtDraft(
+                name: sample.name,
+                remainingAmount: sample.remaining,
+                dueDate: sampleDueDate(daysFromToday: sample.daysUntilDue),
+                repeatsMonthly: sample.repeatsMonthly,
+                monthlyInstallment: sample.installment
+            ))
+        }
+        let paidOff = try await addDebt(DebtDraft(
+            name: Self.samplePaidOffDebt.name,
+            remainingAmount: Self.samplePaidOffDebt.amount,
+            dueDate: sampleDueDate(daysFromToday: Self.samplePaidOffDebt.daysUntilDue),
+            repeatsMonthly: true,
+            monthlyInstallment: nil
+        ))
+        try await recordDebtPayment(id: paidOff.id, amount: Self.samplePaidOffDebt.amount)
     }
 
     /// Logs each notification through the real intake path, then confirms all but the newest `keepPending`.
@@ -142,6 +176,10 @@ extension AppContainer {
     }
 
     // MARK: - Helpers
+
+    private func sampleDueDate(daysFromToday days: Int) -> Date {
+        calendar.date(byAdding: .day, value: days, to: now()) ?? now()
+    }
 
     /// This month's spending, then income, then one unrecognized text, so the newest pending rows include it.
     private func sampleNotifications() -> [IncomingNotification] {

@@ -72,6 +72,11 @@ final class AppContainer {
     let deletePendingPromos: DeletePendingPromos
     let updateWalletSourceApps: UpdateWalletSourceApps
     let migrateToWallets: MigrateToWallets
+    let getDebts: GetDebts
+    let addDebt: AddDebt
+    let updateDebt: UpdateDebt
+    let recordDebtPayment: RecordDebtPayment
+    let deleteDebt: DeleteDebt
 
     // MARK: - Init
 
@@ -93,6 +98,7 @@ final class AppContainer {
         let categories = SwiftDataCategoryRepository(modelContainer: store)
         let categoryRules = SwiftDataCategoryRuleRepository(modelContainer: store)
         let wallets = SwiftDataWalletRepository(modelContainer: store)
+        let debts = SwiftDataDebtRepository(modelContainer: store)
         let settings = UserDefaultsSettingsRepository(defaults: defaults)
         let intakeStatus = UserDefaultsIntakeStatusRepository(defaults: defaults)
         let transferDismissals = UserDefaultsTransferDismissalRepository(defaults: defaults)
@@ -160,6 +166,11 @@ final class AppContainer {
         deletePendingPromos = DeletePendingPromos(transactions: transactions)
         updateWalletSourceApps = UpdateWalletSourceApps(wallets: wallets)
         migrateToWallets = MigrateToWallets(wallets: wallets, transactions: transactions, now: now)
+        getDebts = GetDebts(debts: debts, calendar: calendar)
+        addDebt = AddDebt(debts: debts, calendar: calendar, now: now)
+        updateDebt = UpdateDebt(debts: debts, calendar: calendar)
+        recordDebtPayment = RecordDebtPayment(debts: debts, calendar: calendar)
+        deleteDebt = DeleteDebt(debts: debts)
     }
 
     // MARK: - Intake

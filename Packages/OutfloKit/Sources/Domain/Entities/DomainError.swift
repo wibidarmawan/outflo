@@ -11,6 +11,7 @@ import Foundation
 public enum DomainError: Error, Equatable, Sendable {
     case missingAmount
     case invalidAmount
+    case missingName
     case duplicateCategoryName
     case notFound
     /// myBCA categories come back with the next notification, so only the owner's own can be deleted.

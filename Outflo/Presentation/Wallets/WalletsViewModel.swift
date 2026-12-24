@@ -42,7 +42,7 @@ final class WalletsViewModel {
         balances.reduce(0) { $0 + $1.balance }
     }
 
-    /// True while the owner hides amounts on Summary and Wallets.
+    /// True while the owner hides amounts on Summary, Assets & Debts and Wallets.
     var hidesAmounts: Bool {
         settingsStore.settings.hidesAmounts
     }
@@ -59,7 +59,7 @@ final class WalletsViewModel {
         }
     }
 
-    /// Hides or shows amounts on Summary and Wallets, and remembers the choice.
+    /// Hides or shows amounts on Summary, Assets & Debts and Wallets, and remembers the choice.
     func toggleAmountVisibility() {
         settingsStore.update { $0.hidesAmounts.toggle() }
     }

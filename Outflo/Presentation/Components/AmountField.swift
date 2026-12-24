@@ -5,7 +5,6 @@
 //  Created by Wibi Darmawan on 22/12/26.
 //
 
-import Domain
 import SwiftUI
 
 /// A large, centered rupiah amount to type, grouped while typing ("123,123").
@@ -32,7 +31,6 @@ struct AmountField: View {
     @State private var fullWidth: CGFloat = 0
     /// The caret, so grouping can keep it between the same digits.
     @State private var selection: TextSelection?
-    @Environment(\.locale) private var locale
 
     // MARK: - Body
 
@@ -62,9 +60,7 @@ struct AmountField: View {
             .font(font(size: fontSize * scale))
             .foregroundStyle(Color(.ink))
             .frame(width: fieldWidth)
-            .onChange(of: text) { previous, current in
-                group(current, previous: previous)
-            }
+            .groupsAmount(text: $text, selection: $selection)
     }
 
     /// The same row, invisible and at full size: "Rp" beside flexible space, and the digits alone.
@@ -92,28 +88,6 @@ struct AmountField: View {
         } else {
             Text(verbatim: text)
         }
-    }
-
-    // MARK: - Actions
-
-    /// Adds the separators and keeps the caret between the same digits.
-    private func group(_ current: String, previous: String) {
-        let language = AppLanguage(locale: locale)
-        let grouped = AmountInput.grouped(current, previous: previous, language: language)
-        guard grouped != current else {
-            return
-        }
-        let caret = AmountInput.caretOffset(caretOffset(in: current), in: current, movedTo: grouped, language: language)
-        text = grouped
-        selection = TextSelection(insertionPoint: grouped.index(grouped.startIndex, offsetBy: caret))
-    }
-
-    /// The caret's offset in `current`; its end when the selection is unknown.
-    private func caretOffset(in current: String) -> Int {
-        guard case .selection(let range) = selection?.indices, range.upperBound <= current.endIndex else {
-            return current.count
-        }
-        return current.distance(from: current.startIndex, to: range.upperBound)
     }
 
     // MARK: - Helpers

@@ -19,7 +19,7 @@ public struct AppSettings: Equatable, Sendable {
     public var hasCompletedWalletSetup: Bool
     /// Whether the What's New category step is done.
     public var hasCompletedCategorySetup: Bool
-    /// Whether Summary and Wallets show dots instead of amounts.
+    /// Whether Summary, Assets & Debts and Wallets show dots instead of amounts.
     public var hidesAmounts: Bool
 
     /// Creates settings.

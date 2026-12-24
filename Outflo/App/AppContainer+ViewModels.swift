@@ -128,6 +128,40 @@ extension AppContainer {
         ReceiptScanViewModel(readReceipt: readReceipt)
     }
 
+    /// The Assets & Debts tab's ViewModel.
+    func makeAssetsAndDebtsViewModel(settingsStore: AppSettingsStore) -> AssetsAndDebtsViewModel {
+        AssetsAndDebtsViewModel(
+            getDebts: getDebts,
+            deleteDebt: deleteDebt,
+            settingsStore: settingsStore,
+            changes: StoreChangeSignal(),
+            calendar: calendar,
+            now: now
+        )
+    }
+
+    /// The ViewModel of the sheet that adds or edits a debt.
+    /// - Parameters:
+    ///   - debt: the debt to edit; nil adds one.
+    ///   - language: decides the amounts' separators.
+    func makeDebtFormViewModel(debt: Debt?, language: AppLanguage) -> DebtFormViewModel {
+        DebtFormViewModel(
+            debt: debt,
+            language: language,
+            addDebt: addDebt,
+            updateDebt: updateDebt,
+            deleteDebt: deleteDebt,
+            calendar: calendar,
+            now: now
+        )
+    }
+
+    /// The ViewModel that records a payment on a debt.
+    /// - Parameter language: decides the amount's separators.
+    func makeDebtPaymentViewModel(debt: Debt, language: AppLanguage) -> DebtPaymentViewModel {
+        DebtPaymentViewModel(debt: debt, language: language, recordDebtPayment: recordDebtPayment, calendar: calendar)
+    }
+
     /// The Wallets tab's ViewModel.
     func makeWalletsViewModel(settingsStore: AppSettingsStore) -> WalletsViewModel {
         WalletsViewModel(getWalletBalances: getWalletBalances, settingsStore: settingsStore, changes: StoreChangeSignal())
