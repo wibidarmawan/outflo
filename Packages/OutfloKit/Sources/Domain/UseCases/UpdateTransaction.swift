@@ -18,7 +18,7 @@ public struct UpdateTransaction: Sendable {
         self.categories = categories
     }
 
-    /// Saves `transaction`, keeping the stored status.
+    /// Saves `transaction`, keeping the stored status and a notification merged since it was opened.
     /// - Throws: `DomainError.invalidAmount` when the amount is zero, or negative outside an adjustment, `.notFound` when it is not stored,
     ///   `.cannotChangeAdjustment`, `.missingWallet`, `.sameWallet` or `.categoryKindMismatch` when its kind's rules are broken.
     public func callAsFunction(_ transaction: Transaction) async throws {
@@ -29,8 +29,8 @@ public struct UpdateTransaction: Sendable {
         if let amount = transaction.amount, !Self.isValid(amount, for: transaction.kind) {
             throw DomainError.invalidAmount
         }
-        try await validateKindRules(of: transaction)
-        var updated = transaction
+        var updated = transaction.keepingMerge(from: stored)
+        try await validateKindRules(of: updated)
         updated.status = stored.status
         try await transactions.save(updated)
     }

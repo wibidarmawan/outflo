@@ -396,7 +396,7 @@ import Testing
 }
 
 /// Intake status kept in memory, for tests that do not exercise UserDefaults.
-private actor InMemoryIntakeStatusRepository: IntakeStatusRepository {
+actor InMemoryIntakeStatusRepository: IntakeStatusRepository {
     private var current = IntakeStatus()
 
     func status() -> IntakeStatus { current }

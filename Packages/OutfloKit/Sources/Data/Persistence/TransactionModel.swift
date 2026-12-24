@@ -33,6 +33,8 @@ final class TransactionModel {
     var categoryGuessed: Bool = false
     var possiblePromo: Bool = false
     var counterpartRawText: String?
+    var pairedRawText: String?
+    var pairedDate: Date?
 
     /// The stored value of a transaction whose kind is nil.
     private static let unknownKind = "unknown"
@@ -57,6 +59,8 @@ final class TransactionModel {
         categoryGuessed = entity.categoryGuessed
         possiblePromo = entity.possiblePromo
         counterpartRawText = entity.counterpartRawText
+        pairedRawText = entity.pairedRawText
+        pairedDate = entity.pairedDate
     }
 
     /// Copies the editable fields of `entity` into this record.
@@ -75,6 +79,8 @@ final class TransactionModel {
         categoryGuessed = entity.categoryGuessed
         possiblePromo = entity.possiblePromo
         counterpartRawText = entity.counterpartRawText
+        pairedRawText = entity.pairedRawText
+        pairedDate = entity.pairedDate
     }
 
     /// The Domain transaction. Unknown raw values fall back to the states that keep a row visible for review;
@@ -98,7 +104,9 @@ final class TransactionModel {
             label: label,
             categoryGuessed: categoryGuessed,
             possiblePromo: possiblePromo,
-            counterpartRawText: counterpartRawText
+            counterpartRawText: counterpartRawText,
+            pairedRawText: pairedRawText,
+            pairedDate: pairedDate
         )
     }
 }

@@ -10,6 +10,8 @@ import Foundation
 /// What happened to an incoming notification.
 public enum IntakeResult: Equatable, Sendable {
     case stored(Transaction)
+    /// The notification described a payment that was already stored, so it was added to that transaction.
+    case merged(Transaction)
     case ignoredDuplicate
     case ignoredNonTransaction
 }
@@ -65,54 +67,86 @@ public struct LogTransactionFromNotification: Sendable {
             return .ignoredNonTransaction
         }
 
-        let sameText = await transactionsWithSameText(near: notification)
-        if case .found(let matches) = sameText, matches.contains(where: { $0.date == notification.date }) {
+        let nearby = await transactionsNearby(notification)
+        let sameText = nearby?.filter { Self.hasSameText($0, as: notification) }
+        if let sameText, sameText.contains(where: { Self.isExactCopy($0, of: notification) }) {
             return .ignoredDuplicate
         }
 
         let transaction = await makeTransaction(
             from: notification,
             bankParser: bankParser,
-            possibleDuplicate: sameText.mayBeDuplicate
+            possibleDuplicate: sameText?.isEmpty != true
         )
+        // Read again: the owner may have confirmed, edited or deleted a row during the lookups above.
+        let candidates = await transactionsNearby(notification) ?? []
+        if let pair = Self.closestPair(for: transaction, in: candidates) {
+            try await transactions.save(pair.merged)
+            return .merged(pair.merged)
+        }
         try await transactions.save(transaction)
         return .stored(transaction)
     }
 
-    /// What the duplicate check learned: the matches, or that the lookup failed and a duplicate can't be ruled out.
-    private enum DuplicateLookup {
-        case found([Transaction])
-        case failed
+    // MARK: - Payment pairs
 
-        var mayBeDuplicate: Bool {
-            switch self {
-            case .found(let matches): !matches.isEmpty
-            case .failed: true
+    /// The stored transaction that `transaction` completes, preferring one not flagged as a duplicate, then the closest in time.
+    private static func closestPair(for transaction: Transaction, in nearby: [Transaction]) -> PaymentPair? {
+        nearby
+            .sorted { lhs, rhs in
+                if lhs.possibleDuplicate != rhs.possibleDuplicate {
+                    return rhs.possibleDuplicate
+                }
+                return gap(lhs.date, transaction.date) < gap(rhs.date, transaction.date)
             }
-        }
+            .lazy
+            .compactMap { PaymentPair(first: $0, second: transaction) }
+            .first
     }
 
-    /// Transactions with the same text dated within the duplicate window, both ends included.
-    /// A merged transfer's `counterpartRawText` gets the duplicate window plus the match window, since the transfer keeps its outgoing date.
-    /// Text is compared trimmed, as the parser reads it; the stored `rawText` stays verbatim.
-    /// A failed lookup yields `.failed`, so the notification is still stored (flagged) rather than lost.
-    private func transactionsWithSameText(near notification: IncomingNotification) async -> DuplicateLookup {
-        let rawTextWindow = IntakeRules.duplicateWindow
-        let counterpartWindow = IntakeRules.duplicateWindow + TransferRules.matchWindow
-        let start = notification.date.addingTimeInterval(-counterpartWindow)
+    // MARK: - Duplicates
+
+    /// Transactions dated close enough to matter to the duplicate check, both ends included.
+    /// Nil when the lookup failed: a duplicate can't be ruled out, so the notification is stored flagged rather than lost.
+    private func transactionsNearby(_ notification: IncomingNotification) async -> [Transaction]? {
+        let start = notification.date.addingTimeInterval(-Self.counterpartWindow)
         let inclusiveEnd = Date(
-            timeIntervalSinceReferenceDate: notification.date.addingTimeInterval(counterpartWindow).timeIntervalSinceReferenceDate.nextUp
+            timeIntervalSinceReferenceDate: notification.date.addingTimeInterval(Self.counterpartWindow).timeIntervalSinceReferenceDate.nextUp
         )
-        let text = Self.comparableText(notification.body)
-        guard let inWindow = try? await transactions.transactions(from: start, to: inclusiveEnd) else {
-            return .failed
+        return try? await transactions.transactions(from: start, to: inclusiveEnd)
+    }
+
+    /// A merged transfer's `counterpartRawText` gets the duplicate window plus the match window, since the transfer keeps its outgoing date.
+    private static let counterpartWindow = IntakeRules.duplicateWindow + TransferRules.matchWindow
+
+    /// Whether `transaction` holds the notification's text within the duplicate window.
+    /// Text is compared trimmed, as the parser reads it; the stored `rawText` stays verbatim.
+    private static func hasSameText(_ transaction: Transaction, as notification: IncomingNotification) -> Bool {
+        let text = comparableText(notification.body)
+        let sameRawText = gap(transaction.date, notification.date) <= IntakeRules.duplicateWindow
+            && transaction.rawText.map(comparableText) == text
+        let sameCounterpartText = transaction.counterpartRawText.map(comparableText) == text
+        return sameRawText || sameCounterpartText || hasSamePairedText(transaction, as: notification)
+    }
+
+    private static func hasSamePairedText(_ transaction: Transaction, as notification: IncomingNotification) -> Bool {
+        guard let pairedRawText = transaction.pairedRawText, let pairedDate = transaction.pairedDate else {
+            return false
         }
-        return .found(inWindow.filter { transaction in
-            let gap = abs(transaction.date.timeIntervalSince(notification.date))
-            let sameRawText = gap <= rawTextWindow && transaction.rawText.map(Self.comparableText) == text
-            let sameCounterpartText = transaction.counterpartRawText.map(Self.comparableText) == text
-            return sameRawText || sameCounterpartText
-        })
+        return gap(pairedDate, notification.date) <= IntakeRules.duplicateWindow
+            && comparableText(pairedRawText) == comparableText(notification.body)
+    }
+
+    /// Whether a transaction with the same text also has the notification's exact date.
+    private static func isExactCopy(_ transaction: Transaction, of notification: IncomingNotification) -> Bool {
+        if hasSamePairedText(transaction, as: notification) {
+            return transaction.pairedDate == notification.date
+        }
+        return transaction.date == notification.date
+    }
+
+    private static func gap(_ lhs: Date, _ rhs: Date) -> TimeInterval {
+        abs(lhs.timeIntervalSince(rhs))
     }
 
     private static func comparableText(_ text: String) -> String {
