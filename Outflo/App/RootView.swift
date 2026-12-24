@@ -73,7 +73,7 @@ struct RootView: View {
                     makeReviewView: makeReviewView
                 )
             }
-            Tab("tab.assetsAndDebts", systemImage: "square.stack.3d.up", value: AppTab.assetsAndDebts) {
+            Tab("tab.assets", systemImage: "square.stack.3d.up", value: AppTab.assetsAndDebts) {
                 AssetsAndDebtsView(
                     viewModel: assetsAndDebtsViewModel,
                     makeFormViewModel: makeDebtFormViewModel,
