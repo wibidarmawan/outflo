@@ -10,7 +10,7 @@ import Foundation
 import Observation
 import os
 
-/// State for the Review tab: every pending transaction, unrecognized first, then newest first.
+/// State for the Review screen: every pending transaction, unrecognized first, then newest first.
 @Observable
 @MainActor
 final class ReviewViewModel {
@@ -40,7 +40,7 @@ final class ReviewViewModel {
     @ObservationIgnored private let getCategories: GetCategories
     @ObservationIgnored private let getWallets: GetWallets
     @ObservationIgnored private let updateBadge: @MainActor (Int) async -> Void
-    @ObservationIgnored private let getPendingCount: GetPendingCount
+    @ObservationIgnored private let getReviewCounts: GetReviewCounts
     @ObservationIgnored private let changes: StoreChangeSignal
     private static let logger = Logger(subsystem: "com.wibisono.Outflo", category: "ReviewViewModel")
 
@@ -60,7 +60,7 @@ final class ReviewViewModel {
         getCategories: GetCategories,
         getWallets: GetWallets,
         updateBadge: @escaping @MainActor (Int) async -> Void,
-        getPendingCount: GetPendingCount,
+        getReviewCounts: GetReviewCounts,
         changes: StoreChangeSignal
     ) {
         self.getPendingTransactions = getPendingTransactions
@@ -74,7 +74,7 @@ final class ReviewViewModel {
         self.getCategories = getCategories
         self.getWallets = getWallets
         self.updateBadge = updateBadge
-        self.getPendingCount = getPendingCount
+        self.getReviewCounts = getReviewCounts
         self.changes = changes
     }
 
@@ -219,7 +219,7 @@ final class ReviewViewModel {
 
     private func refreshBadge() async {
         do {
-            let pendingCount = try await getPendingCount()
+            let pendingCount = try await getReviewCounts().waiting
             await updateBadge(pendingCount)
         } catch {
             Self.logger.error("Pending count failed: \(error.localizedDescription, privacy: .public)")

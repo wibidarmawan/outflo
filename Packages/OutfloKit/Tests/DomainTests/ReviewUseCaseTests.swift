@@ -37,7 +37,7 @@ import Testing
         let pending = try await GetPendingTransactions(transactions: repository)()
 
         #expect(pending.map(\.id) == [unrecognized.id, duplicate.id, newer.id, older.id])
-        #expect(try await GetPendingCount(transactions: repository)() == 4)
+        #expect(try await GetReviewCounts(transactions: repository)().waiting == 4)
     }
 
     @Test func pendingOrderPutsUnknownKindAfterUnrecognized() async throws {
@@ -78,16 +78,20 @@ import Testing
         #expect(pending.map(\.id) == [duplicate.id, missingWallet.id, guessed.id, newest.id])
     }
 
-    @Test func pendingCountLeavesOutPromos() async throws {
-        let regular = Fixtures.make()
-        var pendingPromo = Fixtures.make()
-        pendingPromo.possiblePromo = true
+    @Test func reviewCountsSeparatePromosAndCoverEveryMonth() async throws {
+        let lastMonth = Fixtures.make(date: Fixtures.referenceDate.addingTimeInterval(-40 * 86_400))
+        let unrecognized = Fixtures.make(amount: nil, parseResult: .unrecognized, kind: nil)
+        var promo = Fixtures.make()
+        promo.possiblePromo = true
         let confirmed = Fixtures.make(status: .confirmed)
-        let repository = FakeTransactionRepository([regular, pendingPromo, confirmed])
+        let repository = FakeTransactionRepository([lastMonth, unrecognized, promo, confirmed])
 
-        let count = try await GetPendingCount(transactions: repository)()
+        #expect(try await GetReviewCounts(transactions: repository)() == ReviewCounts(waiting: 2, promos: 1))
+    }
 
-        #expect(count == 1)
+    @Test func reviewCountsAreZeroWithoutPendingRows() async throws {
+        let repository = FakeTransactionRepository([Fixtures.make(status: .confirmed)])
+        #expect(try await GetReviewCounts(transactions: repository)() == ReviewCounts())
     }
 
     @Test func deletePendingPromosKeepsConfirmedAndOtherRows() async throws {
@@ -139,6 +143,7 @@ import Testing
         #expect(confirmedCount == 3)
         let stillPending = try await GetPendingTransactions(transactions: repository)()
         #expect(stillPending.map(\.id) == [unrecognized.id])
+        #expect(try await GetReviewCounts(transactions: repository)() == ReviewCounts(waiting: 1))
     }
 
     @Test func confirmRulesOnTransaction() {

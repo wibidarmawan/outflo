@@ -8,12 +8,12 @@
 import Domain
 import SwiftUI
 
-/// The Review tab: pending transactions to confirm, fix or delete (spec 7.6b).
+/// The Review screen, pushed from Summary or Transactions: pending transactions to confirm, fix or delete (spec 7.6b).
 struct ReviewView: View {
     // MARK: - Constants
 
     /// A resolved string, not a key: the navigation bar keeps a key's old translation after an in-app language change.
-    private static let titleKey = "tab.review"
+    private static let titleKey = "review.title"
 
     // MARK: - Properties
 
@@ -33,7 +33,7 @@ struct ReviewView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Creates the Review tab.
+    /// Creates the Review screen; the caller supplies the navigation stack.
     /// - Parameter makeFormViewModel: builds the ViewModel of the sheet a tapped row opens.
     init(
         viewModel: ReviewViewModel,
@@ -46,96 +46,94 @@ struct ReviewView: View {
     // MARK: - Body
 
     var body: some View {
-        NavigationStack {
-            List {
-                if !shownQueue.matches.isEmpty {
-                    Section {
-                        ForEach(shownQueue.matches) { match in
-                            TransferMatchCard(
-                                match: match,
-                                wallets: viewModel.walletsByID,
-                                onMerge: { perform { await viewModel.merge(match) } },
-                                onDismiss: { perform { await viewModel.dismiss(match) } }
-                            )
-                        }
+        List {
+            if !shownQueue.matches.isEmpty {
+                Section {
+                    ForEach(shownQueue.matches) { match in
+                        TransferMatchCard(
+                            match: match,
+                            wallets: viewModel.walletsByID,
+                            onMerge: { perform { await viewModel.merge(match) } },
+                            onDismiss: { perform { await viewModel.dismiss(match) } }
+                        )
                     }
-                    .cardRows()
                 }
+                .cardRows()
+            }
 
-                if !shownQueue.rows.isEmpty {
-                    Section {
-                        ForEach(shownQueue.rows) { transaction in
+            if !shownQueue.rows.isEmpty {
+                Section {
+                    ForEach(shownQueue.rows) { transaction in
+                        row(transaction)
+                    }
+                }
+                .cardRows()
+            }
+
+            if !shownQueue.promoRows.isEmpty {
+                Section {
+                    DisclosureGroup(isExpanded: $promosExpanded) {
+                        ForEach(shownQueue.promoRows) { transaction in
                             row(transaction)
                         }
-                    }
-                    .cardRows()
-                }
-
-                if !shownQueue.promoRows.isEmpty {
-                    Section {
-                        DisclosureGroup(isExpanded: $promosExpanded) {
-                            ForEach(shownQueue.promoRows) { transaction in
-                                row(transaction)
-                            }
-                            Button("review.promos.deleteAll", role: .destructive) {
-                                showingDeletePromosAlert = true
-                            }
-                        } label: {
-                            Text("review.promos \(shownQueue.promoRows.count)")
-                                .foregroundStyle(Color(.inkSecondary))
+                        Button("review.promos.deleteAll", role: .destructive) {
+                            showingDeletePromosAlert = true
                         }
-                    }
-                    .cardRows()
-                }
-            }
-            .listStyle(.plain)
-            .listRowSpacing(CardRowInset.spacing)
-            .listSectionSpacing(CardRowInset.spacing)
-            .contentMargins(.vertical, CardRowInset.spacing, for: .scrollContent)
-            .groundBackground()
-            .overlay {
-                if viewModel.hasLoaded && viewModel.isEmpty && shownQueue.isEmpty {
-                    ContentUnavailableView {
-                        Label {
-                            Text("review.empty.title")
-                        } icon: {
-                            EmptyStateIllustration(.illustrationReviewTidy)
-                        }
-                    } description: {
-                        Text("review.empty.body")
+                    } label: {
+                        Text("review.promos \(shownQueue.promoRows.count)")
                             .foregroundStyle(Color(.inkSecondary))
                     }
                 }
+                .cardRows()
             }
-            .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))
-            .toolbarTitleDisplayMode(.inlineLarge)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("review.confirmAll") {
-                        perform { await viewModel.confirmAll() }
+        }
+        .listStyle(.plain)
+        .listRowSpacing(CardRowInset.spacing)
+        .listSectionSpacing(CardRowInset.spacing)
+        .contentMargins(.vertical, CardRowInset.spacing, for: .scrollContent)
+        .groundBackground()
+        .overlay {
+            if viewModel.hasLoaded && viewModel.isEmpty && shownQueue.isEmpty {
+                ContentUnavailableView {
+                    Label {
+                        Text("review.empty.title")
+                    } icon: {
+                        EmptyStateIllustration(.illustrationReviewTidy)
                     }
-                    .tint(Color(.ink))
-                    .disabled(viewModel.confirmableCount == 0)
+                } description: {
+                    Text("review.empty.body")
+                        .foregroundStyle(Color(.inkSecondary))
                 }
             }
-            // `presenting:` hands the action the swiped row, even if dismissing clears `pendingDeletion` first.
-            // An alert, not a confirmation dialog: since iOS 26 a dialog is a popover anchored to the whole List.
-            .alert("review.delete.title", isPresented: isConfirmingDeletion, presenting: pendingDeletion) { transaction in
-                Button("review.delete", role: .destructive) {
-                    perform { await viewModel.delete(transaction.id) }
+        }
+        .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("review.confirmAll") {
+                    perform { await viewModel.confirmAll() }
                 }
-                Button("form.cancel", role: .cancel) {}
-            } message: { _ in
-                Text("review.delete.message")
+                .tint(Color(.ink))
+                .disabled(viewModel.confirmableCount == 0)
             }
-            .alert("review.promos.delete.title", isPresented: $showingDeletePromosAlert) {
-                Button("review.delete", role: .destructive) {
-                    perform { await viewModel.deleteAllPromos() }
-                }
-                Button("form.cancel", role: .cancel) {}
-            } message: {
-                Text("review.promos.delete.message")
+        }
+        // `presenting:` hands the action the swiped row, even if dismissing clears `pendingDeletion` first.
+        // An alert, not a confirmation dialog: since iOS 26 a dialog is a popover anchored to the whole List.
+        .alert("review.delete.title", isPresented: isConfirmingDeletion, presenting: pendingDeletion) { transaction in
+            Button("review.delete", role: .destructive) {
+                perform { await viewModel.delete(transaction.id) }
             }
+            Button("form.cancel", role: .cancel) {}
+        } message: { _ in
+            Text("review.delete.message")
+        }
+        .alert("review.promos.delete.title", isPresented: $showingDeletePromosAlert) {
+            Button("review.delete", role: .destructive) {
+                perform { await viewModel.deleteAllPromos() }
+            }
+            Button("form.cancel", role: .cancel) {}
+        } message: {
+            Text("review.promos.delete.message")
         }
         .sheet(item: $formViewModel, onDismiss: showQueueAfterForm) { formViewModel in
             TransactionFormView(viewModel: formViewModel)

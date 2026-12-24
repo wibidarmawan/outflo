@@ -8,12 +8,12 @@
 import Domain
 import SwiftUI
 
-/// The five tabs, in tab bar order.
+/// The four tabs, in tab bar order.
 enum AppTab: Hashable {
-    case summary, review, transactions, wallets, settings
+    case summary, transactions, wallets, settings
 }
 
-/// The five-tab shell; applies the chosen language and theme, shows onboarding on first run and the wallet step once.
+/// The four-tab shell; applies the chosen language and theme, shows onboarding on first run and the wallet step once.
 struct RootView: View {
     // MARK: - Properties
 
@@ -56,16 +56,20 @@ struct RootView: View {
                 SummaryView(
                     viewModel: summaryViewModel,
                     scanViewModel: receiptScanViewModel,
+                    reviewCounts: rootViewModel.reviewCounts,
                     makeTransactionsViewModel: container.makeCategoryTransactionsViewModel(scope:),
-                    makeFormViewModel: makeFormViewModel
+                    makeFormViewModel: makeFormViewModel,
+                    makeReviewView: makeReviewView
                 )
             }
-            Tab("tab.review", systemImage: "checkmark.circle", value: AppTab.review) {
-                ReviewView(viewModel: reviewViewModel, makeFormViewModel: makeFormViewModel)
-            }
-            .badge(rootViewModel.pendingCount)
+            .badge(rootViewModel.reviewCounts.waiting)
             Tab("tab.transactions", systemImage: "list.bullet", value: AppTab.transactions) {
-                TransactionsView(viewModel: transactionsViewModel, makeFormViewModel: makeFormViewModel)
+                TransactionsView(
+                    viewModel: transactionsViewModel,
+                    reviewCounts: rootViewModel.reviewCounts,
+                    makeFormViewModel: makeFormViewModel,
+                    makeReviewView: makeReviewView
+                )
             }
             Tab("tab.wallets", systemImage: "wallet.bifold", value: AppTab.wallets) {
                 WalletsView(
@@ -106,9 +110,18 @@ struct RootView: View {
             await container.finishCategoryMigrationIfNeeded()
             await rootViewModel.refresh()
         }
+        // Review isn't on screen to load itself; without this it would open on the last visit's queue.
+        .task(id: rootViewModel.reviewCounts) {
+            await reviewViewModel.load()
+        }
     }
 
     // MARK: - Factories
+
+    /// Builds the Review screen for Summary or Transactions; both share one ViewModel, so a second visit shows its rows at once.
+    private func makeReviewView() -> ReviewView {
+        ReviewView(viewModel: reviewViewModel, makeFormViewModel: makeFormViewModel)
+    }
 
     /// Builds a form sheet's ViewModel in the language chosen now.
     private func makeFormViewModel(mode: TransactionFormViewModel.Mode) -> TransactionFormViewModel {

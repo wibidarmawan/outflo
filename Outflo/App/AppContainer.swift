@@ -32,7 +32,7 @@ final class AppContainer {
 
     let logTransactionFromNotification: LogTransactionFromNotification
     let getPendingTransactions: GetPendingTransactions
-    let getPendingCount: GetPendingCount
+    let getReviewCounts: GetReviewCounts
     let confirmTransaction: ConfirmTransaction
     let confirmAllPendingTransactions: ConfirmAllPendingTransactions
     let updateTransaction: UpdateTransaction
@@ -112,7 +112,7 @@ final class AppContainer {
             now: now
         )
         getPendingTransactions = GetPendingTransactions(transactions: transactions)
-        getPendingCount = GetPendingCount(transactions: transactions)
+        getReviewCounts = GetReviewCounts(transactions: transactions)
         confirmTransaction = ConfirmTransaction(transactions: transactions)
         confirmAllPendingTransactions = ConfirmAllPendingTransactions(
             transactions: transactions,

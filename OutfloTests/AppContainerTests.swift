@@ -27,7 +27,7 @@ import Testing
 
         _ = try await container.logNotification(notification)
 
-        #expect(try await container.getPendingCount() == 1)
+        #expect(try await container.getReviewCounts().waiting == 1)
     }
 
     @Test func activationMovesStrayBCACategoryIntoPresets() async throws {
@@ -60,7 +60,7 @@ import Testing
             try await container.logNotification(notification)
         }
 
-        #expect(try await container.getPendingCount() == 0)
+        #expect(try await container.getReviewCounts().waiting == 0)
         #expect(try await container.getIntakeStatus().lastReceivedAt == nil)
     }
 

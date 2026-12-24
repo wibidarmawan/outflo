@@ -26,8 +26,6 @@ public struct MonthlySummary: Equatable, Sendable {
     public let categories: [CategoryTotal]
     /// One entry per calendar day of the month.
     public let days: [DailyTotal]
-    /// Transactions waiting in the Review queue, across all months.
-    public let pendingCount: Int
 
     /// Creates a summary.
     public init(
@@ -39,8 +37,7 @@ public struct MonthlySummary: Equatable, Sendable {
         averagePerDay: Decimal,
         peakDay: DailyTotal?,
         categories: [CategoryTotal],
-        days: [DailyTotal],
-        pendingCount: Int
+        days: [DailyTotal]
     ) {
         self.monthStart = monthStart
         self.kind = kind
@@ -51,7 +48,6 @@ public struct MonthlySummary: Equatable, Sendable {
         self.peakDay = peakDay
         self.categories = categories
         self.days = days
-        self.pendingCount = pendingCount
     }
 
     /// Income minus expenses; negative when more went out than came in.

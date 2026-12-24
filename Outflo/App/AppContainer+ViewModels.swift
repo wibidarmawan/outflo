@@ -15,9 +15,9 @@ extension AppContainer {
         AppSettingsStore(load: loadSettings, save: saveSettings)
     }
 
-    /// The ViewModel behind the tab badge.
+    /// The ViewModel behind the tab badge and the row that opens Review.
     func makeRootViewModel() -> RootViewModel {
-        RootViewModel(getPendingCount: getPendingCount, storeChanges: StoreChangeSignal(), badgeUpdater: BadgeUpdater())
+        RootViewModel(getReviewCounts: getReviewCounts, storeChanges: StoreChangeSignal(), badgeUpdater: BadgeUpdater())
     }
 
     /// The Settings tab's ViewModel.
@@ -65,7 +65,7 @@ extension AppContainer {
         )
     }
 
-    /// The Review tab's ViewModel; it sets the icon badge after every change.
+    /// The Review screen's ViewModel; it sets the icon badge after every change.
     func makeReviewViewModel() -> ReviewViewModel {
         ReviewViewModel(
             getPendingTransactions: getPendingTransactions,
@@ -79,7 +79,7 @@ extension AppContainer {
             getCategories: getCategories,
             getWallets: getWallets,
             updateBadge: { count in await BadgeUpdater().refresh(pendingCount: count) },
-            getPendingCount: getPendingCount,
+            getReviewCounts: getReviewCounts,
             changes: StoreChangeSignal()
         )
     }

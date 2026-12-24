@@ -17,8 +17,13 @@ struct TransactionListRoute: Hashable {
     let zoomSource: Date?
 }
 
-/// The Summary tab: the month with its net and ‹ ›, the expenses/income tabs, the spending calendar, the
-/// Categories/Daily panel and a floating + button.
+/// A screen pushed onto Summary.
+enum SummaryRoute: Hashable {
+    case transactions(TransactionListRoute), review
+}
+
+/// The Summary tab: the month with its net and ‹ ›, the row that opens Review, the expenses/income tabs, the spending
+/// calendar, the Categories/Daily panel and a floating + button.
 struct SummaryView: View {
     // MARK: - Constants
 
@@ -40,7 +45,9 @@ struct SummaryView: View {
     // MARK: - Properties
 
     @State private var viewModel: SummaryViewModel
-    @State private var path: [TransactionListRoute] = []
+    @State private var path: [SummaryRoute] = []
+    /// The counts in the row that opens Review; held while Review is open.
+    @State private var shownReviewCounts = ReviewCounts()
     @State private var addFormViewModel: TransactionFormViewModel?
     @State private var scanViewModel: ReceiptScanViewModel
     /// The camera or photo picker opened from the + menu.
@@ -50,8 +57,10 @@ struct SummaryView: View {
     @State private var screenWidth: CGFloat = 0
     /// Links a calendar day with the list that zooms out of it.
     @Namespace private var dayZoom
+    private let reviewCounts: ReviewCounts
     private let makeTransactionsViewModel: @MainActor (TransactionScope) -> CategoryTransactionsViewModel
     private let makeFormViewModel: @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
+    private let makeReviewView: @MainActor () -> ReviewView
     @Environment(\.locale) private var locale
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -59,18 +68,24 @@ struct SummaryView: View {
     /// Creates the Summary tab.
     /// - Parameters:
     ///   - scanViewModel: reads the receipts scanned from the + menu.
+    ///   - reviewCounts: what waits in the Review queue now.
     ///   - makeTransactionsViewModel: builds the ViewModel of a pushed transaction list.
     ///   - makeFormViewModel: builds the ViewModel of the "+" sheet and of a drill-in row's edit sheet.
+    ///   - makeReviewView: builds the Review screen its row opens.
     init(
         viewModel: SummaryViewModel,
         scanViewModel: ReceiptScanViewModel,
+        reviewCounts: ReviewCounts,
         makeTransactionsViewModel: @escaping @MainActor (TransactionScope) -> CategoryTransactionsViewModel,
-        makeFormViewModel: @escaping @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
+        makeFormViewModel: @escaping @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel,
+        makeReviewView: @escaping @MainActor () -> ReviewView
     ) {
         _viewModel = State(initialValue: viewModel)
         _scanViewModel = State(initialValue: scanViewModel)
+        self.reviewCounts = reviewCounts
         self.makeTransactionsViewModel = makeTransactionsViewModel
         self.makeFormViewModel = makeFormViewModel
+        self.makeReviewView = makeReviewView
     }
 
     // MARK: - Body
@@ -81,11 +96,19 @@ struct SummaryView: View {
                 VStack(spacing: Self.sectionSpacing) {
                     header
                         .animation(monthAnimation, value: shownMonth)
+                    reviewEntry
+                        .animation(monthAnimation, value: shownMonth)
                     VStack(spacing: Self.sectionSpacing) {
                         storeFailedCard
                         content
                     }
                     .animation(monthAnimation, value: shownMonth)
+                    // Under Reduce Motion only the row fades; what is below it takes its new place at once.
+                    .transaction(value: shownReviewCounts) { transaction in
+                        if reduceMotion {
+                            transaction.animation = nil
+                        }
+                    }
                 }
             }
             .groundBackground()
@@ -116,19 +139,16 @@ struct SummaryView: View {
             // Inline: a hidden large title still takes its room back after a pop, and pulling down then ends in a jump.
             .navigationBarTitleDisplayMode(.inline)
             .toolbarVisibility(.hidden, for: .navigationBar)
-            .navigationDestination(for: TransactionListRoute.self) { route in
-                CategoryTransactionsView(
-                    viewModel: makeTransactionsViewModel(route.scope),
-                    title: route.title,
-                    scope: route.scope,
-                    makeFormViewModel: makeFormViewModel
-                )
-                .toolbarVisibility(.visible, for: .navigationBar)
-                .navigationTransition(
-                    SummaryMotion.listOpening(from: route.zoomSource, in: dayZoom, reduceMotion: reduceMotion)
-                )
+            .navigationDestination(for: SummaryRoute.self) { route in
+                destination(for: route)
             }
         }
+        .reviewEntryUpdates(
+            shown: $shownReviewCounts,
+            latest: reviewCounts,
+            isReviewOpen: path.contains(.review),
+            animation: ReviewEntryMotion.returning(reduceMotion: reduceMotion)
+        )
         .environment(\.hidesAmounts, viewModel.hidesAmounts)
         .sheet(item: $addFormViewModel) { formViewModel in
             TransactionFormView(viewModel: formViewModel)
@@ -221,19 +241,37 @@ struct SummaryView: View {
             VStack(spacing: Self.sectionSpacing) {
                 SummaryFigures(summary: summary, selectedKind: viewModel.summaryKind, onSelect: selectKind)
                 SpendingCalendar(summary: summary, monthStep: monthStep, zoomNamespace: dayZoom) { day in
-                    path.append(route(forDay: day, kind: summary.kind, zoomSource: day))
+                    path.append(.transactions(route(forDay: day, kind: summary.kind, zoomSource: day)))
                 }
                 .dynamicTypeSize(...Self.calendarMaximumTypeSize)
                 .padding(.horizontal, Self.screenMargin)
                 SummaryPanel(
                     summary: summary,
                     mode: chartModeBinding,
-                    onSelectCategory: { path.append(route(for: $0, in: summary)) },
-                    onSelectDay: { path.append(route(forDay: $0, kind: summary.kind)) }
+                    onSelectCategory: { path.append(.transactions(route(for: $0, in: summary))) },
+                    onSelectDay: { path.append(.transactions(route(forDay: $0, kind: summary.kind))) }
                 )
             }
             // Runs only to and from an empty month; between two loaded months just the calendar slides.
             .transition(monthSlide)
+        }
+    }
+
+    /// Opens Review; there is no row while nothing is pending. Outside `content`, so a loading or empty month shows it too.
+    @ViewBuilder
+    private var reviewEntry: some View {
+        if let entry = ReviewEntry(shownReviewCounts) {
+            Button {
+                path.append(.review)
+            } label: {
+                ReviewEntryRow(entry: entry)
+                    .padding(Self.cardInset)
+                    .background(Color(.surface), in: .rect(cornerRadius: SurfaceRadius.card, style: .continuous))
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, Self.screenMargin)
+            .transition(.opacity)
         }
     }
 
@@ -360,6 +398,27 @@ struct SummaryView: View {
     }
 
     // MARK: - Routes
+
+    /// The screen `route` opens. Only a calendar day zooms; Review uses the system push.
+    @ViewBuilder
+    private func destination(for route: SummaryRoute) -> some View {
+        switch route {
+        case .transactions(let list):
+            CategoryTransactionsView(
+                viewModel: makeTransactionsViewModel(list.scope),
+                title: list.title,
+                scope: list.scope,
+                makeFormViewModel: makeFormViewModel
+            )
+            .toolbarVisibility(.visible, for: .navigationBar)
+            .navigationTransition(
+                SummaryMotion.listOpening(from: list.zoomSource, in: dayZoom, reduceMotion: reduceMotion)
+            )
+        case .review:
+            makeReviewView()
+                .toolbarVisibility(.visible, for: .navigationBar)
+        }
+    }
 
     private func route(for item: CategoryTotal, in summary: MonthlySummary) -> TransactionListRoute {
         TransactionListRoute(

@@ -41,7 +41,7 @@ struct LogTransactionIntent: AppIntent {
             appName: app
         )
         _ = try await container.logNotification(notification)
-        await BadgeUpdater().refresh(pendingCount: try await container.getPendingCount())
+        await BadgeUpdater().refresh(pendingCount: try await container.getReviewCounts().waiting)
         return .result()
     }
 }

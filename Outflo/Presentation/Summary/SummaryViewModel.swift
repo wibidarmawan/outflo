@@ -29,8 +29,6 @@ final class SummaryViewModel {
     private(set) var state: State = .loading
     /// The first moment of the month shown.
     private(set) var month: Date
-    /// Transactions waiting in the Review queue, across all months.
-    private(set) var pendingCount = 0
     /// True when the data store failed to open and records are kept in memory only.
     let storeFailed: Bool
 
@@ -106,7 +104,6 @@ final class SummaryViewModel {
                 return
             }
             loadedSummaries = [.expense: expenses, .income: income]
-            pendingCount = expenses.pendingCount
             showLoadedSummary()
         } catch {
             Self.logger.error("Summary failed: \(error.localizedDescription, privacy: .public)")

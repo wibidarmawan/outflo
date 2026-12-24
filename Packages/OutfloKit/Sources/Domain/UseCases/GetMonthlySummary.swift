@@ -50,8 +50,7 @@ public struct GetMonthlySummary: Sendable {
             averagePerDay: rounded(total / Decimal(elapsedDays)),
             peakDay: total > 0 ? days.max { $0.total < $1.total } : nil,
             categories: try await categoryTotals(from: ofKind, total: total),
-            days: days,
-            pendingCount: allTransactions.count { $0.status == .pending }
+            days: days
         )
     }
 

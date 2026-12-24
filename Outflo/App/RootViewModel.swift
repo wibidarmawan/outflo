@@ -10,32 +10,32 @@ import Foundation
 import Observation
 import os
 
-/// Keeps the Review tab badge and the app icon badge in step with the pending count.
+/// Keeps the Summary tab badge, the app icon badge and the rows that open Review in step with the Review queue.
 @Observable
 @MainActor
 final class RootViewModel {
-    /// Transactions waiting in the Review queue.
-    private(set) var pendingCount = 0
+    /// What waits in the Review queue.
+    private(set) var reviewCounts = ReviewCounts()
 
-    @ObservationIgnored private let getPendingCount: GetPendingCount
+    @ObservationIgnored private let getReviewCounts: GetReviewCounts
     @ObservationIgnored private let storeChanges: StoreChangeSignal
     @ObservationIgnored private let badgeUpdater: BadgeUpdater
     private static let logger = Logger(subsystem: "com.wibisono.Outflo", category: "RootViewModel")
 
     /// Creates the view model.
-    init(getPendingCount: GetPendingCount, storeChanges: StoreChangeSignal, badgeUpdater: BadgeUpdater) {
-        self.getPendingCount = getPendingCount
+    init(getReviewCounts: GetReviewCounts, storeChanges: StoreChangeSignal, badgeUpdater: BadgeUpdater) {
+        self.getReviewCounts = getReviewCounts
         self.storeChanges = storeChanges
         self.badgeUpdater = badgeUpdater
     }
 
-    /// Reloads the pending count and updates the icon badge.
+    /// Reloads the counts and updates the icon badge.
     func refresh() async {
         do {
-            pendingCount = try await getPendingCount()
-            await badgeUpdater.refresh(pendingCount: pendingCount)
+            reviewCounts = try await getReviewCounts()
+            await badgeUpdater.refresh(pendingCount: reviewCounts.waiting)
         } catch {
-            Self.logger.error("Pending count failed: \(error.localizedDescription, privacy: .public)")
+            Self.logger.error("Review counts failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 
