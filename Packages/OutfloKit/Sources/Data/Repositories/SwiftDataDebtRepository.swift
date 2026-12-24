@@ -26,7 +26,7 @@ public actor SwiftDataDebtRepository: DebtRepository {
         } else {
             modelContext.insert(DebtModel(debt))
         }
-        try commit()
+        try modelContext.commit()
     }
 
     public func delete(id: UUID) throws {
@@ -34,17 +34,7 @@ public actor SwiftDataDebtRepository: DebtRepository {
             return
         }
         modelContext.delete(existing)
-        try commit()
-    }
-
-    /// Saves, or drops the change when that fails: a retry would otherwise read it back and record a payment twice.
-    private func commit() throws {
-        do {
-            try modelContext.save()
-        } catch {
-            modelContext.rollback()
-            throw error
-        }
+        try modelContext.commit()
     }
 
     private func model(id: UUID) throws -> DebtModel? {

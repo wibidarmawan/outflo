@@ -22,7 +22,7 @@ public actor SwiftDataCategoryRepository: CategoryRepository {
         } else {
             modelContext.insert(CategoryModel(category))
         }
-        try modelContext.save()
+        try modelContext.commit()
     }
 
     public func delete(id: UUID) throws {
@@ -30,7 +30,7 @@ public actor SwiftDataCategoryRepository: CategoryRepository {
             return
         }
         modelContext.delete(existing)
-        try modelContext.save()
+        try modelContext.commit()
     }
 
     private func model(id: UUID) throws -> CategoryModel? {

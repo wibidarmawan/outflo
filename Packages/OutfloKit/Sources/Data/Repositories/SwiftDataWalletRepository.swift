@@ -26,7 +26,7 @@ public actor SwiftDataWalletRepository: WalletRepository {
         } else {
             modelContext.insert(WalletModel(wallet))
         }
-        try modelContext.save()
+        try modelContext.commit()
     }
 
     public func delete(id: UUID) throws {
@@ -34,7 +34,7 @@ public actor SwiftDataWalletRepository: WalletRepository {
             return
         }
         modelContext.delete(existing)
-        try modelContext.save()
+        try modelContext.commit()
     }
 
     private func model(id: UUID) throws -> WalletModel? {

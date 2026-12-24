@@ -22,7 +22,7 @@ public actor SwiftDataCategoryRuleRepository: CategoryRuleRepository {
         } else {
             modelContext.insert(CategoryRuleModel(rule))
         }
-        try modelContext.save()
+        try modelContext.commit()
     }
 
     public func delete(id: UUID) throws {
@@ -30,7 +30,7 @@ public actor SwiftDataCategoryRuleRepository: CategoryRuleRepository {
             return
         }
         modelContext.delete(existing)
-        try modelContext.save()
+        try modelContext.commit()
     }
 
     public func deleteAll(categoryID: UUID) throws {
@@ -42,7 +42,7 @@ public actor SwiftDataCategoryRuleRepository: CategoryRuleRepository {
         for match in matches {
             modelContext.delete(match)
         }
-        try modelContext.save()
+        try modelContext.commit()
     }
 
     private func model(id: UUID) throws -> CategoryRuleModel? {
