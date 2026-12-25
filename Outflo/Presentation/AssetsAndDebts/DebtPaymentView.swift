@@ -162,7 +162,7 @@ struct DebtPaymentView: View {
     }
 
     private var dueText: String {
-        DebtDueText.date(shownDebt.dueDate, calendar: viewModel.calendar, language: language)
+        DueDateText.date(shownDebt.dueDate, calendar: viewModel.calendar, language: language)
     }
 
     private var language: AppLanguage {

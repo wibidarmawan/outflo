@@ -8,7 +8,7 @@
 import Foundation
 
 /// Dates that stand for a whole day.
-enum CalendarDay {
+public enum CalendarDay {
     /// Far enough from midnight that the day is the same in every Indonesian time zone.
     private static let storedHour = 12
 
@@ -18,7 +18,7 @@ enum CalendarDay {
     }
 
     /// Calendar days from `start` to `end`; negative when `end` is earlier.
-    static func days(from start: Date, to end: Date, calendar: Calendar) -> Int {
+    public static func days(from start: Date, to end: Date, calendar: Calendar) -> Int {
         let startDay = calendar.startOfDay(for: start)
         let endDay = calendar.startOfDay(for: end)
         return calendar.dateComponents([.day], from: startDay, to: endDay).day ?? 0

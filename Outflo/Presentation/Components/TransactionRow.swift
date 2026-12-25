@@ -303,7 +303,7 @@ struct TransactionRow: View {
 
 // MARK: - Kind icon
 
-/// The chip of a transfer, an adjustment or a debt: its symbol on a neutral square, since none has a category color.
+/// The chip of a transfer, an adjustment, a debt or money owed: its symbol on a neutral square, since none has a category color.
 struct KindIcon: View {
     // MARK: - Constants
 
@@ -315,6 +315,8 @@ struct KindIcon: View {
     let symbolName: String
     /// The side length at the default text size; it scales with Dynamic Type.
     var size: CGFloat = 28
+    /// The symbol's color; quieter on an empty card.
+    var tint = Color(.ink)
     @ScaledMetric private var scale: CGFloat = 1
 
     // MARK: - Body
@@ -323,7 +325,7 @@ struct KindIcon: View {
         let side = size * scale
         Image(systemName: symbolName)
             .font(.system(size: side * Self.glyphRatio, weight: .semibold))
-            .foregroundStyle(Color(.ink))
+            .foregroundStyle(tint)
             .frame(width: side, height: side)
             .background(Color(.hairline), in: .rect(cornerRadius: side * Self.cornerRatio, style: .continuous))
     }

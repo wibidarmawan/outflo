@@ -12,12 +12,6 @@ import Foundation
 enum DebtDueText {
     // MARK: - Constants
 
-    /// Further away than this, the date alone says enough.
-    private static let furthestCountedDay = 30
-    private static let separator = " · "
-    private static let todayKey = "debt.due.today"
-    private static let tomorrowKey = "debt.due.tomorrow"
-    private static let inDaysKey = "debt.due.inDays %lld"
     private static let perMonthKey = "debt.perMonth %@"
 
     // MARK: - Text
@@ -36,16 +30,6 @@ enum DebtDueText {
         }
     }
 
-    /// Returns a due date such as "Jan 5, 2027" or "5 Jan 2027".
-    static func date(_ date: Date, calendar: Calendar, language: AppLanguage) -> String {
-        date.formatted(
-            Date.FormatStyle(locale: language.locale, calendar: calendar, timeZone: calendar.timeZone)
-                .day()
-                .month(.abbreviated)
-                .year()
-        )
-    }
-
     // MARK: - Helpers
 
     private static func line(
@@ -55,23 +39,12 @@ enum DebtDueText {
         language: AppLanguage,
         installmentText: (Decimal) -> String
     ) -> String {
-        let dueText = date(debt.dueDate, calendar: calendar, language: language)
-        let addition: String?
-        if let installment = debt.monthlyInstallment {
-            addition = String(format: Localizer.string(perMonthKey, language: language), installmentText(installment))
-        } else {
-            addition = relativeDay(debt.daysUntilDue(from: today, calendar: calendar), language: language)
+        guard let installment = debt.monthlyInstallment else {
+            return DueDateText.detail(for: debt.dueDate, today: today, calendar: calendar, language: language)
         }
-        return [dueText, addition].compactMap(\.self).joined(separator: separator)
-    }
-
-    /// "Today", "Tomorrow" or "in 12 days"; nil for a day that has passed or is too far away.
-    private static func relativeDay(_ days: Int, language: AppLanguage) -> String? {
-        switch days {
-        case 0: Localizer.string(todayKey, language: language)
-        case 1: Localizer.string(tomorrowKey, language: language)
-        case 2...furthestCountedDay: String(format: Localizer.string(inDaysKey, language: language), days)
-        default: nil
-        }
+        return [
+            DueDateText.date(debt.dueDate, calendar: calendar, language: language),
+            String(format: Localizer.string(perMonthKey, language: language), installmentText(installment)),
+        ].joined(separator: DueDateText.separator)
     }
 }

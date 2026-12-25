@@ -14,6 +14,10 @@ struct AssetSectionHeader: View {
 
     private static let spacing: CGFloat = 12
     private static let lineSpacing: CGFloat = 2
+    /// Extra space above every header but the first; the header's row adds it.
+    static let spaceAbove: CGFloat = 20
+    /// Keeps a total's room free while there is none. As long as most totals, so the header wraps like it will with one.
+    private static let typicalTotal: Decimal = 1_000_000
 
     // MARK: - Properties
 
@@ -21,7 +25,8 @@ struct AssetSectionHeader: View {
     let titleKey: LocalizedStringKey
     /// What VoiceOver calls the total, such as "Total debt".
     let totalKey: LocalizedStringKey
-    let total: Decimal
+    /// Nil for a type without items: only the name shows, and a first total fades in without moving the rows below.
+    let total: Decimal?
     @Environment(\.locale) private var locale
     @Environment(\.hidesAmounts) private var hidesAmounts
 
@@ -34,20 +39,35 @@ struct AssetSectionHeader: View {
             HStack(alignment: .firstTextBaseline, spacing: Self.spacing) {
                 Text(titleKey)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                RollingAmount(amount: total)
+                totalText(alignment: .trailing)
                     .layoutPriority(1)
             }
             VStack(alignment: .leading, spacing: Self.lineSpacing) {
                 Text(titleKey)
-                RollingAmount(amount: total, alignment: .leading)
+                totalText(alignment: .leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .font(.title3.bold())
         .foregroundStyle(Color(.ink))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(totalKey))
-        .accessibilityValue(Text(verbatim: mask.spoken(MoneyFormatter.string(total, language: language))))
+        .accessibilityLabel(Text(total == nil ? titleKey : totalKey))
+        .accessibilityValue(Text(verbatim: total.map { mask.spoken(MoneyFormatter.string($0, language: language)) } ?? ""))
         .accessibilityAddTraits(.isHeader)
+    }
+
+    // MARK: - Subviews
+
+    /// Two views, so a total fades in and out instead of rolling from the hidden one's digits.
+    private func totalText(alignment: Alignment) -> some View {
+        ZStack(alignment: alignment) {
+            if let total {
+                RollingAmount(amount: total, alignment: alignment)
+                    .transition(.opacity)
+            } else {
+                RollingAmount(amount: Self.typicalTotal, alignment: alignment)
+                    .hidden()
+            }
+        }
     }
 }

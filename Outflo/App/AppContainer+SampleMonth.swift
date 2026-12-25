@@ -10,12 +10,23 @@ import Domain
 import Foundation
 import os
 
-/// Debug-only sample data: the month used in the Summary mockups plus wallets, income, transfers and debts, for the Simulator.
+/// Debug-only sample data: the month used in the Summary mockups plus wallets, income, transfers, debts and money owed, for the Simulator.
 extension AppContainer {
+    // MARK: - Types
+
+    /// `daysUntilDue` counts from today, and `remaining` is what is left after `monthsPaid` installments.
+    private typealias SampleDebt = (
+        name: String, remaining: Decimal, daysUntilDue: Int, installment: Decimal?, repeatsMonthly: Bool, monthsPaid: Int
+    )
+    /// `daysUntilDue` counts from today; nil for no return date.
+    private typealias SampleMoneyOwed = (name: String, remaining: Decimal, daysUntilDue: Int?)
+
     // MARK: - Constants
 
     /// Launch argument that turns seeding on.
     private static let seedArgument = "-seedSampleMonth"
+    /// Launch argument that seeds long lists of debts and money owed instead of the short ones, with or without the month.
+    private static let seedManyAssetsArgument = "-seedManyAssets"
     /// The mockup month runs from day 1 to day 18.
     private static let sampleLastDay = 18
     /// The newest samples stay pending so the "to review" row shows, as in the mockups.
@@ -65,30 +76,60 @@ extension AppContainer {
     private static let sampleTopUpAmount: Decimal = 200_000
     private static let sampleCashLunchAmount: Decimal = 35_000
     private static let sampleCashLunchCategory = "Food & Beverage"
-    /// One overdue, one without an installment and one with it and a payment history. `daysUntilDue` counts from today,
-    /// and `remaining` is what is left after `monthsPaid` installments.
-    private static let sampleDebts: [
-        (name: String, remaining: Decimal, daysUntilDue: Int, installment: Decimal?, repeatsMonthly: Bool, monthsPaid: Int)
-    ] = [
+    /// One overdue, one without an installment and one with it and a payment history.
+    private static let sampleDebts: [SampleDebt] = [
         ("Kartu Toko", 300_000, -4, nil, false, 0),
         ("SPayLater", 700_000, 12, nil, true, 0),
         ("Pinjaman Bank", 4_500_000, 27, 500_000, true, 4),
     ]
+    /// Enough for the compact list: two overdue, long names and a large amount.
+    private static let manySampleDebts: [SampleDebt] = [
+        ("Kartu Toko", 300_000, -5, nil, false, 0),
+        ("Pinjaman Koperasi Karyawan", 1_200_000, -2, 400_000, true, 0),
+        ("Kartu Kredit", 2_350_000, 3, nil, true, 0),
+        ("SPayLater", 700_000, 11, nil, true, 0),
+        ("GoPay Later", 185_000, 13, nil, true, 0),
+        ("Cicilan Motor Honda Vario 160", 14_400_000, 21, 1_200_000, true, 0),
+        ("Pinjaman Bank", 4_500_000, 26, 500_000, true, 4),
+        ("KPR Rumah", 412_000_000, 31, 3_850_000, true, 0),
+    ]
     /// Paid off right after it is added.
     private static let samplePaidOffDebt = (name: "Cicilan Laptop", amount: Decimal(750_000), daysUntilDue: -39)
+    /// One overdue, one with a date and one without.
+    private static let sampleMoneyOwed: [SampleMoneyOwed] = [
+        ("Andi", 150_000, -3),
+        ("Budi", 500_000, 16),
+        ("Sari", 300_000, nil),
+    ]
+    /// Enough for the compact list: one overdue and several without a date.
+    private static let manySampleMoneyOwed: [SampleMoneyOwed] = [
+        ("Andi", 150_000, -3),
+        ("Budi", 500_000, 16),
+        ("Citra", 75_000, 18),
+        ("Patungan vila teman kantor", 1_350_000, 36),
+        ("Dewi", 250_000, nil),
+        ("Eko", 100_000, nil),
+        ("Sari", 300_000, nil),
+    ]
+    /// Received in full right after it is added.
+    private static let sampleSettledMoneyOwed = (name: "Rina", amount: Decimal(200_000), daysUntilDue: -25)
     private static let seedLogger = Logger(subsystem: "com.wibisono.Outflo", category: "SampleMonth")
 
     // MARK: - Seeding
 
-    /// Records the sample data when launched with `-seedSampleMonth`: the debts while there are none, and the rest while
-    /// the current month is still empty.
+    /// Records the sample data when launched with `-seedSampleMonth`: the debts and the money owed while there are none, and
+    /// the rest while the current month is still empty. `-seedManyAssets` swaps in the long lists.
     func seedSampleMonthIfRequested() async {
-        guard ProcessInfo.processInfo.arguments.contains(Self.seedArgument) else {
+        let arguments = ProcessInfo.processInfo.arguments
+        let seedsMonth = arguments.contains(Self.seedArgument)
+        let seedsManyAssets = arguments.contains(Self.seedManyAssetsArgument)
+        guard seedsMonth || seedsManyAssets else {
             return
         }
         do {
-            try await seedSampleDebts()
-            guard try await getTransactions(monthContaining: now()).isEmpty else {
+            try await seedSampleDebts(seedsManyAssets ? Self.manySampleDebts : Self.sampleDebts)
+            try await seedSampleMoneyOwed(seedsManyAssets ? Self.manySampleMoneyOwed : Self.sampleMoneyOwed)
+            guard seedsMonth, try await getTransactions(monthContaining: now()).isEmpty else {
                 return
             }
             let wallets = try await seedSampleWallets()
@@ -119,11 +160,11 @@ extension AppContainer {
     }
 
     /// Adds the sample debts when there are none yet.
-    private func seedSampleDebts() async throws {
+    private func seedSampleDebts(_ samples: [SampleDebt]) async throws {
         guard try await getDebts().isEmpty else {
             return
         }
-        for sample in Self.sampleDebts {
+        for sample in samples {
             let installment = sample.installment ?? 0
             let dueDate = sampleDueDate(daysFromToday: sample.daysUntilDue)
             var debt = try await addDebt(DebtDraft(
@@ -145,6 +186,26 @@ extension AppContainer {
             monthlyInstallment: nil
         ))
         try await recordDebtPayment(id: paidOff.id, amount: Self.samplePaidOffDebt.amount)
+    }
+
+    /// Adds the sample money owed when there is none yet.
+    private func seedSampleMoneyOwed(_ samples: [SampleMoneyOwed]) async throws {
+        guard try await getMoneyOwed().isEmpty else {
+            return
+        }
+        for sample in samples {
+            try await addMoneyOwed(MoneyOwedDraft(
+                name: sample.name,
+                remainingAmount: sample.remaining,
+                dueDate: sample.daysUntilDue.map { sampleDueDate(daysFromToday: $0) }
+            ))
+        }
+        let settled = try await addMoneyOwed(MoneyOwedDraft(
+            name: Self.sampleSettledMoneyOwed.name,
+            remainingAmount: Self.sampleSettledMoneyOwed.amount,
+            dueDate: sampleDueDate(daysFromToday: Self.sampleSettledMoneyOwed.daysUntilDue)
+        ))
+        try await recordMoneyReceived(id: settled.id, amount: Self.sampleSettledMoneyOwed.amount)
     }
 
     /// Logs each notification through the real intake path, then confirms all but the newest `keepPending`.

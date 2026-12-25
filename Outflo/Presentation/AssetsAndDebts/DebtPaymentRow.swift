@@ -57,7 +57,7 @@ struct DebtPaymentRow: View {
     // MARK: - Text
 
     private func dateText(_ date: Date) -> String {
-        DebtDueText.date(date, calendar: calendar, language: language)
+        DueDateText.date(date, calendar: calendar, language: language)
     }
 
     private var language: AppLanguage {

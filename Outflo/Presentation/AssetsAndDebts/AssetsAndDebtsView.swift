@@ -8,18 +8,21 @@
 import Domain
 import SwiftUI
 
-/// The Assets & Debts tab: one section per type, for now only Debts, with a card per debt and the paid-off ones folded away.
+/// The Assets & Debts tab: the debts, then the money owed to the owner, with a card per item and the paid-off ones folded away.
 struct AssetsAndDebtsView: View {
     // MARK: - Types
 
     /// The sheet that is open.
-    private enum DebtSheet: Identifiable {
-        case form(DebtFormViewModel), payment(DebtPaymentViewModel)
+    private enum AssetSheet: Identifiable {
+        case debtForm(DebtFormViewModel), debtPayment(DebtPaymentViewModel)
+        case moneyOwedForm(MoneyOwedFormViewModel), moneyReceived(MoneyReceivedViewModel)
 
         var id: ObjectIdentifier {
             switch self {
-            case .form(let viewModel): viewModel.id
-            case .payment(let viewModel): viewModel.id
+            case .debtForm(let viewModel): viewModel.id
+            case .debtPayment(let viewModel): viewModel.id
+            case .moneyOwedForm(let viewModel): viewModel.id
+            case .moneyReceived(let viewModel): viewModel.id
             }
         }
     }
@@ -33,80 +36,86 @@ struct AssetsAndDebtsView: View {
     // MARK: - Properties
 
     @State private var viewModel: AssetsAndDebtsViewModel
-    /// The list on screen; nil until the first load. It follows the ViewModel's at the moments chosen in "List on screen".
-    @State private var shownOverview: DebtOverview?
+    /// The lists on screen; nil until the first load. They follow the ViewModel's at the moments chosen in "List on screen".
+    @State private var shownContent: AssetsOverview?
     /// True from the moment the owner starts a change until the list has shown it.
     @State private var isHoldingList = false
-    @State private var sheet: DebtSheet?
-    @State private var pendingDeletion: Debt?
+    @State private var sheet: AssetSheet?
+    @State private var pendingDeletion: AssetItem?
+    /// True while a long list shows every card; both are folded again at the next launch.
+    @State private var showsAllDebts = false
+    @State private var showsAllMoneyOwed = false
     @State private var showsPaidOff = false
-    private let makeFormViewModel: @MainActor (Debt?, [DebtPayment]) -> DebtFormViewModel
-    private let makePaymentViewModel: @MainActor (Debt) -> DebtPaymentViewModel
+    @State private var showsSettledMoneyOwed = false
+    private let sheets: AssetSheetFactory
     @Environment(\.locale) private var locale
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Creates the Assets & Debts tab.
-    /// - Parameters:
-    ///   - makeFormViewModel: builds the ViewModel of the sheet that edits a debt with its payments, or adds one for nil.
-    ///   - makePaymentViewModel: builds the ViewModel that records a payment on a debt.
-    init(
-        viewModel: AssetsAndDebtsViewModel,
-        makeFormViewModel: @escaping @MainActor (Debt?, [DebtPayment]) -> DebtFormViewModel,
-        makePaymentViewModel: @escaping @MainActor (Debt) -> DebtPaymentViewModel
-    ) {
+    /// - Parameter sheets: builds the ViewModels of the sheets this screen opens.
+    init(viewModel: AssetsAndDebtsViewModel, sheets: AssetSheetFactory) {
         _viewModel = State(initialValue: viewModel)
-        self.makeFormViewModel = makeFormViewModel
-        self.makePaymentViewModel = makePaymentViewModel
+        self.sheets = sheets
     }
 
     // MARK: - Body
 
     var body: some View {
         NavigationStack {
-            List {
-                if let shownOverview, !shownOverview.isEmpty {
-                    debtSection(shownOverview)
+            ScrollViewReader { proxy in
+                List {
+                    if let shownContent {
+                        rows(shownContent)
+                    }
                 }
-            }
-            .listStyle(.plain)
-            .listRowSpacing(Self.cardSpacing)
-            .listSectionSpacing(Self.cardSpacing)
-            .groundBackground()
-            .overlay {
-                if let shownOverview, shownOverview.isEmpty {
-                    emptyState
-                        .transition(.opacity)
+                .listStyle(.plain)
+                .listRowSpacing(Self.cardSpacing)
+                .listSectionSpacing(Self.cardSpacing)
+                .groundBackground()
+                .onChange(of: showsAllDebts) {
+                    if !showsAllDebts {
+                        keepShowAllRowOnScreen(of: .debts, proxy: proxy)
+                    }
+                }
+                .onChange(of: showsAllMoneyOwed) {
+                    if !showsAllMoneyOwed {
+                        keepShowAllRowOnScreen(of: .moneyOwed, proxy: proxy)
+                    }
                 }
             }
             .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar { toolbar }
-            // `presenting:` hands the action the swiped debt, even if dismissing clears `pendingDeletion` first.
+            // `presenting:` hands the action the swiped item, even if dismissing clears `pendingDeletion` first.
             // An alert, not a confirmation dialog: since iOS 26 a dialog is a popover anchored to the whole List.
-            .alert(deletionTitle, isPresented: isConfirmingDeletion, presenting: pendingDeletion) { debt in
+            .alert(deletionTitle, isPresented: isConfirmingDeletion, presenting: pendingDeletion) { item in
                 Button("review.delete", role: .destructive) {
-                    delete(debt)
+                    delete(item)
                 }
                 Button("form.cancel", role: .cancel) {}
-            } message: { _ in
-                Text("debt.delete.message")
+            } message: { item in
+                Text(item.deletionMessageKey)
             }
         }
         .environment(\.hidesAmounts, viewModel.hidesAmounts)
         .sheet(item: $sheet, onDismiss: showOwnChange) { sheet in
             switch sheet {
-            case .form(let formViewModel):
-                DebtFormView(viewModel: formViewModel, makePaymentViewModel: makePaymentViewModel)
-            case .payment(let paymentViewModel):
+            case .debtForm(let formViewModel):
+                DebtFormView(viewModel: formViewModel, makePaymentViewModel: sheets.makeDebtPayment)
+            case .debtPayment(let paymentViewModel):
                 DebtPaymentSheet(viewModel: paymentViewModel)
+            case .moneyOwedForm(let formViewModel):
+                MoneyOwedFormView(viewModel: formViewModel, makeReceiptViewModel: sheets.makeMoneyReceived)
+            case .moneyReceived(let receiptViewModel):
+                MoneyReceivedSheet(viewModel: receiptViewModel)
             }
         }
-        .onChange(of: loadedOverview, initial: true) {
+        .onChange(of: loadedContent, initial: true) {
             guard !isHoldingList else {
                 return
             }
-            shownOverview = loadedOverview
+            shownContent = loadedContent
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else {
@@ -123,88 +132,58 @@ struct AssetsAndDebtsView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        if let shownOverview, !shownOverview.isEmpty {
+        if let shownContent, !shownContent.isEmpty {
             ToolbarItem(placement: .topBarTrailing) {
                 AmountVisibilityButton(isHidden: viewModel.hidesAmounts, toggle: viewModel.toggleAmountVisibility)
             }
         }
         ToolbarItem(placement: .primaryAction) {
-            Button(action: showNewDebt) {
-                Label("debts.add", systemImage: "plus")
+            Menu {
+                Button("debts.add", systemImage: DebtCard.symbolName, action: showNewDebt)
+                Button("owed.add", systemImage: MoneyOwedCard.symbolName, action: showNewMoneyOwed)
+            } label: {
+                Label("assets.add", systemImage: "plus")
                     .foregroundStyle(Color(.ground))
             }
             .buttonStyle(.glassProminent)
         }
     }
 
-    // MARK: - Debts
+    // MARK: - Rows
 
-    /// One section, so a card can move between its neighbors in a single movement.
-    private func debtSection(_ overview: DebtOverview) -> some View {
+    /// One section for every type, so a card can move between its neighbors, and the types below move with it, in a single movement.
+    private func rows(_ content: AssetsOverview) -> some View {
         Section {
-            AssetSectionHeader(titleKey: "debts.title", totalKey: "debts.total", total: overview.total)
-                .groundRows()
-            if overview.active.isEmpty {
-                Text("debts.allPaid")
-                    .foregroundStyle(Color(.inkSecondary))
-                    .groundRows()
-            }
-            ForEach(overview.active) { debt in
-                row(debt)
-                    .swipeActions(edge: .leading) {
-                        Button("debt.markPaid", systemImage: "checkmark") {
-                            openPayment(debt)
-                        }
-                        // The app's blue, not green: green means money in.
-                        .tint(.accentColor)
-                    }
-                    .cardRows()
-            }
-            if !overview.paidOff.isEmpty {
-                DisclosureGroup(isExpanded: $showsPaidOff) {
-                    ForEach(overview.paidOff) { debt in
-                        row(debt)
-                    }
-                } label: {
-                    Text("debts.paidOff \(overview.paidOff.count)")
-                        .foregroundStyle(Color(.inkSecondary))
-                        .contentTransition(SummaryMotion.changingNumber(reduceMotion: reduceMotion))
-                }
-                .cardRows()
-            }
+            DebtRows(
+                overview: content.debts,
+                today: viewModel.today,
+                calendar: viewModel.calendar,
+                isExpanded: $showsAllDebts,
+                showsPaidOff: $showsPaidOff,
+                onAdd: showNewDebt,
+                onOpen: openForm,
+                onPay: openPayment,
+                onDelete: { pendingDeletion = .debt($0) }
+            )
+            MoneyOwedRows(
+                overview: content.moneyOwed,
+                today: viewModel.today,
+                calendar: viewModel.calendar,
+                isExpanded: $showsAllMoneyOwed,
+                showsSettled: $showsSettledMoneyOwed,
+                onAdd: showNewMoneyOwed,
+                onOpen: openForm,
+                onReceive: openReceipt,
+                onDelete: { pendingDeletion = .moneyOwed($0) }
+            )
         }
     }
 
-    /// A card that opens the form and swipes to delete.
-    private func row(_ debt: Debt) -> some View {
-        Button {
-            openForm(debt)
-        } label: {
-            DebtCard(debt: debt, today: viewModel.today, calendar: viewModel.calendar)
-        }
-        .foregroundStyle(.primary)
-        .swipeActions(edge: .trailing) {
-            // Not role .destructive: that role hides the row before the owner answers the dialog.
-            Button("review.delete", systemImage: "trash") {
-                pendingDeletion = debt
-            }
-            .tint(.red)
-        }
-    }
-
-    private var emptyState: some View {
-        ContentUnavailableView {
-            Label("debts.empty.title", systemImage: DebtCard.symbolName)
-        } description: {
-            Text("debts.empty.body")
-                .foregroundStyle(Color(.inkSecondary))
-        } actions: {
-            Button(action: showNewDebt) {
-                Text("debts.add")
-                    // The fill is the accent tint, so the title takes the background color to stay readable.
-                    .foregroundStyle(Color(.ground))
-            }
-            .buttonStyle(.borderedProminent)
+    /// Scrolls to the "Show All" row of a list that has just been folded, if its cards took it off screen.
+    /// It runs after the change: while the cards are still there the row is on screen, and scrolling to it does nothing.
+    private func keepShowAllRowOnScreen(of kind: AssetKind, proxy: ScrollViewProxy) {
+        withAnimation(AssetsAndDebtsMotion.listChange(reduceMotion: reduceMotion)) {
+            proxy.scrollTo(kind)
         }
     }
 
@@ -212,19 +191,20 @@ struct AssetsAndDebtsView: View {
 
     // Every save reloads the ViewModel, also while a sheet still covers the list. The list therefore waits until the
     // sheet has closed and then changes once, animated; anything that changes on its own shows at once without motion.
+    // Every type is held and swapped together, and only the one that differs moves.
 
-    /// The list the ViewModel loaded last; nil before the first load.
-    private var loadedOverview: DebtOverview? {
-        viewModel.hasLoaded ? viewModel.overview : nil
+    /// What the ViewModel loaded last; nil before the first load.
+    private var loadedContent: AssetsOverview? {
+        viewModel.hasLoaded ? viewModel.content : nil
     }
 
     /// Opens `newSheet` and holds the list until it has closed.
-    private func open(_ newSheet: DebtSheet) {
+    private func open(_ newSheet: AssetSheet) {
         isHoldingList = true
         sheet = newSheet
     }
 
-    // Both sheets open on the stored debt. The card may still show the one from before a payment while a sheet closes,
+    // Every sheet opens on the stored item. The card may still show the one from before a payment while a sheet closes,
     // and saving a form filled with that would undo the payment.
 
     /// Opens the form once the debt's payments are read too, so nothing loads into the open sheet.
@@ -233,7 +213,7 @@ struct AssetsAndDebtsView: View {
             guard let current = await viewModel.currentDebtWithPayments(debt.id), sheet == nil else {
                 return
             }
-            open(.form(makeFormViewModel(current.debt, current.payments)))
+            open(.debtForm(sheets.makeDebtForm(current.debt, current.payments)))
         }
     }
 
@@ -242,7 +222,25 @@ struct AssetsAndDebtsView: View {
             guard let current = await viewModel.currentDebt(debt.id), sheet == nil else {
                 return
             }
-            open(.payment(makePaymentViewModel(current)))
+            open(.debtPayment(sheets.makeDebtPayment(current)))
+        }
+    }
+
+    private func openForm(_ moneyOwed: MoneyOwed) {
+        Task {
+            guard let current = await viewModel.currentMoneyOwed(moneyOwed.id), sheet == nil else {
+                return
+            }
+            open(.moneyOwedForm(sheets.makeMoneyOwedForm(current)))
+        }
+    }
+
+    private func openReceipt(_ moneyOwed: MoneyOwed) {
+        Task {
+            guard let current = await viewModel.currentMoneyOwed(moneyOwed.id), sheet == nil else {
+                return
+            }
+            open(.moneyReceived(sheets.makeMoneyReceived(current)))
         }
     }
 
@@ -250,21 +248,21 @@ struct AssetsAndDebtsView: View {
     private func showOwnChange() {
         Task {
             await viewModel.load()
-            showLoadedOverview()
+            showLoadedContent()
         }
     }
 
-    private func delete(_ debt: Debt) {
+    private func delete(_ item: AssetItem) {
         isHoldingList = true
         Task {
-            await viewModel.delete(debt.id)
-            showLoadedOverview()
+            await viewModel.delete(item)
+            showLoadedContent()
         }
     }
 
-    private func showLoadedOverview() {
+    private func showLoadedContent() {
         withAnimation(AssetsAndDebtsMotion.listChange(reduceMotion: reduceMotion)) {
-            shownOverview = loadedOverview
+            shownContent = loadedContent
         }
         // The owner may have opened another sheet meanwhile, which holds the list again.
         isHoldingList = sheet != nil
@@ -273,7 +271,11 @@ struct AssetsAndDebtsView: View {
     // MARK: - Actions
 
     private func showNewDebt() {
-        open(.form(makeFormViewModel(nil, [])))
+        open(.debtForm(sheets.makeDebtForm(nil, [])))
+    }
+
+    private func showNewMoneyOwed() {
+        open(.moneyOwedForm(sheets.makeMoneyOwedForm(nil)))
     }
 
     // MARK: - Text

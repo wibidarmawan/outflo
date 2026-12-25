@@ -79,6 +79,11 @@ final class AppContainer {
     let getDebtPayments: GetDebtPayments
     let undoLastDebtPayment: UndoLastDebtPayment
     let deleteDebt: DeleteDebt
+    let getMoneyOwed: GetMoneyOwed
+    let addMoneyOwed: AddMoneyOwed
+    let updateMoneyOwed: UpdateMoneyOwed
+    let recordMoneyReceived: RecordMoneyReceived
+    let deleteMoneyOwed: DeleteMoneyOwed
 
     // MARK: - Init
 
@@ -101,6 +106,7 @@ final class AppContainer {
         let categoryRules = SwiftDataCategoryRuleRepository(modelContainer: store)
         let wallets = SwiftDataWalletRepository(modelContainer: store)
         let debts = SwiftDataDebtRepository(modelContainer: store)
+        let moneyOwed = SwiftDataMoneyOwedRepository(modelContainer: store)
         let settings = UserDefaultsSettingsRepository(defaults: defaults)
         let intakeStatus = UserDefaultsIntakeStatusRepository(defaults: defaults)
         let transferDismissals = UserDefaultsTransferDismissalRepository(defaults: defaults)
@@ -175,6 +181,11 @@ final class AppContainer {
         getDebtPayments = GetDebtPayments(debts: debts)
         undoLastDebtPayment = UndoLastDebtPayment(debts: debts, calendar: calendar)
         deleteDebt = DeleteDebt(debts: debts)
+        getMoneyOwed = GetMoneyOwed(moneyOwed: moneyOwed, calendar: calendar)
+        addMoneyOwed = AddMoneyOwed(moneyOwed: moneyOwed, calendar: calendar, now: now)
+        updateMoneyOwed = UpdateMoneyOwed(moneyOwed: moneyOwed, calendar: calendar)
+        recordMoneyReceived = RecordMoneyReceived(moneyOwed: moneyOwed)
+        deleteMoneyOwed = DeleteMoneyOwed(moneyOwed: moneyOwed)
     }
 
     // MARK: - Intake

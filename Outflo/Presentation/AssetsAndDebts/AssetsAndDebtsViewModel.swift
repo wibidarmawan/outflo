@@ -10,15 +10,15 @@ import Foundation
 import Observation
 import os
 
-/// State for the Assets & Debts tab: every debt with the total, and today's date for the due lines.
+/// State for the Assets & Debts tab: every item of every type with the totals, and today's date for the due lines.
 @Observable
 @MainActor
 final class AssetsAndDebtsViewModel {
     // MARK: - State
 
-    /// Every debt, in the order to show.
-    private(set) var overview = DebtOverview.empty
-    /// False until the first load finishes, so the empty state does not flash.
+    /// Every type, each in the order to show.
+    private(set) var content = AssetsOverview.empty
+    /// False until every type has loaded once, so the empty cards do not flash.
     private(set) var hasLoaded = false
     /// The moment of the last load; due lines count from its day.
     private(set) var today: Date
@@ -28,6 +28,8 @@ final class AssetsAndDebtsViewModel {
     @ObservationIgnored private let getDebts: GetDebts
     @ObservationIgnored private let getDebtPayments: GetDebtPayments
     @ObservationIgnored private let deleteDebt: DeleteDebt
+    @ObservationIgnored private let getMoneyOwed: GetMoneyOwed
+    @ObservationIgnored private let deleteMoneyOwed: DeleteMoneyOwed
     @ObservationIgnored private let settingsStore: AppSettingsStore
     @ObservationIgnored private let changes: StoreChangeSignal
     @ObservationIgnored private let now: () -> Date
@@ -43,6 +45,8 @@ final class AssetsAndDebtsViewModel {
         getDebts: GetDebts,
         getDebtPayments: GetDebtPayments,
         deleteDebt: DeleteDebt,
+        getMoneyOwed: GetMoneyOwed,
+        deleteMoneyOwed: DeleteMoneyOwed,
         settingsStore: AppSettingsStore,
         changes: StoreChangeSignal,
         calendar: Calendar,
@@ -51,6 +55,8 @@ final class AssetsAndDebtsViewModel {
         self.getDebts = getDebts
         self.getDebtPayments = getDebtPayments
         self.deleteDebt = deleteDebt
+        self.getMoneyOwed = getMoneyOwed
+        self.deleteMoneyOwed = deleteMoneyOwed
         self.settingsStore = settingsStore
         self.changes = changes
         self.calendar = calendar
@@ -67,12 +73,12 @@ final class AssetsAndDebtsViewModel {
 
     // MARK: - Actions
 
-    /// Loads every debt and moves on to the current day.
+    /// Loads every type and moves on to the current day; when one can't be read, everything stays as it is.
     func load() async {
         do {
             try await reload()
         } catch {
-            Self.logger.error("Debts failed: \(error.localizedDescription, privacy: .public)")
+            Self.logger.error("Assets and debts failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 
@@ -97,10 +103,25 @@ final class AssetsAndDebtsViewModel {
         }
     }
 
-    /// Deletes one debt and reloads.
-    func delete(_ id: UUID) async {
+    /// Reloads and returns the money owed with `id` as it is stored now; nil when it is gone or can't be read, so a form
+    /// never opens on an old amount.
+    func currentMoneyOwed(_ id: UUID) async -> MoneyOwed? {
         do {
-            try await deleteDebt(id: id)
+            try await reload()
+        } catch {
+            Self.logger.error("Money owed failed: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+        return (content.moneyOwed.active + content.moneyOwed.settled).first { $0.id == id }
+    }
+
+    /// Deletes one item and reloads.
+    func delete(_ item: AssetItem) async {
+        do {
+            switch item {
+            case .debt(let debt): try await deleteDebt(id: debt.id)
+            case .moneyOwed(let moneyOwed): try await deleteMoneyOwed(id: moneyOwed.id)
+            }
         } catch {
             Self.logger.error("Delete failed: \(error.localizedDescription, privacy: .public)")
         }
@@ -122,12 +143,12 @@ final class AssetsAndDebtsViewModel {
     // MARK: - Helpers
 
     private func reload() async throws {
-        overview = try await getDebts()
+        content = AssetsOverview(debts: try await getDebts(), moneyOwed: try await getMoneyOwed())
         today = now()
         hasLoaded = true
     }
 
     private func loadedDebt(_ id: UUID) -> Debt? {
-        (overview.active + overview.paidOff).first { $0.id == id }
+        (content.debts.active + content.debts.paidOff).first { $0.id == id }
     }
 }

@@ -134,6 +134,8 @@ extension AppContainer {
             getDebts: getDebts,
             getDebtPayments: getDebtPayments,
             deleteDebt: deleteDebt,
+            getMoneyOwed: getMoneyOwed,
+            deleteMoneyOwed: deleteMoneyOwed,
             settingsStore: settingsStore,
             changes: StoreChangeSignal(),
             calendar: calendar,
@@ -164,6 +166,33 @@ extension AppContainer {
     /// - Parameter language: decides the amount's separators.
     func makeDebtPaymentViewModel(debt: Debt, language: AppLanguage) -> DebtPaymentViewModel {
         DebtPaymentViewModel(debt: debt, language: language, recordDebtPayment: recordDebtPayment, calendar: calendar, now: now)
+    }
+
+    /// The ViewModel of the sheet that adds or edits money owed to the owner.
+    /// - Parameters:
+    ///   - moneyOwed: the item to edit; nil adds one.
+    ///   - language: decides the amount's separators.
+    func makeMoneyOwedFormViewModel(moneyOwed: MoneyOwed?, language: AppLanguage) -> MoneyOwedFormViewModel {
+        MoneyOwedFormViewModel(
+            moneyOwed: moneyOwed,
+            language: language,
+            addMoneyOwed: addMoneyOwed,
+            updateMoneyOwed: updateMoneyOwed,
+            deleteMoneyOwed: deleteMoneyOwed,
+            calendar: calendar,
+            now: now
+        )
+    }
+
+    /// The ViewModel that records money that came back.
+    /// - Parameter language: decides the amount's separators.
+    func makeMoneyReceivedViewModel(moneyOwed: MoneyOwed, language: AppLanguage) -> MoneyReceivedViewModel {
+        MoneyReceivedViewModel(
+            moneyOwed: moneyOwed,
+            language: language,
+            recordMoneyReceived: recordMoneyReceived,
+            calendar: calendar
+        )
     }
 
     /// The Wallets tab's ViewModel.

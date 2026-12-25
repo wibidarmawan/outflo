@@ -10,13 +10,6 @@ import SwiftUI
 
 /// The sheet that adds or edits one debt; an existing debt can also be paid, get its last payment undone, or be deleted here.
 struct DebtFormView: View {
-    // MARK: - Constants
-
-    /// Between a field's caption and its content.
-    private static let captionSpacing: CGFloat = 4
-    /// With the button's own padding, this makes it at least 44pt high.
-    private static let buttonLabelMinHeight: CGFloat = 32
-
     // MARK: - Properties
 
     @State private var viewModel: DebtFormViewModel
@@ -114,7 +107,7 @@ struct DebtFormView: View {
 
     private var detailsSection: some View {
         Section {
-            captioned("debt.name", focus: $isNameFocused) {
+            FormFieldRow(captionKey: "debt.name", focus: $isNameFocused) {
                 TextField(text: $viewModel.name, prompt: Text("debt.name.placeholder")) {
                     Text("debt.name")
                 }
@@ -136,8 +129,8 @@ struct DebtFormView: View {
     }
 
     private var repeatRow: some View {
-        VStack(alignment: .leading, spacing: Self.captionSpacing) {
-            caption("debt.repeat")
+        VStack(alignment: .leading, spacing: FormCaption.spacing) {
+            FormCaption("debt.repeat")
             Picker(selection: repeatsMonthlyBinding) {
                 Text("debt.repeat.once").tag(false)
                 Text("debt.repeat.monthly").tag(true)
@@ -150,7 +143,7 @@ struct DebtFormView: View {
     }
 
     private var installmentRow: some View {
-        captioned("debt.installment", focus: $isInstallmentFocused) {
+        FormFieldRow(captionKey: "debt.installment", focus: $isInstallmentFocused) {
             TextField(
                 text: $viewModel.installmentText,
                 selection: $installmentSelection,
@@ -166,21 +159,10 @@ struct DebtFormView: View {
 
     private func paymentSection(_ debt: Debt) -> some View {
         Section {
-            Button {
+            FormActionButton(titleKey: "debt.markPaid", isEnabled: viewModel.canRecordPayment) {
                 paymentViewModel = makePaymentViewModel(debt)
                 isRecordingPayment = true
-            } label: {
-                Text("debt.markPaid")
-                    .fontWeight(.semibold)
-                    // On the accent fill the title takes the background color; a disabled button has no such fill.
-                    .foregroundStyle(viewModel.canRecordPayment ? Color(.ground) : Color(.inkSecondary))
-                    .frame(maxWidth: .infinity, minHeight: Self.buttonLabelMinHeight)
             }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .disabled(!viewModel.canRecordPayment)
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
         }
     }
 
@@ -190,33 +172,6 @@ struct DebtFormView: View {
                 isConfirmingDeletion = true
             }
         }
-    }
-
-    // MARK: - Row pieces
-
-    /// A text field under its caption; a tap on the caption starts typing too.
-    private func captioned(
-        _ key: LocalizedStringKey,
-        focus: FocusState<Bool>.Binding,
-        @ViewBuilder field: () -> some View
-    ) -> some View {
-        VStack(alignment: .leading, spacing: Self.captionSpacing) {
-            caption(key)
-            field()
-                .focused(focus)
-                .fontWeight(.semibold)
-                .foregroundStyle(Color(.ink))
-        }
-        .contentShape(.rect)
-        .onTapGesture { focus.wrappedValue = true }
-    }
-
-    /// VoiceOver reads the control's own title instead.
-    private func caption(_ key: LocalizedStringKey) -> some View {
-        Text(key)
-            .font(.subheadline)
-            .foregroundStyle(Color(.inkSecondary))
-            .accessibilityHidden(true)
     }
 
     // MARK: - Toolbar
@@ -282,7 +237,7 @@ struct DebtFormView: View {
             if result.dueDate == debt.dueDate {
                 Text("debt.undo.message \(remaining)")
             } else {
-                Text("debt.undo.message \(remaining) \(DebtDueText.date(result.dueDate, calendar: viewModel.calendar, language: language))")
+                Text("debt.undo.message \(remaining) \(DueDateText.date(result.dueDate, calendar: viewModel.calendar, language: language))")
             }
         }
     }

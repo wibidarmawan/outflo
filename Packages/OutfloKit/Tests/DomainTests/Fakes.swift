@@ -203,6 +203,33 @@ actor FakeDebtRepository: DebtRepository {
     }
 }
 
+/// In-memory store of money owed to the owner.
+actor FakeMoneyOwedRepository: MoneyOwedRepository {
+    private var stored: [MoneyOwed]
+
+    init(_ moneyOwed: [MoneyOwed] = []) {
+        stored = moneyOwed
+    }
+
+    func all() -> [MoneyOwed] { stored }
+
+    func moneyOwed(id: UUID) -> MoneyOwed? {
+        stored.first { $0.id == id }
+    }
+
+    func save(_ moneyOwed: MoneyOwed) {
+        if let index = stored.firstIndex(where: { $0.id == moneyOwed.id }) {
+            stored[index] = moneyOwed
+        } else {
+            stored.append(moneyOwed)
+        }
+    }
+
+    func delete(id: UUID) {
+        stored.removeAll { $0.id == id }
+    }
+}
+
 /// A wallet store whose every call fails, as when the store can't be read.
 struct FailingWalletRepository: WalletRepository {
     struct ReadFailure: Error {}

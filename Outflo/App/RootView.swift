@@ -74,11 +74,7 @@ struct RootView: View {
                 )
             }
             Tab("tab.assets", systemImage: "square.stack.3d.up", value: AppTab.assetsAndDebts) {
-                AssetsAndDebtsView(
-                    viewModel: assetsAndDebtsViewModel,
-                    makeFormViewModel: makeDebtFormViewModel,
-                    makePaymentViewModel: makeDebtPaymentViewModel
-                )
+                AssetsAndDebtsView(viewModel: assetsAndDebtsViewModel, sheets: assetSheets)
             }
             Tab("tab.wallets", systemImage: "wallet.bifold", value: AppTab.wallets) {
                 WalletsView(
@@ -137,14 +133,16 @@ struct RootView: View {
         container.makeTransactionFormViewModel(mode: mode, language: settingsStore.settings.language)
     }
 
-    /// Builds a debt sheet's ViewModel in the language chosen now; nil adds a debt.
-    private func makeDebtFormViewModel(debt: Debt?, payments: [DebtPayment]) -> DebtFormViewModel {
-        container.makeDebtFormViewModel(debt: debt, payments: payments, language: settingsStore.settings.language)
-    }
-
-    /// Builds a payment's ViewModel in the language chosen now.
-    private func makeDebtPaymentViewModel(debt: Debt) -> DebtPaymentViewModel {
-        container.makeDebtPaymentViewModel(debt: debt, language: settingsStore.settings.language)
+    /// Builds the ViewModels of the Assets & Debts sheets, each in the language chosen when it opens.
+    private var assetSheets: AssetSheetFactory {
+        AssetSheetFactory(
+            makeDebtForm: { debt, payments in
+                container.makeDebtFormViewModel(debt: debt, payments: payments, language: settingsStore.settings.language)
+            },
+            makeDebtPayment: { container.makeDebtPaymentViewModel(debt: $0, language: settingsStore.settings.language) },
+            makeMoneyOwedForm: { container.makeMoneyOwedFormViewModel(moneyOwed: $0, language: settingsStore.settings.language) },
+            makeMoneyReceived: { container.makeMoneyReceivedViewModel(moneyOwed: $0, language: settingsStore.settings.language) }
+        )
     }
 
     /// Builds the Add Wallet sheet's ViewModel in the language chosen now.
