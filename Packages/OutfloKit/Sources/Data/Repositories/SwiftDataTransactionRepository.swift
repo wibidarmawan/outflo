@@ -27,7 +27,7 @@ public actor SwiftDataTransactionRepository: TransactionRepository {
 
     public func save(_ transaction: Transaction) throws {
         try stage(transaction)
-        try modelContext.save()
+        try modelContext.commit()
     }
 
     public func saveAll(_ transactions: [Transaction]) throws {
@@ -37,7 +37,7 @@ public actor SwiftDataTransactionRepository: TransactionRepository {
         for transaction in transactions {
             try stage(transaction)
         }
-        try modelContext.save()
+        try modelContext.commit()
     }
 
     public func delete(id: UUID) throws {
@@ -45,7 +45,7 @@ public actor SwiftDataTransactionRepository: TransactionRepository {
             return
         }
         modelContext.delete(existing)
-        try modelContext.save()
+        try modelContext.commit()
     }
 
     public func deleteAll(ids: [UUID]) throws {
@@ -60,7 +60,7 @@ public actor SwiftDataTransactionRepository: TransactionRepository {
             }
         }
         if deletedAny {
-            try modelContext.save()
+            try modelContext.commit()
         }
     }
 
@@ -73,7 +73,7 @@ public actor SwiftDataTransactionRepository: TransactionRepository {
         for model in models {
             model.categoryID = nil
         }
-        try modelContext.save()
+        try modelContext.commit()
     }
 
     /// Inserts or updates `transaction` in the context without saving.

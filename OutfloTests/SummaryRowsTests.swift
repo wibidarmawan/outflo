@@ -39,8 +39,7 @@ import Testing
             averagePerDay: total,
             peakDay: days.first,
             categories: categories.map { CategoryTotal(category: $0, total: 1, share: 0) },
-            days: days,
-            pendingCount: 0
+            days: days
         )
     }
 

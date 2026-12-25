@@ -9,7 +9,7 @@ import Domain
 import SwiftUI
 
 extension EnvironmentValues {
-    /// True while Summary and Wallets show dots instead of amounts.
+    /// True while Summary, Assets & Debts and Wallets show dots instead of amounts.
     @Entry var hidesAmounts = false
 }
 

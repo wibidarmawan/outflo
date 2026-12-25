@@ -29,8 +29,6 @@ final class SummaryViewModel {
     private(set) var state: State = .loading
     /// The first moment of the month shown.
     private(set) var month: Date
-    /// Transactions waiting in the Review queue, across all months.
-    private(set) var pendingCount = 0
     /// True when the data store failed to open and records are kept in memory only.
     let storeFailed: Bool
 
@@ -84,7 +82,7 @@ final class SummaryViewModel {
         settingsStore.settings.summaryChartMode
     }
 
-    /// True while the owner hides amounts on Summary and Wallets.
+    /// True while the owner hides amounts on Summary, Assets & Debts and Wallets.
     var hidesAmounts: Bool {
         settingsStore.settings.hidesAmounts
     }
@@ -106,7 +104,6 @@ final class SummaryViewModel {
                 return
             }
             loadedSummaries = [.expense: expenses, .income: income]
-            pendingCount = expenses.pendingCount
             showLoadedSummary()
         } catch {
             Self.logger.error("Summary failed: \(error.localizedDescription, privacy: .public)")
@@ -148,7 +145,7 @@ final class SummaryViewModel {
         settingsStore.update { $0.summaryChartMode = mode }
     }
 
-    /// Hides or shows amounts on Summary and Wallets, and remembers the choice.
+    /// Hides or shows amounts on Summary, Assets & Debts and Wallets, and remembers the choice.
     func toggleAmountVisibility() {
         settingsStore.update { $0.hidesAmounts.toggle() }
     }

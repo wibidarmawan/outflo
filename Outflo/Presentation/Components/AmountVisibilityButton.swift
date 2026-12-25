@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// The eye level with a screen's main amount, which hides or shows every amount on Summary and Wallets.
+/// The eye level with a screen's main amount or in its toolbar, which hides or shows every amount on Summary, Assets & Debts and Wallets.
 struct AmountVisibilityButton: View {
     // MARK: - Constants
 

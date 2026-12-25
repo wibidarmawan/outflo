@@ -56,7 +56,7 @@ import Testing
             getCategories: container.getCategories,
             getWallets: container.getWallets,
             updateBadge: { count in recorder.counts.append(count) },
-            getPendingCount: container.getPendingCount,
+            getReviewCounts: container.getReviewCounts,
             changes: StoreChangeSignal(center: NotificationCenter())
         )
     }
@@ -125,7 +125,7 @@ import Testing
         await viewModel.delete(row.id)
 
         #expect(viewModel.rows.isEmpty)
-        #expect(try await container.getPendingCount() == 0)
+        #expect(try await container.getReviewCounts().waiting == 0)
         #expect(badgeCounts.counts.last == 0)
     }
 
@@ -226,7 +226,7 @@ import Testing
         #expect(viewModel.matches.isEmpty)
         #expect(viewModel.rows.isEmpty)
         #expect(viewModel.isEmpty)
-        #expect(try await container.getPendingCount() == 0)
+        #expect(try await container.getReviewCounts().waiting == 0)
         #expect(badgeCounts.counts.last == 0)
     }
 

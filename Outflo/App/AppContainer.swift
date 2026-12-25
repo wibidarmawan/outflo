@@ -32,7 +32,7 @@ final class AppContainer {
 
     let logTransactionFromNotification: LogTransactionFromNotification
     let getPendingTransactions: GetPendingTransactions
-    let getPendingCount: GetPendingCount
+    let getReviewCounts: GetReviewCounts
     let confirmTransaction: ConfirmTransaction
     let confirmAllPendingTransactions: ConfirmAllPendingTransactions
     let updateTransaction: UpdateTransaction
@@ -72,6 +72,22 @@ final class AppContainer {
     let deletePendingPromos: DeletePendingPromos
     let updateWalletSourceApps: UpdateWalletSourceApps
     let migrateToWallets: MigrateToWallets
+    let getDebts: GetDebts
+    let addDebt: AddDebt
+    let updateDebt: UpdateDebt
+    let recordDebtPayment: RecordDebtPayment
+    let getDebtPayments: GetDebtPayments
+    let undoLastDebtPayment: UndoLastDebtPayment
+    let deleteDebt: DeleteDebt
+    let getMoneyOwed: GetMoneyOwed
+    let addMoneyOwed: AddMoneyOwed
+    let updateMoneyOwed: UpdateMoneyOwed
+    let recordMoneyReceived: RecordMoneyReceived
+    let deleteMoneyOwed: DeleteMoneyOwed
+    let getFixedAssets: GetFixedAssets
+    let addFixedAsset: AddFixedAsset
+    let updateFixedAsset: UpdateFixedAsset
+    let deleteFixedAsset: DeleteFixedAsset
 
     // MARK: - Init
 
@@ -93,6 +109,9 @@ final class AppContainer {
         let categories = SwiftDataCategoryRepository(modelContainer: store)
         let categoryRules = SwiftDataCategoryRuleRepository(modelContainer: store)
         let wallets = SwiftDataWalletRepository(modelContainer: store)
+        let debts = SwiftDataDebtRepository(modelContainer: store)
+        let moneyOwed = SwiftDataMoneyOwedRepository(modelContainer: store)
+        let fixedAssets = SwiftDataFixedAssetRepository(modelContainer: store)
         let settings = UserDefaultsSettingsRepository(defaults: defaults)
         let intakeStatus = UserDefaultsIntakeStatusRepository(defaults: defaults)
         let transferDismissals = UserDefaultsTransferDismissalRepository(defaults: defaults)
@@ -112,7 +131,7 @@ final class AppContainer {
             now: now
         )
         getPendingTransactions = GetPendingTransactions(transactions: transactions)
-        getPendingCount = GetPendingCount(transactions: transactions)
+        getReviewCounts = GetReviewCounts(transactions: transactions)
         confirmTransaction = ConfirmTransaction(transactions: transactions)
         confirmAllPendingTransactions = ConfirmAllPendingTransactions(
             transactions: transactions,
@@ -160,6 +179,22 @@ final class AppContainer {
         deletePendingPromos = DeletePendingPromos(transactions: transactions)
         updateWalletSourceApps = UpdateWalletSourceApps(wallets: wallets)
         migrateToWallets = MigrateToWallets(wallets: wallets, transactions: transactions, now: now)
+        getDebts = GetDebts(debts: debts, calendar: calendar)
+        addDebt = AddDebt(debts: debts, calendar: calendar, now: now)
+        updateDebt = UpdateDebt(debts: debts, calendar: calendar)
+        recordDebtPayment = RecordDebtPayment(debts: debts, calendar: calendar, now: now)
+        getDebtPayments = GetDebtPayments(debts: debts)
+        undoLastDebtPayment = UndoLastDebtPayment(debts: debts, calendar: calendar)
+        deleteDebt = DeleteDebt(debts: debts)
+        getMoneyOwed = GetMoneyOwed(moneyOwed: moneyOwed, calendar: calendar)
+        addMoneyOwed = AddMoneyOwed(moneyOwed: moneyOwed, calendar: calendar, now: now)
+        updateMoneyOwed = UpdateMoneyOwed(moneyOwed: moneyOwed, calendar: calendar)
+        recordMoneyReceived = RecordMoneyReceived(moneyOwed: moneyOwed)
+        deleteMoneyOwed = DeleteMoneyOwed(moneyOwed: moneyOwed)
+        getFixedAssets = GetFixedAssets(fixedAssets: fixedAssets)
+        addFixedAsset = AddFixedAsset(fixedAssets: fixedAssets, calendar: calendar, now: now)
+        updateFixedAsset = UpdateFixedAsset(fixedAssets: fixedAssets, calendar: calendar, now: now)
+        deleteFixedAsset = DeleteFixedAsset(fixedAssets: fixedAssets)
     }
 
     // MARK: - Intake

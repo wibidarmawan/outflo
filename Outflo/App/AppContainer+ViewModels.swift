@@ -15,9 +15,9 @@ extension AppContainer {
         AppSettingsStore(load: loadSettings, save: saveSettings)
     }
 
-    /// The ViewModel behind the tab badge.
+    /// The ViewModel behind the tab badge and the row that opens Review.
     func makeRootViewModel() -> RootViewModel {
-        RootViewModel(getPendingCount: getPendingCount, storeChanges: StoreChangeSignal(), badgeUpdater: BadgeUpdater())
+        RootViewModel(getReviewCounts: getReviewCounts, storeChanges: StoreChangeSignal(), badgeUpdater: BadgeUpdater())
     }
 
     /// The Settings tab's ViewModel.
@@ -65,7 +65,7 @@ extension AppContainer {
         )
     }
 
-    /// The Review tab's ViewModel; it sets the icon badge after every change.
+    /// The Review screen's ViewModel; it sets the icon badge after every change.
     func makeReviewViewModel() -> ReviewViewModel {
         ReviewViewModel(
             getPendingTransactions: getPendingTransactions,
@@ -79,7 +79,7 @@ extension AppContainer {
             getCategories: getCategories,
             getWallets: getWallets,
             updateBadge: { count in await BadgeUpdater().refresh(pendingCount: count) },
-            getPendingCount: getPendingCount,
+            getReviewCounts: getReviewCounts,
             changes: StoreChangeSignal()
         )
     }
@@ -126,6 +126,91 @@ extension AppContainer {
     /// The ViewModel that reads captured receipts for the transaction form.
     func makeReceiptScanViewModel() -> ReceiptScanViewModel {
         ReceiptScanViewModel(readReceipt: readReceipt)
+    }
+
+    /// The Assets & Debts tab's ViewModel.
+    func makeAssetsAndDebtsViewModel(settingsStore: AppSettingsStore) -> AssetsAndDebtsViewModel {
+        AssetsAndDebtsViewModel(
+            getDebts: getDebts,
+            getDebtPayments: getDebtPayments,
+            deleteDebt: deleteDebt,
+            getMoneyOwed: getMoneyOwed,
+            deleteMoneyOwed: deleteMoneyOwed,
+            getFixedAssets: getFixedAssets,
+            deleteFixedAsset: deleteFixedAsset,
+            settingsStore: settingsStore,
+            changes: StoreChangeSignal(),
+            calendar: calendar,
+            now: now
+        )
+    }
+
+    /// The ViewModel of the sheet that adds or edits a debt.
+    /// - Parameters:
+    ///   - debt: the debt to edit; nil adds one.
+    ///   - payments: the debt's payments, the last recorded first.
+    ///   - language: decides the amounts' separators.
+    func makeDebtFormViewModel(debt: Debt?, payments: [DebtPayment] = [], language: AppLanguage) -> DebtFormViewModel {
+        DebtFormViewModel(
+            debt: debt,
+            payments: payments,
+            language: language,
+            addDebt: addDebt,
+            updateDebt: updateDebt,
+            deleteDebt: deleteDebt,
+            undoLastDebtPayment: undoLastDebtPayment,
+            calendar: calendar,
+            now: now
+        )
+    }
+
+    /// The ViewModel that records a payment on a debt.
+    /// - Parameter language: decides the amount's separators.
+    func makeDebtPaymentViewModel(debt: Debt, language: AppLanguage) -> DebtPaymentViewModel {
+        DebtPaymentViewModel(debt: debt, language: language, recordDebtPayment: recordDebtPayment, calendar: calendar, now: now)
+    }
+
+    /// The ViewModel of the sheet that adds or edits money owed to the owner.
+    /// - Parameters:
+    ///   - moneyOwed: the item to edit; nil adds one.
+    ///   - language: decides the amount's separators.
+    func makeMoneyOwedFormViewModel(moneyOwed: MoneyOwed?, language: AppLanguage) -> MoneyOwedFormViewModel {
+        MoneyOwedFormViewModel(
+            moneyOwed: moneyOwed,
+            language: language,
+            addMoneyOwed: addMoneyOwed,
+            updateMoneyOwed: updateMoneyOwed,
+            deleteMoneyOwed: deleteMoneyOwed,
+            calendar: calendar,
+            now: now
+        )
+    }
+
+    /// The ViewModel that records money that came back.
+    /// - Parameter language: decides the amount's separators.
+    func makeMoneyReceivedViewModel(moneyOwed: MoneyOwed, language: AppLanguage) -> MoneyReceivedViewModel {
+        MoneyReceivedViewModel(
+            moneyOwed: moneyOwed,
+            language: language,
+            recordMoneyReceived: recordMoneyReceived,
+            calendar: calendar
+        )
+    }
+
+    /// The ViewModel of the sheet that adds or edits a fixed asset.
+    /// - Parameters:
+    ///   - asset: the asset to edit; nil adds one.
+    ///   - language: decides the amounts' separators.
+    func makeFixedAssetFormViewModel(asset: FixedAsset?, language: AppLanguage) -> FixedAssetFormViewModel {
+        FixedAssetFormViewModel(
+            asset: asset,
+            language: language,
+            addFixedAsset: addFixedAsset,
+            updateFixedAsset: updateFixedAsset,
+            deleteFixedAsset: deleteFixedAsset,
+            calendar: calendar,
+            now: now
+        )
     }
 
     /// The Wallets tab's ViewModel.

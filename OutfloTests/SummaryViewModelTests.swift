@@ -95,7 +95,6 @@ import Testing
             return
         }
         #expect(summary.total == 7_500)
-        #expect(viewModel.pendingCount == 1)
     }
 
     @Test func chartModePersists() {

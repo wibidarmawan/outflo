@@ -160,6 +160,103 @@ actor FakeWalletRepository: WalletRepository {
     }
 }
 
+/// In-memory debt store.
+actor FakeDebtRepository: DebtRepository {
+    private var stored: [Debt]
+    private var storedPayments: [DebtPayment] = []
+
+    init(_ debts: [Debt] = []) {
+        stored = debts
+    }
+
+    func all() -> [Debt] { stored }
+
+    func debt(id: UUID) -> Debt? {
+        stored.first { $0.id == id }
+    }
+
+    func save(_ debt: Debt) {
+        if let index = stored.firstIndex(where: { $0.id == debt.id }) {
+            stored[index] = debt
+        } else {
+            stored.append(debt)
+        }
+    }
+
+    func delete(id: UUID) {
+        stored.removeAll { $0.id == id }
+        storedPayments.removeAll { $0.debtID == id }
+    }
+
+    func payments(debtID: UUID) -> [DebtPayment] {
+        storedPayments.filter { $0.debtID == debtID }
+    }
+
+    func save(_ debt: Debt, adding payment: DebtPayment) {
+        save(debt)
+        storedPayments.append(payment)
+    }
+
+    func save(_ debt: Debt, removingPayment id: UUID) {
+        save(debt)
+        storedPayments.removeAll { $0.id == id }
+    }
+}
+
+/// In-memory store of money owed to the owner.
+actor FakeMoneyOwedRepository: MoneyOwedRepository {
+    private var stored: [MoneyOwed]
+
+    init(_ moneyOwed: [MoneyOwed] = []) {
+        stored = moneyOwed
+    }
+
+    func all() -> [MoneyOwed] { stored }
+
+    func moneyOwed(id: UUID) -> MoneyOwed? {
+        stored.first { $0.id == id }
+    }
+
+    func save(_ moneyOwed: MoneyOwed) {
+        if let index = stored.firstIndex(where: { $0.id == moneyOwed.id }) {
+            stored[index] = moneyOwed
+        } else {
+            stored.append(moneyOwed)
+        }
+    }
+
+    func delete(id: UUID) {
+        stored.removeAll { $0.id == id }
+    }
+}
+
+/// In-memory store of fixed assets.
+actor FakeFixedAssetRepository: FixedAssetRepository {
+    private var stored: [FixedAsset]
+
+    init(_ fixedAssets: [FixedAsset] = []) {
+        stored = fixedAssets
+    }
+
+    func all() -> [FixedAsset] { stored }
+
+    func fixedAsset(id: UUID) -> FixedAsset? {
+        stored.first { $0.id == id }
+    }
+
+    func save(_ fixedAsset: FixedAsset) {
+        if let index = stored.firstIndex(where: { $0.id == fixedAsset.id }) {
+            stored[index] = fixedAsset
+        } else {
+            stored.append(fixedAsset)
+        }
+    }
+
+    func delete(id: UUID) {
+        stored.removeAll { $0.id == id }
+    }
+}
+
 /// A wallet store whose every call fails, as when the store can't be read.
 struct FailingWalletRepository: WalletRepository {
     struct ReadFailure: Error {}

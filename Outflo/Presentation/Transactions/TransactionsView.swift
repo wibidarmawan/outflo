@@ -20,18 +20,31 @@ struct TransactionsView: View {
     @State private var viewModel: TransactionsViewModel
     @State private var formViewModel: TransactionFormViewModel?
     @State private var pendingDeletion: Domain.Transaction?
+    @State private var isShowingReview = false
+    /// The counts in the row that opens Review; held while Review is open.
+    @State private var shownReviewCounts = ReviewCounts()
+    private let reviewCounts: ReviewCounts
     private let makeFormViewModel: @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
+    private let makeReviewView: @MainActor () -> ReviewView
     @Environment(\.locale) private var locale
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Creates the Transactions tab.
-    /// - Parameter makeFormViewModel: builds the ViewModel of the edit sheet a tapped row opens.
+    /// - Parameters:
+    ///   - reviewCounts: what waits in the Review queue now.
+    ///   - makeFormViewModel: builds the ViewModel of the edit sheet a tapped row opens.
+    ///   - makeReviewView: builds the Review screen its row opens.
     init(
         viewModel: TransactionsViewModel,
-        makeFormViewModel: @escaping @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
+        reviewCounts: ReviewCounts,
+        makeFormViewModel: @escaping @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel,
+        makeReviewView: @escaping @MainActor () -> ReviewView
     ) {
         _viewModel = State(initialValue: viewModel)
+        self.reviewCounts = reviewCounts
         self.makeFormViewModel = makeFormViewModel
+        self.makeReviewView = makeReviewView
     }
 
     // MARK: - Body
@@ -39,6 +52,7 @@ struct TransactionsView: View {
     var body: some View {
         NavigationStack {
             List {
+                reviewEntry
                 ForEach(viewModel.sections) { section in
                     Section {
                         ForEach(section.transactions) { transaction in
@@ -63,6 +77,8 @@ struct TransactionsView: View {
                             EmptyStateIllustration(.illustrationTransactionsEmpty)
                         }
                     }
+                    // It covers the list, whose Review row must stay tappable.
+                    .allowsHitTesting(false)
                 }
             }
             .navigationTitle(MonthTitle.string(viewModel.month, language: AppLanguage(locale: locale)))
@@ -84,7 +100,17 @@ struct TransactionsView: View {
             } message: { _ in
                 Text("review.delete.message")
             }
+            .navigationDestination(isPresented: $isShowingReview) {
+                makeReviewView()
+            }
         }
+        // A List can't fade a row without sliding the rest, so Reduce Motion changes it at once.
+        .reviewEntryUpdates(
+            shown: $shownReviewCounts,
+            latest: reviewCounts,
+            isReviewOpen: isShowingReview,
+            animation: reduceMotion ? nil : ReviewEntryMotion.returning(reduceMotion: false)
+        )
         .sheet(item: $formViewModel) { formViewModel in
             TransactionFormView(viewModel: formViewModel)
         }
@@ -100,6 +126,22 @@ struct TransactionsView: View {
     }
 
     // MARK: - Rows
+
+    /// Opens Review; there is no row while nothing is pending.
+    @ViewBuilder
+    private var reviewEntry: some View {
+        if let entry = ReviewEntry(shownReviewCounts) {
+            Section {
+                Button {
+                    isShowingReview = true
+                } label: {
+                    ReviewEntryRow(entry: entry)
+                }
+                .cardRows()
+            }
+            .listSectionSeparator(.hidden)
+        }
+    }
 
     /// The day as text only; its `Ground` background hides the rows that scroll under it while it is pinned.
     private func dayHeader(_ day: Date) -> some View {

@@ -38,7 +38,6 @@ import Testing
         let result = try await summary([pending, confirmed])
 
         #expect(result.total == 15_000)
-        #expect(result.pendingCount == 1)
     }
 
     @Test func unrecognizedWithoutAmountIsExcluded() async throws {
