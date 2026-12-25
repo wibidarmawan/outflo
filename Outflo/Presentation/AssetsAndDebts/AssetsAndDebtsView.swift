@@ -8,7 +8,8 @@
 import Domain
 import SwiftUI
 
-/// The Assets & Debts tab: the debts, then the money owed to the owner, with a card per item and the paid-off ones folded away.
+/// The Assets & Debts tab: the debts, the money owed to the owner and the fixed assets, with a card per item and the
+/// paid-off ones folded away.
 struct AssetsAndDebtsView: View {
     // MARK: - Types
 
@@ -16,6 +17,7 @@ struct AssetsAndDebtsView: View {
     private enum AssetSheet: Identifiable {
         case debtForm(DebtFormViewModel), debtPayment(DebtPaymentViewModel)
         case moneyOwedForm(MoneyOwedFormViewModel), moneyReceived(MoneyReceivedViewModel)
+        case fixedAssetForm(FixedAssetFormViewModel)
 
         var id: ObjectIdentifier {
             switch self {
@@ -23,6 +25,7 @@ struct AssetsAndDebtsView: View {
             case .debtPayment(let viewModel): viewModel.id
             case .moneyOwedForm(let viewModel): viewModel.id
             case .moneyReceived(let viewModel): viewModel.id
+            case .fixedAssetForm(let viewModel): viewModel.id
             }
         }
     }
@@ -42,9 +45,10 @@ struct AssetsAndDebtsView: View {
     @State private var isHoldingList = false
     @State private var sheet: AssetSheet?
     @State private var pendingDeletion: AssetItem?
-    /// True while a long list shows every card; both are folded again at the next launch.
+    /// True while a long list shows every card; all are folded again at the next launch.
     @State private var showsAllDebts = false
     @State private var showsAllMoneyOwed = false
+    @State private var showsAllFixedAssets = false
     @State private var showsPaidOff = false
     @State private var showsSettledMoneyOwed = false
     private let sheets: AssetSheetFactory
@@ -83,6 +87,11 @@ struct AssetsAndDebtsView: View {
                         keepShowAllRowOnScreen(of: .moneyOwed, proxy: proxy)
                     }
                 }
+                .onChange(of: showsAllFixedAssets) {
+                    if !showsAllFixedAssets {
+                        keepShowAllRowOnScreen(of: .fixedAssets, proxy: proxy)
+                    }
+                }
             }
             .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))
             .toolbarTitleDisplayMode(.inlineLarge)
@@ -109,6 +118,8 @@ struct AssetsAndDebtsView: View {
                 MoneyOwedFormView(viewModel: formViewModel, makeReceiptViewModel: sheets.makeMoneyReceived)
             case .moneyReceived(let receiptViewModel):
                 MoneyReceivedSheet(viewModel: receiptViewModel)
+            case .fixedAssetForm(let formViewModel):
+                FixedAssetFormView(viewModel: formViewModel)
             }
         }
         .onChange(of: loadedContent, initial: true) {
@@ -141,6 +152,7 @@ struct AssetsAndDebtsView: View {
             Menu {
                 Button("debts.add", systemImage: DebtCard.symbolName, action: showNewDebt)
                 Button("owed.add", systemImage: MoneyOwedCard.symbolName, action: showNewMoneyOwed)
+                Button("fixedAssets.add", systemImage: FixedAssetCard.symbolName, action: showNewFixedAsset)
             } label: {
                 Label("assets.add", systemImage: "plus")
                     .foregroundStyle(Color(.ground))
@@ -175,6 +187,14 @@ struct AssetsAndDebtsView: View {
                 onOpen: openForm,
                 onReceive: openReceipt,
                 onDelete: { pendingDeletion = .moneyOwed($0) }
+            )
+            FixedAssetRows(
+                overview: content.fixedAssets,
+                calendar: viewModel.calendar,
+                isExpanded: $showsAllFixedAssets,
+                onAdd: showNewFixedAsset,
+                onOpen: openForm,
+                onDelete: { pendingDeletion = .fixedAsset($0) }
             )
         }
     }
@@ -244,6 +264,15 @@ struct AssetsAndDebtsView: View {
         }
     }
 
+    private func openForm(_ fixedAsset: FixedAsset) {
+        Task {
+            guard let current = await viewModel.currentFixedAsset(fixedAsset.id), sheet == nil else {
+                return
+            }
+            open(.fixedAssetForm(sheets.makeFixedAssetForm(current)))
+        }
+    }
+
     /// Shows what the owner changed in the sheet that has just closed.
     private func showOwnChange() {
         Task {
@@ -276,6 +305,10 @@ struct AssetsAndDebtsView: View {
 
     private func showNewMoneyOwed() {
         open(.moneyOwedForm(sheets.makeMoneyOwedForm(nil)))
+    }
+
+    private func showNewFixedAsset() {
+        open(.fixedAssetForm(sheets.makeFixedAssetForm(nil)))
     }
 
     // MARK: - Text

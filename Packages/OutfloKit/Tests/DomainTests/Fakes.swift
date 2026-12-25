@@ -230,6 +230,33 @@ actor FakeMoneyOwedRepository: MoneyOwedRepository {
     }
 }
 
+/// In-memory store of fixed assets.
+actor FakeFixedAssetRepository: FixedAssetRepository {
+    private var stored: [FixedAsset]
+
+    init(_ fixedAssets: [FixedAsset] = []) {
+        stored = fixedAssets
+    }
+
+    func all() -> [FixedAsset] { stored }
+
+    func fixedAsset(id: UUID) -> FixedAsset? {
+        stored.first { $0.id == id }
+    }
+
+    func save(_ fixedAsset: FixedAsset) {
+        if let index = stored.firstIndex(where: { $0.id == fixedAsset.id }) {
+            stored[index] = fixedAsset
+        } else {
+            stored.append(fixedAsset)
+        }
+    }
+
+    func delete(id: UUID) {
+        stored.removeAll { $0.id == id }
+    }
+}
+
 /// A wallet store whose every call fails, as when the store can't be read.
 struct FailingWalletRepository: WalletRepository {
     struct ReadFailure: Error {}

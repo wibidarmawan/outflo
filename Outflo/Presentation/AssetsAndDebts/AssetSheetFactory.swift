@@ -18,4 +18,6 @@ struct AssetSheetFactory {
     let makeMoneyOwedForm: @MainActor (MoneyOwed?) -> MoneyOwedFormViewModel
     /// Records money that came back.
     let makeMoneyReceived: @MainActor (MoneyOwed) -> MoneyReceivedViewModel
+    /// Edits a fixed asset, or adds one for nil.
+    let makeFixedAssetForm: @MainActor (FixedAsset?) -> FixedAssetFormViewModel
 }

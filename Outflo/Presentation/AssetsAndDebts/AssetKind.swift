@@ -7,5 +7,5 @@
 
 /// The types on the Assets & Debts tab; the id of each type's "Show All" row, to scroll to it.
 nonisolated enum AssetKind: Hashable {
-    case debts, moneyOwed
+    case debts, moneyOwed, fixedAssets
 }

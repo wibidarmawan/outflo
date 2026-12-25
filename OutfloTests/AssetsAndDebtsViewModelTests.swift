@@ -95,6 +95,8 @@ import Testing
             deleteDebt: container.deleteDebt,
             getMoneyOwed: getMoneyOwed ?? container.getMoneyOwed,
             deleteMoneyOwed: container.deleteMoneyOwed,
+            getFixedAssets: container.getFixedAssets,
+            deleteFixedAsset: container.deleteFixedAsset,
             settingsStore: container.makeSettingsStore(),
             changes: StoreChangeSignal(center: NotificationCenter()),
             calendar: container.calendar,
@@ -116,12 +118,20 @@ import Testing
         try await container.addMoneyOwed(MoneyOwedDraft(name: name, remainingAmount: remaining, dueDate: nil))
     }
 
+    private func addFixedAsset(_ name: String, value: Decimal) async throws -> FixedAsset {
+        try await container.addFixedAsset(
+            FixedAssetDraft(name: name, value: value, valueDate: clock.now, purchasePrice: nil)
+        )
+    }
+
     // MARK: - Tests
 
     @Test func loadFillsEveryType() async throws {
         _ = try await addDebt("SPayLater", remaining: 700_000)
         _ = try await addDebt("Bank", remaining: 300_000)
         _ = try await addMoneyOwed("Budi", remaining: 500_000)
+        _ = try await addFixedAsset("Laptop", value: 9_000_000)
+        _ = try await addFixedAsset("Motor", value: 15_000_000)
         let viewModel = makeViewModel()
         #expect(!viewModel.hasLoaded)
 
@@ -132,6 +142,8 @@ import Testing
         #expect(viewModel.content.debts.total == 1_000_000)
         #expect(viewModel.content.moneyOwed.active.map(\.name) == ["Budi"])
         #expect(viewModel.content.moneyOwed.total == 500_000)
+        #expect(viewModel.content.fixedAssets.assets.map(\.name) == ["Motor", "Laptop"])
+        #expect(viewModel.content.fixedAssets.total == 24_000_000)
     }
 
     /// The list would otherwise show an empty card for a type that couldn't be read.
@@ -147,11 +159,18 @@ import Testing
         #expect(viewModel.content.isEmpty)
     }
 
-    @Test func deletingOneTypeLeavesTheOther() async throws {
+    @Test func deletingOneTypeLeavesTheOthers() async throws {
         let debt = try await addDebt("SPayLater", remaining: 700_000)
         let moneyOwed = try await addMoneyOwed("Budi", remaining: 500_000)
+        let fixedAsset = try await addFixedAsset("Motor", value: 15_000_000)
+        let laptop = try await addFixedAsset("Laptop", value: 9_000_000)
         let viewModel = makeViewModel()
         await viewModel.load()
+
+        await viewModel.delete(.fixedAsset(laptop))
+        #expect(viewModel.content.debts.active == [debt])
+        #expect(viewModel.content.moneyOwed.active == [moneyOwed])
+        #expect(viewModel.content.fixedAssets.assets == [fixedAsset])
 
         await viewModel.delete(.debt(debt))
         #expect(viewModel.content.debts.isEmpty)
@@ -160,8 +179,13 @@ import Testing
         #expect(try await container.getDebts().isEmpty)
 
         await viewModel.delete(.moneyOwed(moneyOwed))
-        #expect(viewModel.content.isEmpty)
+        #expect(viewModel.content.moneyOwed.isEmpty)
+        #expect(!viewModel.content.isEmpty)
         #expect(try await container.getMoneyOwed().isEmpty)
+
+        await viewModel.delete(.fixedAsset(fixedAsset))
+        #expect(viewModel.content.isEmpty)
+        #expect(try await container.getFixedAssets().isEmpty)
     }
 
     @Test func currentMoneyOwedIsTheStoredOne() async throws {
@@ -185,6 +209,33 @@ import Testing
 
         #expect(await viewModel.currentMoneyOwed(moneyOwed.id) == nil)
         #expect(viewModel.content.moneyOwed.active == [moneyOwed])
+    }
+
+    @Test func currentFixedAssetIsTheStoredOne() async throws {
+        let fixedAsset = try await addFixedAsset("Motor", value: 15_000_000)
+        let viewModel = makeViewModel()
+        await viewModel.load()
+        let updated = try await container.updateFixedAsset(
+            id: fixedAsset.id,
+            draft: FixedAssetDraft(name: "Motor", value: 14_500_000, valueDate: clock.now, purchasePrice: nil)
+        )
+
+        #expect(await viewModel.currentFixedAsset(fixedAsset.id) == updated)
+        #expect(await viewModel.currentFixedAsset(UUID()) == nil)
+    }
+
+    /// Saving a form filled with an old value would bring that value back. One unreadable type is enough to stop the reload.
+    @Test func fixedAssetIsNotCurrentWhenTheReloadFails() async throws {
+        let fixedAsset = try await addFixedAsset("Motor", value: 15_000_000)
+        let moneyOwed = MoneyOwed(name: "Budi", remainingAmount: 500_000, createdAt: clock.now)
+        let repository = FailingLaterMoneyOwedRepository(stored: moneyOwed)
+        let viewModel = makeViewModel(getMoneyOwed: GetMoneyOwed(moneyOwed: repository, calendar: container.calendar))
+        #expect(await viewModel.currentFixedAsset(fixedAsset.id) == fixedAsset)
+
+        await repository.failReads()
+
+        #expect(await viewModel.currentFixedAsset(fixedAsset.id) == nil)
+        #expect(viewModel.content.fixedAssets.assets == [fixedAsset])
     }
 
     @Test func currentDebtIsTheStoredOne() async throws {

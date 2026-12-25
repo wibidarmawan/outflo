@@ -11,12 +11,13 @@ import Domain
 nonisolated struct AssetsOverview: Equatable {
     var debts: DebtOverview
     var moneyOwed: MoneyOwedOverview
+    var fixedAssets: FixedAssetOverview
 
     /// Nothing of any type.
-    static let empty = AssetsOverview(debts: .empty, moneyOwed: .empty)
+    static let empty = AssetsOverview(debts: .empty, moneyOwed: .empty, fixedAssets: .empty)
 
     /// True when no type has any item, settled ones included.
     var isEmpty: Bool {
-        debts.isEmpty && moneyOwed.isEmpty
+        debts.isEmpty && moneyOwed.isEmpty && fixedAssets.isEmpty
     }
 }

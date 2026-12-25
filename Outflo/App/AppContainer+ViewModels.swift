@@ -136,6 +136,8 @@ extension AppContainer {
             deleteDebt: deleteDebt,
             getMoneyOwed: getMoneyOwed,
             deleteMoneyOwed: deleteMoneyOwed,
+            getFixedAssets: getFixedAssets,
+            deleteFixedAsset: deleteFixedAsset,
             settingsStore: settingsStore,
             changes: StoreChangeSignal(),
             calendar: calendar,
@@ -192,6 +194,22 @@ extension AppContainer {
             language: language,
             recordMoneyReceived: recordMoneyReceived,
             calendar: calendar
+        )
+    }
+
+    /// The ViewModel of the sheet that adds or edits a fixed asset.
+    /// - Parameters:
+    ///   - asset: the asset to edit; nil adds one.
+    ///   - language: decides the amounts' separators.
+    func makeFixedAssetFormViewModel(asset: FixedAsset?, language: AppLanguage) -> FixedAssetFormViewModel {
+        FixedAssetFormViewModel(
+            asset: asset,
+            language: language,
+            addFixedAsset: addFixedAsset,
+            updateFixedAsset: updateFixedAsset,
+            deleteFixedAsset: deleteFixedAsset,
+            calendar: calendar,
+            now: now
         )
     }
 

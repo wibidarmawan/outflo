@@ -30,6 +30,8 @@ final class AssetsAndDebtsViewModel {
     @ObservationIgnored private let deleteDebt: DeleteDebt
     @ObservationIgnored private let getMoneyOwed: GetMoneyOwed
     @ObservationIgnored private let deleteMoneyOwed: DeleteMoneyOwed
+    @ObservationIgnored private let getFixedAssets: GetFixedAssets
+    @ObservationIgnored private let deleteFixedAsset: DeleteFixedAsset
     @ObservationIgnored private let settingsStore: AppSettingsStore
     @ObservationIgnored private let changes: StoreChangeSignal
     @ObservationIgnored private let now: () -> Date
@@ -47,6 +49,8 @@ final class AssetsAndDebtsViewModel {
         deleteDebt: DeleteDebt,
         getMoneyOwed: GetMoneyOwed,
         deleteMoneyOwed: DeleteMoneyOwed,
+        getFixedAssets: GetFixedAssets,
+        deleteFixedAsset: DeleteFixedAsset,
         settingsStore: AppSettingsStore,
         changes: StoreChangeSignal,
         calendar: Calendar,
@@ -57,6 +61,8 @@ final class AssetsAndDebtsViewModel {
         self.deleteDebt = deleteDebt
         self.getMoneyOwed = getMoneyOwed
         self.deleteMoneyOwed = deleteMoneyOwed
+        self.getFixedAssets = getFixedAssets
+        self.deleteFixedAsset = deleteFixedAsset
         self.settingsStore = settingsStore
         self.changes = changes
         self.calendar = calendar
@@ -115,12 +121,25 @@ final class AssetsAndDebtsViewModel {
         return (content.moneyOwed.active + content.moneyOwed.settled).first { $0.id == id }
     }
 
+    /// Reloads and returns the fixed asset with `id` as it is stored now; nil when it is gone or can't be read, so a form
+    /// never opens on an old value.
+    func currentFixedAsset(_ id: UUID) async -> FixedAsset? {
+        do {
+            try await reload()
+        } catch {
+            Self.logger.error("Fixed asset failed: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+        return content.fixedAssets.assets.first { $0.id == id }
+    }
+
     /// Deletes one item and reloads.
     func delete(_ item: AssetItem) async {
         do {
             switch item {
             case .debt(let debt): try await deleteDebt(id: debt.id)
             case .moneyOwed(let moneyOwed): try await deleteMoneyOwed(id: moneyOwed.id)
+            case .fixedAsset(let fixedAsset): try await deleteFixedAsset(id: fixedAsset.id)
             }
         } catch {
             Self.logger.error("Delete failed: \(error.localizedDescription, privacy: .public)")
@@ -143,7 +162,11 @@ final class AssetsAndDebtsViewModel {
     // MARK: - Helpers
 
     private func reload() async throws {
-        content = AssetsOverview(debts: try await getDebts(), moneyOwed: try await getMoneyOwed())
+        content = AssetsOverview(
+            debts: try await getDebts(),
+            moneyOwed: try await getMoneyOwed(),
+            fixedAssets: try await getFixedAssets()
+        )
         today = now()
         hasLoaded = true
     }

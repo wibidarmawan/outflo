@@ -84,6 +84,10 @@ final class AppContainer {
     let updateMoneyOwed: UpdateMoneyOwed
     let recordMoneyReceived: RecordMoneyReceived
     let deleteMoneyOwed: DeleteMoneyOwed
+    let getFixedAssets: GetFixedAssets
+    let addFixedAsset: AddFixedAsset
+    let updateFixedAsset: UpdateFixedAsset
+    let deleteFixedAsset: DeleteFixedAsset
 
     // MARK: - Init
 
@@ -107,6 +111,7 @@ final class AppContainer {
         let wallets = SwiftDataWalletRepository(modelContainer: store)
         let debts = SwiftDataDebtRepository(modelContainer: store)
         let moneyOwed = SwiftDataMoneyOwedRepository(modelContainer: store)
+        let fixedAssets = SwiftDataFixedAssetRepository(modelContainer: store)
         let settings = UserDefaultsSettingsRepository(defaults: defaults)
         let intakeStatus = UserDefaultsIntakeStatusRepository(defaults: defaults)
         let transferDismissals = UserDefaultsTransferDismissalRepository(defaults: defaults)
@@ -186,6 +191,10 @@ final class AppContainer {
         updateMoneyOwed = UpdateMoneyOwed(moneyOwed: moneyOwed, calendar: calendar)
         recordMoneyReceived = RecordMoneyReceived(moneyOwed: moneyOwed)
         deleteMoneyOwed = DeleteMoneyOwed(moneyOwed: moneyOwed)
+        getFixedAssets = GetFixedAssets(fixedAssets: fixedAssets)
+        addFixedAsset = AddFixedAsset(fixedAssets: fixedAssets, calendar: calendar, now: now)
+        updateFixedAsset = UpdateFixedAsset(fixedAssets: fixedAssets, calendar: calendar, now: now)
+        deleteFixedAsset = DeleteFixedAsset(fixedAssets: fixedAssets)
     }
 
     // MARK: - Intake

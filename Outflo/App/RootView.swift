@@ -141,7 +141,8 @@ struct RootView: View {
             },
             makeDebtPayment: { container.makeDebtPaymentViewModel(debt: $0, language: settingsStore.settings.language) },
             makeMoneyOwedForm: { container.makeMoneyOwedFormViewModel(moneyOwed: $0, language: settingsStore.settings.language) },
-            makeMoneyReceived: { container.makeMoneyReceivedViewModel(moneyOwed: $0, language: settingsStore.settings.language) }
+            makeMoneyReceived: { container.makeMoneyReceivedViewModel(moneyOwed: $0, language: settingsStore.settings.language) },
+            makeFixedAssetForm: { container.makeFixedAssetFormViewModel(asset: $0, language: settingsStore.settings.language) }
         )
     }
 
