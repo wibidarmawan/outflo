@@ -20,6 +20,8 @@ final class ExportViewModel {
     let isAvailable: Bool
     /// When data was last saved to a file; nil if it never was.
     private(set) var lastExportedAt: Date?
+    /// When the data from before the last restore was kept; nil when there is none to bring back.
+    private(set) var safetyCopySavedAt: Date?
     /// The file for the save screen; nil while that screen is closed.
     private(set) var document: ExportDocument?
     /// True while the file is being built.
@@ -73,9 +75,11 @@ final class ExportViewModel {
 
     // MARK: - Actions
 
-    /// Reloads when data was last exported.
+    /// Reloads when data was last exported and when the safety copy was made.
     func load() {
-        lastExportedAt = getBackupStatus().lastExportedAt
+        let status = getBackupStatus()
+        lastExportedAt = status.lastExportedAt
+        safetyCopySavedAt = status.safetyCopySavedAt
     }
 
     /// Builds a file with the data as it is now, then shows the save screen.

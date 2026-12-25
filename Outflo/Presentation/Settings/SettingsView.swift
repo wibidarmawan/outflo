@@ -9,7 +9,7 @@ import Domain
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The Settings tab: language, theme, shortcut setup, the automation status and exporting data.
+/// The Settings tab: language, theme, shortcut setup, the automation status, and exporting and restoring data.
 struct SettingsView: View {
     // MARK: - Constants
 
@@ -22,6 +22,8 @@ struct SettingsView: View {
 
     @Bindable var viewModel: SettingsViewModel
     @Bindable var exportViewModel: ExportViewModel
+    /// Its screens are presented by `RootView`, which outlives the tabs.
+    let restoreViewModel: RestoreViewModel
     let makeCategorySettingsViewModel: () -> CategorySettingsViewModel
     @State private var isShowingShortcutSetup = false
     @Environment(\.scenePhase) private var scenePhase
@@ -36,7 +38,7 @@ struct SettingsView: View {
                     preferencesSection
                     categoriesSection
                     automationSection
-                    DataSection(viewModel: exportViewModel)
+                    DataSection(viewModel: exportViewModel, restoreViewModel: restoreViewModel)
                 }
                 .surfaceRows()
             }

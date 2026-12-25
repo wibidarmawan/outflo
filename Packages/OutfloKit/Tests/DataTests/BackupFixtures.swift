@@ -27,6 +27,85 @@ enum BackupFixtures {
         appVersion: "1.0"
     )
 
+    /// Records to replace those of `full`: of every kind, one ID stays with every other field changed, the rest are gone
+    /// and one is new.
+    static let replacement = OutfloRecords(
+        transactions: [
+            Transaction(
+                id: id(1), amount: 12_345, date: date.addingTimeInterval(101), categoryID: id(14), note: "Changed note",
+                status: .confirmed, source: .scan, parseResult: .unrecognized, rawText: "Changed text",
+                possibleDuplicate: true, createdAt: date.addingTimeInterval(102), kind: .transfer, walletID: id(35),
+                destinationWalletID: id(36), label: "Changed label", categoryGuessed: false, possiblePromo: true,
+                counterpartRawText: "Changed counterpart", pairedRawText: "Changed pair",
+                pairedDate: date.addingTimeInterval(103)
+            ),
+            Transaction(
+                id: id(6), amount: 6_000, date: date.addingTimeInterval(104), status: .confirmed, source: .manual,
+                parseResult: .ok, createdAt: date.addingTimeInterval(105)
+            ),
+        ],
+        categories: [
+            Domain.Category(
+                id: id(11), name: "Bonus", origin: .preset, colorKey: .teal, symbolName: "gift", kind: .income,
+                presetKey: "bonus"
+            ),
+            Domain.Category(id: id(14), name: "Pets", origin: .user, colorKey: .pink, symbolName: "pawprint"),
+        ],
+        categoryRules: [
+            CategoryRule(id: id(21), label: "Klien", kind: .income, categoryID: id(14)),
+            CategoryRule(id: id(23), label: "Petshop", kind: .expense, categoryID: id(11)),
+        ],
+        wallets: [
+            Wallet(
+                id: id(31), name: "OVO", type: .ewallet, presetKey: "ovo", colorKey: .orchid, symbolName: "iphone",
+                openingBalance: 77_000, balanceStartDate: date.addingTimeInterval(106), sourceAppNames: ["OVO"]
+            ),
+            Wallet(
+                id: id(35), name: "Jago", type: .bank, colorKey: .orange, symbolName: "building.columns",
+                openingBalance: 88_000, balanceStartDate: date.addingTimeInterval(107)
+            ),
+        ],
+        debts: [
+            Debt(
+                id: id(41), name: "Cicilan", remainingAmount: 900_000, dueDate: date.addingTimeInterval(108), dueDay: 7,
+                repeatsMonthly: false, monthlyInstallment: 300_000, createdAt: date.addingTimeInterval(109)
+            ),
+            Debt(
+                id: id(43), name: "Kartu", remainingAmount: 400_000, dueDate: date.addingTimeInterval(110), dueDay: 8,
+                repeatsMonthly: true, createdAt: date.addingTimeInterval(111)
+            ),
+        ],
+        debtPayments: [
+            DebtPayment(
+                id: id(51), debtID: id(43), amount: 125_000, paidAt: date.addingTimeInterval(112),
+                dueDate: date.addingTimeInterval(113), nextDueDate: date.addingTimeInterval(114),
+                recordedAt: date.addingTimeInterval(115)
+            ),
+            DebtPayment(
+                id: id(53), debtID: id(41), amount: 135_000, paidAt: date.addingTimeInterval(116),
+                dueDate: date.addingTimeInterval(117), nextDueDate: date.addingTimeInterval(118),
+                recordedAt: date.addingTimeInterval(119)
+            ),
+        ],
+        moneyOwed: [
+            MoneyOwed(
+                id: id(61), name: "Andi", remainingAmount: 45_000, dueDate: date.addingTimeInterval(120),
+                createdAt: date.addingTimeInterval(121)
+            ),
+            MoneyOwed(id: id(63), name: "Rina", remainingAmount: 55_000, createdAt: date.addingTimeInterval(122)),
+        ],
+        fixedAssets: [
+            FixedAsset(
+                id: id(71), name: "Mobil", value: 90_000_000, valueDate: date.addingTimeInterval(123),
+                purchasePrice: 120_000_000, createdAt: date.addingTimeInterval(124)
+            ),
+            FixedAsset(
+                id: id(73), name: "Kamera", value: 6_500_000, valueDate: date.addingTimeInterval(125),
+                createdAt: date.addingTimeInterval(126)
+            ),
+        ]
+    )
+
     /// A date with a fraction of a second, so rounding would show. A record's other dates are offsets from it,
     /// so that swapped fields would show too.
     private static let date = Date(timeIntervalSinceReferenceDate: 788_000_000.123456)

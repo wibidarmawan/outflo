@@ -62,6 +62,10 @@ actor FakeTransactionRepository: TransactionRepository {
         stored.removeAll { idSet.contains($0.id) }
     }
 
+    func replaceAll(with transactions: [Transaction]) {
+        stored = transactions
+    }
+
     func uncategorize(categoryID: UUID) {
         stored = stored.map { transaction in
             var updated = transaction
@@ -340,6 +344,10 @@ final class FakeTransferDismissalRepository: TransferDismissalRepository, @unche
     func dismiss(_ pair: TransferPair) {
         stored.insert(pair)
     }
+
+    func replaceAll(with pairs: Set<TransferPair>) {
+        stored = pairs
+    }
 }
 
 /// Parser that returns scripted outcomes keyed by body.
@@ -382,29 +390,69 @@ struct FakeReceiptTextRecognizer: ReceiptTextRecognizing {
     }
 }
 
-/// Records read from a fixed value, or from a transaction store as it is at the moment of reading.
-struct FakeRecordsRepository: RecordsRepository {
-    private let read: @Sendable () async -> OutfloRecords
+/// In-memory records. Given a transaction store, its transactions live there, so other use cases can share them.
+actor FakeRecordsRepository: RecordsRepository {
+    private var stored: OutfloRecords
+    private let transactions: FakeTransactionRepository
 
     init(_ records: OutfloRecords) {
-        read = { records }
+        stored = records
+        transactions = FakeTransactionRepository(records.transactions)
     }
 
     init(transactions: FakeTransactionRepository) {
-        read = { OutfloRecords(transactions: await transactions.all()) }
+        stored = OutfloRecords()
+        self.transactions = transactions
     }
 
-    func all() async -> OutfloRecords { await read() }
+    func all() async -> OutfloRecords {
+        OutfloRecords(
+            transactions: await transactions.all(),
+            categories: stored.categories,
+            categoryRules: stored.categoryRules,
+            wallets: stored.wallets,
+            debts: stored.debts,
+            debtPayments: stored.debtPayments,
+            moneyOwed: stored.moneyOwed,
+            fixedAssets: stored.fixedAssets
+        )
+    }
+
+    func replaceAll(with records: OutfloRecords) async {
+        stored = records
+        await transactions.replaceAll(with: records.transactions)
+    }
+}
+
+/// A records store that runs a step before each call to `base`; a step that throws makes the call fail.
+struct InterceptedRecordsRepository: RecordsRepository {
+    let base: FakeRecordsRepository
+    var beforeReading: @Sendable () async throws -> Void = {}
+    var beforeReplacing: @Sendable () async throws -> Void = {}
+
+    func all() async throws -> OutfloRecords {
+        try await beforeReading()
+        return await base.all()
+    }
+
+    func replaceAll(with records: OutfloRecords) async throws {
+        try await beforeReplacing()
+        await base.replaceAll(with: records)
+    }
 }
 
 /// Keeps encoded backups in memory; tests use it from one task at a time.
 final class FakeBackupCoder: BackupCoding, @unchecked Sendable {
     private var encoded: [Data: Backup] = [:]
     private let readsBack: Backup?
+    private let decodingError: BackupError?
 
-    /// - Parameter readsBack: what every file decodes to, instead of what was encoded into it.
-    init(readsBack: Backup? = nil) {
+    /// - Parameters:
+    ///   - readsBack: what every file decodes to, instead of what was encoded into it.
+    ///   - decodingError: what decoding any file throws.
+    init(readsBack: Backup? = nil, decodingError: BackupError? = nil) {
         self.readsBack = readsBack
+        self.decodingError = decodingError
     }
 
     func encode(_ backup: Backup) -> Data {
@@ -414,6 +462,7 @@ final class FakeBackupCoder: BackupCoding, @unchecked Sendable {
     }
 
     func decode(_ contents: Data) throws -> Backup {
+        if let decodingError { throw decodingError }
         guard let backup = readsBack ?? encoded[contents] else { throw BackupError.unreadable }
         return backup
     }
@@ -427,6 +476,65 @@ final class FakeExportHistoryRepository: ExportHistoryRepository, @unchecked Sen
 
     func recordExport(at date: Date) {
         exportedAt = date
+    }
+}
+
+/// In-memory safety copy; tests use it from one task at a time.
+final class FakeSafetyCopyStore: SafetyCopyStore, @unchecked Sendable {
+    struct Failure: Error {}
+
+    /// A call that can be made to fail.
+    enum Step {
+        case stage, readStaged, promote, discard
+    }
+
+    /// The calls that throw for now.
+    var failing: Set<Step> = []
+    /// Runs just before the staged copy replaces the current one.
+    var beforePromoting: () -> Void = {}
+    private var currentContents: Data?
+    private let currentSavedAt: Date?
+    private var stagedContents: Data?
+
+    init(current: Data? = nil, savedAt: Date? = nil, staged: Data? = nil) {
+        currentContents = current
+        currentSavedAt = savedAt
+        stagedContents = staged
+    }
+
+    func current() -> Data? { currentContents }
+
+    func savedAt() -> Date? { currentSavedAt }
+
+    func stage(_ contents: Data) throws {
+        guard !failing.contains(.stage) else {
+            // The worst case: it fails after writing a part.
+            stagedContents = Data()
+            throw Failure()
+        }
+        stagedContents = contents
+    }
+
+    func staged() throws -> Data? {
+        try check(.readStaged)
+        return stagedContents
+    }
+
+    func promoteStaged() throws {
+        try check(.promote)
+        guard let stagedContents else { throw CocoaError(.fileNoSuchFile) }
+        beforePromoting()
+        currentContents = stagedContents
+        self.stagedContents = nil
+    }
+
+    func discardStaged() throws {
+        try check(.discard)
+        stagedContents = nil
+    }
+
+    private func check(_ step: Step) throws {
+        guard !failing.contains(step) else { throw Failure() }
     }
 }
 

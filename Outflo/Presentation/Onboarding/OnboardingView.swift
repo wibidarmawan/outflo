@@ -15,11 +15,18 @@ struct OnboardingView: View {
 
     /// Between the page dots and the primary button.
     private static let dotsSpacing: CGFloat = 10
+    /// Between the first page's illustration and the restore button.
+    private static let restoreButtonSpacing: CGFloat = 16
+    private static let progressSpacing: CGFloat = 8
 
     // MARK: - Properties
 
     @Bindable var viewModel: OnboardingViewModel
+    /// Restores a file from the first page; not the one Settings uses, so only one of them opens its screens.
+    let restoreViewModel: RestoreViewModel
     let makeAddWalletViewModel: () -> AddWalletViewModel
+    /// Reloads the rest of the app after a restore.
+    let onRestored: @MainActor () async -> Void
     @State private var isAddingWallet = false
     @State private var isShowingShortcutSetup = false
     @State private var isShowingFailure = false
@@ -30,44 +37,23 @@ struct OnboardingView: View {
     var body: some View {
         NavigationStack {
             TabView(selection: $viewModel.page) {
-                OnboardingPage(titleKey: "onboarding.howItWorks.title", bodyKey: "onboarding.howItWorks.body") {
-                    HowItWorksIllustration()
+                ForEach(viewModel.pages, id: \.self) { page in
+                    pageView(page)
+                        .tag(page)
                 }
-                .tag(OnboardingViewModel.Page.howItWorks)
-
-                OnboardingPage(titleKey: "onboarding.wallets.title", bodyKey: "onboarding.wallets.body") {
-                    WalletsStepContent(wallets: viewModel.wallets) {
-                        isAddingWallet = true
-                    }
-                }
-                .tag(OnboardingViewModel.Page.addWallets)
-
-                OnboardingPage(titleKey: "onboarding.categories.title", bodyKey: "onboarding.categories.body") {
-                    CategoryPresetGrid(selection: $viewModel.selection)
-                        .disabled(viewModel.isFinishing)
-                }
-                .tag(OnboardingViewModel.Page.chooseCategories)
-
-                OnboardingPage(titleKey: "onboarding.automation.title", bodyKey: "onboarding.automation.body") {
-                    AutomationSteps {
-                        isShowingShortcutSetup = true
-                    }
-                }
-                .tag(OnboardingViewModel.Page.setUpAutomation)
-
-                OnboardingPage(titleKey: "onboarding.badge.title", bodyKey: "onboarding.badge.body") {
-                    BadgeIllustration()
-                }
-                .tag(OnboardingViewModel.Page.badgePermission)
             }
             // The system's dots are white on light gray in Light, so `PageDots` stands in for them.
             .tabViewStyle(.page(indexDisplayMode: .never))
             // Continue changes the page from code, which only slides inside an animation.
             .animation(reduceMotion ? nil : .default, value: viewModel.page)
+            // While a file is opened the walkthrough stays where it is; without touches the pages can't be swiped either.
+            .disabled(restoreViewModel.isWorking)
+            .allowsHitTesting(!restoreViewModel.isWorking)
             .background(Color(.ground))
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: Self.dotsSpacing) {
-                    PageDots(page: $viewModel.page)
+                    PageDots(pages: viewModel.pages, page: $viewModel.page)
+                        .disabled(restoreViewModel.isWorking)
                     primaryButton
                 }
                 .padding()
@@ -79,7 +65,7 @@ struct OnboardingView: View {
                         Task { await skip() }
                     }
                     .tint(Color(.ink))
-                    .disabled(viewModel.isFinishing)
+                    .disabled(isBusy)
                 }
             }
             .sheet(isPresented: $isAddingWallet) {
@@ -96,13 +82,79 @@ struct OnboardingView: View {
                 Button("form.ok", role: .cancel) {}
             }
         }
+        // Around the whole walkthrough, so its messages stay while the pages change.
+        .restoreFlow(viewModel: restoreViewModel) {
+            viewModel.continueAfterRestore()
+            await onRestored()
+        }
         .interactiveDismissDisabled()
         .task {
             await viewModel.loadWallets()
         }
     }
 
+    // MARK: - State
+
+    /// True while finishing or while a file is opened: its summary must not arrive after the walkthrough has closed.
+    private var isBusy: Bool {
+        viewModel.isFinishing || restoreViewModel.isWorking
+    }
+
     // MARK: - Subviews
+
+    @ViewBuilder
+    private func pageView(_ page: OnboardingViewModel.Page) -> some View {
+        switch page {
+        case .howItWorks:
+            OnboardingPage(titleKey: "onboarding.howItWorks.title", bodyKey: "onboarding.howItWorks.body") {
+                VStack(spacing: Self.restoreButtonSpacing) {
+                    HowItWorksIllustration()
+                    if restoreViewModel.isAvailable {
+                        restoreButton
+                    }
+                }
+            }
+        case .addWallets:
+            OnboardingPage(titleKey: "onboarding.wallets.title", bodyKey: "onboarding.wallets.body") {
+                WalletsStepContent(wallets: viewModel.wallets) {
+                    isAddingWallet = true
+                }
+            }
+        case .chooseCategories:
+            OnboardingPage(titleKey: "onboarding.categories.title", bodyKey: "onboarding.categories.body") {
+                CategoryPresetGrid(selection: $viewModel.selection)
+                    .disabled(viewModel.isFinishing)
+            }
+        case .setUpAutomation:
+            OnboardingPage(titleKey: "onboarding.automation.title", bodyKey: "onboarding.automation.body") {
+                AutomationSteps {
+                    isShowingShortcutSetup = true
+                }
+            }
+        case .badgePermission:
+            OnboardingPage(titleKey: "onboarding.badge.title", bodyKey: "onboarding.badge.body") {
+                BadgeIllustration()
+            }
+        }
+    }
+
+    /// Opens the file picker, for an owner who already has data in a file.
+    private var restoreButton: some View {
+        Button {
+            restoreViewModel.isShowingImporter = true
+        } label: {
+            HStack(spacing: Self.progressSpacing) {
+                if restoreViewModel.opening == .file {
+                    ProgressView()
+                }
+                Text("restore.fromFile")
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
+        .disabled(isBusy)
+    }
 
     /// One button that stays put while pages slide; only its title and action follow the page.
     private var primaryButton: some View {
@@ -113,12 +165,12 @@ struct OnboardingView: View {
                 .fontWeight(.semibold)
                 .frame(maxWidth: .infinity)
                 // On the accent fill the title takes the background color; a disabled button has no such fill.
-                .foregroundStyle(viewModel.isFinishing ? Color(.inkSecondary) : Color(.ground))
+                .foregroundStyle(isBusy ? Color(.inkSecondary) : Color(.ground))
                 .contentTransition(.opacity)
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
-        .disabled(viewModel.isFinishing)
+        .disabled(isBusy)
         .animation(.default, value: viewModel.page)
         .animation(.default, value: viewModel.wallets.isEmpty)
     }
@@ -200,13 +252,15 @@ private struct PageDots: View {
 
     // MARK: - Properties
 
+    /// The pages the dots stand for, in order.
+    let pages: [OnboardingViewModel.Page]
     @Binding var page: OnboardingViewModel.Page
 
     // MARK: - Body
 
     var body: some View {
         HStack(spacing: Self.dotSpacing) {
-            ForEach(OnboardingViewModel.Page.allCases, id: \.self) { dotPage in
+            ForEach(pages, id: \.self) { dotPage in
                 Circle()
                     .fill(dotPage == page ? Color(.ink) : Color(.inkSecondary).opacity(Self.otherDotOpacity))
                     .frame(width: Self.dotSize, height: Self.dotSize)
@@ -221,7 +275,7 @@ private struct PageDots: View {
         }
         .accessibilityElement(children: .ignore)
         // The value, not the label: VoiceOver speaks it again after each change.
-        .accessibilityValue(Text("onboarding.page \(page.rawValue + 1) \(OnboardingViewModel.Page.allCases.count)"))
+        .accessibilityValue(Text("onboarding.page \(pageNumber) \(pages.count)"))
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: step(by: 1)
@@ -239,11 +293,18 @@ private struct PageDots: View {
             .onTapGesture { step(by: offset) }
     }
 
+    // MARK: - State
+
+    /// The place of the page on screen, counted from 1.
+    private var pageNumber: Int {
+        (pages.firstIndex(of: page) ?? 0) + 1
+    }
+
     // MARK: - Actions
 
     /// Moves `offset` pages; does nothing past the first or the last one.
     private func step(by offset: Int) {
-        guard let newPage = OnboardingViewModel.Page(rawValue: page.rawValue + offset) else {
+        guard let newPage = pages.page(offset, from: page) else {
             return
         }
         page = newPage

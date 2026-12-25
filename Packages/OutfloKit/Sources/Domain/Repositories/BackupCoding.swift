@@ -15,3 +15,13 @@ public protocol BackupCoding: Sendable {
     /// - Throws: `BackupError.unreadable` or `.newerVersion`.
     func decode(_ contents: Data) throws -> Backup
 }
+
+extension BackupCoding {
+    /// Reads `contents` back and compares them with the `backup` they were made from.
+    /// - Throws: `BackupError.verificationFailed` when they differ.
+    func verify(_ contents: Data, holds backup: Backup) throws {
+        guard try decode(contents) == backup else {
+            throw BackupError.verificationFailed
+        }
+    }
+}

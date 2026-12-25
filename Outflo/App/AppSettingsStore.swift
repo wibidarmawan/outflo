@@ -14,11 +14,13 @@ import Observation
 final class AppSettingsStore {
     /// The current settings.
     private(set) var settings: AppSettings
+    @ObservationIgnored private let load: LoadSettings
     @ObservationIgnored private let save: SaveSettings
 
     /// Loads the stored settings.
     init(load: LoadSettings, save: SaveSettings) {
         settings = load()
+        self.load = load
         self.save = save
     }
 
@@ -26,5 +28,10 @@ final class AppSettingsStore {
     func update(_ change: (inout AppSettings) -> Void) {
         change(&settings)
         save(settings)
+    }
+
+    /// Reads the stored settings again, after a restore changed them outside this store.
+    func reload() {
+        settings = load()
     }
 }

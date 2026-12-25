@@ -92,6 +92,12 @@ final class AppContainer {
     let exportBackup: ExportBackup
     let recordExport: RecordExport
     let getBackupStatus: GetBackupStatus
+    let previewRestore: PreviewRestore
+    let restoreBackup: RestoreBackup
+
+    private let settleRestore: SettleInterruptedRestore
+    /// Intake, export, restore and the category migration share it, so none sees another's half-finished work.
+    private let storeQueue: SerialQueue
 
     // MARK: - Init
 
@@ -100,6 +106,7 @@ final class AppContainer {
     ///   - storeFailed: true when `store` is the in-memory fallback.
     ///   - calendar: decides month and day boundaries (the device time zone by default, following changes).
     ///   - receiptTextRecognizer: reads the text of scanned receipts; injected for tests.
+    ///   - safetyCopyDirectory: keeps the data from before the last restore; tests pass their own.
     ///   - now: the clock; injected for tests.
     init(
         store: ModelContainer,
@@ -107,6 +114,7 @@ final class AppContainer {
         storeFailed: Bool = false,
         calendar: Calendar = .autoupdatingCurrent,
         receiptTextRecognizer: any ReceiptTextRecognizing = VisionReceiptTextRecognizer(),
+        safetyCopyDirectory: URL = .applicationSupportDirectory.appending(path: "SafetyCopy"),
         now: @escaping @Sendable () -> Date = Date.init
     ) {
         let transactions = SwiftDataTransactionRepository(modelContainer: store)
@@ -121,12 +129,16 @@ final class AppContainer {
         let transferDismissals = UserDefaultsTransferDismissalRepository(defaults: defaults)
         let findTransferMatches = FindTransferMatches(transactions: transactions, dismissals: transferDismissals)
         let exportHistory = UserDefaultsExportHistoryRepository(defaults: defaults)
-        // Intake and export share it, so a file never holds a half-stored notification.
+        let records = SwiftDataRecordsRepository(modelContainer: store)
+        let backupCoder = JSONBackupCoder()
+        let safetyCopies = FileSafetyCopyStore(directory: safetyCopyDirectory)
+        let appVersion = Bundle.main.object(forInfoDictionaryKey: Self.appVersionKey) as? String ?? ""
         let storeQueue = SerialQueue()
 
         self.storeFailed = storeFailed
         self.now = now
         self.calendar = calendar
+        self.storeQueue = storeQueue
         logTransactionFromNotification = LogTransactionFromNotification(
             transactions: transactions,
             categories: categories,
@@ -204,26 +216,77 @@ final class AppContainer {
         updateFixedAsset = UpdateFixedAsset(fixedAssets: fixedAssets, calendar: calendar, now: now)
         deleteFixedAsset = DeleteFixedAsset(fixedAssets: fixedAssets)
         exportBackup = ExportBackup(
-            records: SwiftDataRecordsRepository(modelContainer: store),
+            records: records,
             dismissals: transferDismissals,
-            coder: JSONBackupCoder(),
+            coder: backupCoder,
             queue: storeQueue,
-            appVersion: Bundle.main.object(forInfoDictionaryKey: Self.appVersionKey) as? String ?? "",
+            appVersion: appVersion,
             now: now
         )
         recordExport = RecordExport(history: exportHistory, now: now)
-        getBackupStatus = GetBackupStatus(history: exportHistory)
+        getBackupStatus = GetBackupStatus(history: exportHistory, safetyCopies: safetyCopies)
+        previewRestore = PreviewRestore(
+            records: records,
+            dismissals: transferDismissals,
+            coder: backupCoder,
+            safetyCopies: safetyCopies,
+            settings: settings,
+            queue: storeQueue,
+            appVersion: appVersion,
+            now: now
+        )
+        restoreBackup = RestoreBackup(
+            records: records,
+            dismissals: transferDismissals,
+            coder: backupCoder,
+            safetyCopies: safetyCopies,
+            settings: settings,
+            queue: storeQueue,
+            appVersion: appVersion,
+            now: now
+        )
+        settleRestore = SettleInterruptedRestore(
+            records: records,
+            dismissals: transferDismissals,
+            coder: backupCoder,
+            safetyCopies: safetyCopies,
+            settings: settings,
+            queue: storeQueue,
+            appVersion: appVersion,
+            now: now
+        )
     }
 
     // MARK: - Intake
 
     /// Logs a notification for the App Intent, refusing while only the in-memory store is open.
+    /// An interrupted restore is settled first: a new record would make unreplaced data look replaced.
     /// - Throws: `StoreUnavailableError` instead of keeping a record that would vanish with the process.
     func logNotification(_ notification: IncomingNotification) async throws -> IntakeResult {
         guard !storeFailed else {
             throw StoreUnavailableError()
         }
+        await settleInterruptedRestore()
         return try await logTransactionFromNotification(notification)
+    }
+
+    // MARK: - Interrupted restore
+
+    /// Finishes or forgets a restore the app did not live to complete; a failure is logged and waits for the next call.
+    /// Does nothing while only the in-memory store is open, whose data says nothing about the restore.
+    /// - Returns: whether no restore is left to settle; only then may the category migration change the data.
+    @discardableResult
+    func settleInterruptedRestore() async -> Bool {
+        guard !storeFailed else {
+            return false
+        }
+        do {
+            try await settleRestore()
+            return true
+        } catch {
+            Self.logger.error("Settling a restore failed: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
     }
 
     // MARK: - Category migration
@@ -235,7 +298,9 @@ final class AppContainer {
             return
         }
         do {
-            try await applyCategoryPresets([])
+            try await storeQueue.run { [applyCategoryPresets] in
+                try await applyCategoryPresets([])
+            }
         } catch {
             Self.logger.error("Category migration failed: \(error.localizedDescription, privacy: .public)")
         }

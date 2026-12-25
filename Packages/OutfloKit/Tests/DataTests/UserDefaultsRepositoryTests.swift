@@ -119,6 +119,21 @@ import Testing
         #expect(reloaded.dismissedPairs() == [pairA])
     }
 
+    @Test func replacingPairsForgetsTheOldOnes() throws {
+        let defaults = try makeDefaults()
+        let kept = TransferPair(outgoingID: UUID(), incomingID: UUID())
+        let new = TransferPair(outgoingID: UUID(), incomingID: UUID())
+        let repository = UserDefaultsTransferDismissalRepository(defaults: defaults)
+        repository.dismiss(TransferPair(outgoingID: UUID(), incomingID: UUID()))
+        repository.dismiss(kept)
+
+        repository.replaceAll(with: [kept, new])
+        #expect(UserDefaultsTransferDismissalRepository(defaults: defaults).dismissedPairs() == [kept, new])
+
+        repository.replaceAll(with: [])
+        #expect(UserDefaultsTransferDismissalRepository(defaults: defaults).dismissedPairs().isEmpty)
+    }
+
     @Test func exportDateSurvivesReload() throws {
         let defaults = try makeDefaults()
         let date = Date(timeIntervalSince1970: 1_800_000_000.5)

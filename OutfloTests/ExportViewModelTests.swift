@@ -22,6 +22,8 @@ import Testing
 
     private let store: ModelContainer
     private let defaults: UserDefaults
+    /// Keeps the Simulator app's real safety copy out of the tests; made only when a copy is staged.
+    private let safetyCopyDirectory = URL.temporaryDirectory.appending(path: "ExportViewModelTests-\(UUID().uuidString)")
 
     init() throws {
         store = try OutfloStore.makeContainer(inMemory: true)
@@ -29,7 +31,10 @@ import Testing
     }
 
     private func makeContainer(storeFailed: Bool = false, calendar: Calendar = .autoupdatingCurrent) -> AppContainer {
-        AppContainer(store: store, defaults: defaults, storeFailed: storeFailed, calendar: calendar, now: { Self.exportTime })
+        AppContainer(
+            store: store, defaults: defaults, storeFailed: storeFailed, calendar: calendar,
+            safetyCopyDirectory: safetyCopyDirectory, now: { Self.exportTime }
+        )
     }
 
     /// A ViewModel that exports what `records` returns instead of the store.
@@ -161,6 +166,26 @@ import Testing
         #expect(viewModel.lastExportedAt == earlierExport)
     }
 
+    // MARK: - Safety copy
+
+    @Test func safetyCopyDateFollowsARestore() async throws {
+        defer { try? FileManager.default.removeItem(at: safetyCopyDirectory) }
+        let container = makeContainer()
+        let viewModel = container.makeExportViewModel()
+        viewModel.load()
+        #expect(viewModel.safetyCopySavedAt == nil)
+        let emptyExport = try await container.exportBackup()
+        _ = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 250_000)
+
+        let result = try await container.restoreBackup(container.previewRestore(.file(emptyExport)))
+        #expect(result == .restored)
+        viewModel.load()
+
+        let savedAt = try #require(viewModel.safetyCopySavedAt)
+        #expect(savedAt == FileSafetyCopyStore(directory: safetyCopyDirectory).savedAt())
+        #expect(viewModel.lastExportedAt == nil)
+    }
+
     // MARK: - Filename
 
     /// The iPhone's own calendar may not be Gregorian, and the app may be in Indonesian.
@@ -191,6 +216,9 @@ private actor HeldRecordsRepository: RecordsRepository {
         return OutfloRecords()
     }
 
+    /// Exporting never replaces anything.
+    func replaceAll(with records: OutfloRecords) {}
+
     /// Lets the held reads and all later ones finish.
     func release() {
         isReleased = true
@@ -204,6 +232,10 @@ private struct FailingRecordsRepository: RecordsRepository {
     struct ReadFailure: Error {}
 
     func all() async throws -> OutfloRecords {
+        throw ReadFailure()
+    }
+
+    func replaceAll(with records: OutfloRecords) throws {
         throw ReadFailure()
     }
 }

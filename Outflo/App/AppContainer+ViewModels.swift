@@ -37,6 +37,18 @@ extension AppContainer {
         )
     }
 
+    /// A new ViewModel for one place that restores data; Settings and onboarding each keep their own.
+    func makeRestoreViewModel(settingsStore: AppSettingsStore) -> RestoreViewModel {
+        RestoreViewModel(
+            previewRestore: previewRestore,
+            restoreBackup: restoreBackup,
+            settingsStore: settingsStore,
+            changes: StoreChangeSignal(),
+            readFile: { try await BackupFileReader().contents(of: $0) },
+            storeFailed: storeFailed
+        )
+    }
+
     /// The Settings → Categories screen's ViewModel.
     func makeCategorySettingsViewModel(language: AppLanguage) -> CategorySettingsViewModel {
         CategorySettingsViewModel(
@@ -278,6 +290,7 @@ extension AppContainer {
             settingsStore: settingsStore,
             getWallets: getWallets,
             applyCategoryPresets: applyCategoryPresets,
+            settleInterruptedRestore: settleInterruptedRestore,
             requestBadgeAuthorization: { await BadgeUpdater().requestAuthorization() },
             storeFailed: storeFailed
         )

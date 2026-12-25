@@ -9,10 +9,12 @@
 import Domain
 import Foundation
 import SwiftData
+import Synchronization
 import Testing
 
 @Suite struct SwiftDataRecordsRepositoryTests {
     private let records = BackupFixtures.full.records
+    private let replacement = BackupFixtures.replacement
 
     @Test func readsEveryKind() async throws {
         let container = try OutfloStore.makeContainer(inMemory: true)
@@ -123,7 +125,120 @@ import Testing
         }
     }
 
+    // MARK: - Replacing
+
+    @Test func replaceLeavesExactlyTheNewRecords() async throws {
+        try await withStoreOnDisk { open in
+            let container = try open(true)
+            try await save(records, in: container)
+            let repository = SwiftDataRecordsRepository(modelContainer: container)
+            #expect(try await repository.all() == records)
+
+            try await repository.replaceAll(with: replacement)
+
+            #expect(try await repository.all() == replacement)
+            #expect(try await SwiftDataRecordsRepository(modelContainer: open(true)).all() == replacement)
+        }
+    }
+
+    @Test func otherRepositoriesSeeTheNewRecords() async throws {
+        try await withStoreOnDisk { open in
+            let container = try open(true)
+            try await save(records, in: container)
+            let transactions = SwiftDataTransactionRepository(modelContainer: container)
+            let categories = SwiftDataCategoryRepository(modelContainer: container)
+            let wallets = SwiftDataWalletRepository(modelContainer: container)
+            var transaction = try #require(replacement.transactions.first)
+            let category = try #require(replacement.categories.first)
+            var wallet = try #require(replacement.wallets.first)
+            #expect(try await transactions.transaction(id: transaction.id) == records.transactions.first)
+            #expect(try await transactions.all().count == records.transactions.count)
+            #expect(try await categories.all().count == records.categories.count)
+            #expect(try await wallets.wallet(id: wallet.id) == records.wallets.first)
+            #expect(try await wallets.all().count == records.wallets.count)
+            let repository = SwiftDataRecordsRepository(modelContainer: container)
+
+            try await repository.replaceAll(with: replacement)
+
+            #expect(try await transactions.transaction(id: transaction.id) == transaction)
+            #expect(try await OutfloRecords(transactions: transactions.all()).transactions == replacement.transactions)
+            #expect(try await OutfloRecords(categories: categories.all()).categories == replacement.categories)
+            #expect(try await wallets.wallet(id: wallet.id) == wallet)
+            #expect(try await OutfloRecords(wallets: wallets.all()).wallets == replacement.wallets)
+
+            transaction.note = "Edited after the replacement"
+            let editedCategory = Domain.Category(
+                id: category.id, name: "Edited", origin: category.origin, colorKey: category.colorKey,
+                symbolName: category.symbolName, kind: category.kind, presetKey: category.presetKey
+            )
+            wallet.name = "Edited"
+            try await transactions.save(transaction)
+            try await categories.save(editedCategory)
+            try await wallets.save(wallet)
+
+            let edited = OutfloRecords(
+                transactions: [transaction] + replacement.transactions.dropFirst(),
+                categories: [editedCategory] + replacement.categories.dropFirst(),
+                categoryRules: replacement.categoryRules,
+                wallets: [wallet] + replacement.wallets.dropFirst(),
+                debts: replacement.debts,
+                debtPayments: replacement.debtPayments,
+                moneyOwed: replacement.moneyOwed,
+                fixedAssets: replacement.fixedAssets
+            )
+            #expect(try await repository.all() == edited)
+        }
+    }
+
+    @Test func failedReplaceKeepsEverything() async throws {
+        try await withStoreOnDisk { open in
+            try await save(records, in: open(true))
+            let repository = try SwiftDataRecordsRepository(modelContainer: open(false))
+
+            await #expect(throws: (any Error).self) {
+                try await repository.replaceAll(with: replacement)
+            }
+
+            #expect(try await repository.all() == records)
+            #expect(try await SwiftDataRecordsRepository(modelContainer: open(true)).all() == records)
+        }
+    }
+
+    @Test func replaceSavesOnce() async throws {
+        let container = try OutfloStore.makeContainer(inMemory: true)
+        try await save(records, in: container)
+        let saveCount = Mutex(0)
+        // Other tests save at the same time, so only this container's saves count.
+        let observer = NotificationCenter.default.addObserver(
+            forName: ModelContext.didSave, object: nil, queue: nil
+        ) { notification in
+            guard let context = notification.object as? ModelContext, context.container === container else { return }
+            saveCount.withLock { $0 += 1 }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        try await SwiftDataRecordsRepository(modelContainer: container).replaceAll(with: replacement)
+
+        #expect(saveCount.withLock { $0 } == 1)
+    }
+
     // MARK: - Helpers
+
+    /// Runs `test` with a function that opens one store on disk; given false, every save to it fails.
+    private func withStoreOnDisk(_ test: ((_ allowsSave: Bool) throws -> ModelContainer) async throws -> Void) async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "outflo-records-\(UUID())")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storeURL = directory.appending(path: "Outflo.store")
+        let schema = try OutfloStore.makeContainer(inMemory: true).schema
+
+        try await test { allowsSave in
+            try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, url: storeURL, allowsSave: allowsSave)]
+            )
+        }
+    }
 
     /// Stores `records` the way the app does, through the repository of each kind.
     private func save(_ records: OutfloRecords, in container: ModelContainer) async throws {
