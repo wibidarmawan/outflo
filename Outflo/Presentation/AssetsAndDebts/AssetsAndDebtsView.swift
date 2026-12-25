@@ -110,18 +110,21 @@ struct AssetsAndDebtsView: View {
         }
         .environment(\.hidesAmounts, viewModel.hidesAmounts)
         .sheet(item: $sheet, onDismiss: showOwnChange) { sheet in
-            switch sheet {
-            case .debtForm(let formViewModel):
-                DebtFormView(viewModel: formViewModel, makePaymentViewModel: sheets.makeDebtPayment)
-            case .debtPayment(let paymentViewModel):
-                DebtPaymentSheet(viewModel: paymentViewModel)
-            case .moneyOwedForm(let formViewModel):
-                MoneyOwedFormView(viewModel: formViewModel, makeReceiptViewModel: sheets.makeMoneyReceived)
-            case .moneyReceived(let receiptViewModel):
-                MoneyReceivedSheet(viewModel: receiptViewModel)
-            case .fixedAssetForm(let formViewModel):
-                FixedAssetFormView(viewModel: formViewModel)
+            Group {
+                switch sheet {
+                case .debtForm(let formViewModel):
+                    DebtFormView(viewModel: formViewModel, makePaymentViewModel: sheets.makeDebtPayment)
+                case .debtPayment(let paymentViewModel):
+                    DebtPaymentSheet(viewModel: paymentViewModel)
+                case .moneyOwedForm(let formViewModel):
+                    MoneyOwedFormView(viewModel: formViewModel, makeReceiptViewModel: sheets.makeMoneyReceived)
+                case .moneyReceived(let receiptViewModel):
+                    MoneyReceivedSheet(viewModel: receiptViewModel)
+                case .fixedAssetForm(let formViewModel):
+                    FixedAssetFormView(viewModel: formViewModel)
+                }
             }
+            .limitedTextSize()
         }
         .onChange(of: loadedContent, initial: true) {
             guard !isHoldingList else {

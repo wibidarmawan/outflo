@@ -113,6 +113,7 @@ struct TransactionsView: View {
         )
         .sheet(item: $formViewModel) { formViewModel in
             TransactionFormView(viewModel: formViewModel)
+                .limitedTextSize()
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else {

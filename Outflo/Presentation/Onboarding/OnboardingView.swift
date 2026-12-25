@@ -86,9 +86,11 @@ struct OnboardingView: View {
                 Task { await viewModel.loadWallets() }
             } content: {
                 AddWalletView(viewModel: makeAddWalletViewModel())
+                    .limitedTextSize()
             }
             .sheet(isPresented: $isShowingShortcutSetup) {
                 ShortcutSetupSheet()
+                    .limitedTextSize()
             }
             .alert("form.error.save", isPresented: $isShowingFailure) {
                 Button("form.ok", role: .cancel) {}

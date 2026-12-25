@@ -152,6 +152,7 @@ struct SummaryView: View {
         .environment(\.hidesAmounts, viewModel.hidesAmounts)
         .sheet(item: $addFormViewModel) { formViewModel in
             TransactionFormView(viewModel: formViewModel)
+                .limitedTextSize()
         }
         .receiptScan(source: $receiptSource, viewModel: scanViewModel) { draft in
             addFormViewModel = makeFormViewModel(.scan(draft))

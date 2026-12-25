@@ -137,6 +137,7 @@ struct ReviewView: View {
         }
         .sheet(item: $formViewModel, onDismiss: showQueueAfterForm) { formViewModel in
             TransactionFormView(viewModel: formViewModel)
+                .limitedTextSize()
         }
         .onChange(of: loadedQueue, initial: true) {
             guard runningActionCount == 0, openedTransactionID == nil else {

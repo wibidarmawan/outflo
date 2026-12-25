@@ -186,11 +186,12 @@ struct RootView: View {
 // MARK: - Appearance
 
 private extension View {
-    /// Applies the chosen language, theme and the blue accent tint.
+    /// Applies the chosen language, theme, the blue accent tint and the text size limit.
     func appearance(_ settings: AppSettings) -> some View {
         self
             .tint(.accentColor)
             .environment(\.locale, settings.language.locale)
             .preferredColorScheme(settings.theme.colorScheme)
+            .limitedTextSize()
     }
 }
