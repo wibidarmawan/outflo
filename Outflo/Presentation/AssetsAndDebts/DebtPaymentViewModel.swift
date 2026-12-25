@@ -21,6 +21,10 @@ final class DebtPaymentViewModel: Identifiable {
     let calendar: Calendar
     /// What was paid, as typed.
     var amountText: String
+    /// Any moment on the day it was paid; only a monthly debt keeps it.
+    var paidAt: Date
+    /// When the screen opened: a payment can't be in the future.
+    let latestPaidAt: Date
     /// True from the first tap on Save; it stays true after a success, while the sheet closes.
     private(set) var isSaving = false
 
@@ -30,16 +34,26 @@ final class DebtPaymentViewModel: Identifiable {
     // MARK: - Init
 
     /// Creates the view model with the suggested payment filled in, if there is one.
-    /// - Parameter language: decides the amount's separators.
-    init(debt: Debt, language: AppLanguage, recordDebtPayment: RecordDebtPayment, calendar: Calendar) {
+    /// - Parameters:
+    ///   - language: decides the amount's separators.
+    ///   - now: the clock; the payment starts out as made now.
+    init(debt: Debt, language: AppLanguage, recordDebtPayment: RecordDebtPayment, calendar: Calendar, now: () -> Date) {
         self.debt = debt
         self.language = language
         self.recordDebtPayment = recordDebtPayment
         self.calendar = calendar
         amountText = debt.suggestedPayment.map { AmountInput.text(for: $0, language: language) } ?? ""
+        let openedAt = now()
+        paidAt = openedAt
+        latestPaidAt = openedAt
     }
 
     // MARK: - Derived
+
+    /// True when the payment goes into the debt's history, with the day it was paid.
+    var recordsHistory: Bool {
+        debt.repeatsMonthly
+    }
 
     /// The debt after the typed payment; nil while the amount is not valid.
     var result: Debt? {
@@ -64,7 +78,8 @@ final class DebtPaymentViewModel: Identifiable {
 
     /// Records the payment.
     /// - Returns: false when it is already being recorded, so a second tap doesn't pay twice.
-    /// - Throws: `DomainError.invalidAmount` when the amount is not valid; `.notFound` when the debt is gone.
+    /// - Throws: `DomainError.invalidAmount` when the amount is not valid; `.invalidDate` for a day in the future;
+    ///   `.notFound` when the debt is gone.
     @discardableResult
     func save() async throws -> Bool {
         guard !isSaving else {
@@ -75,7 +90,7 @@ final class DebtPaymentViewModel: Identifiable {
         }
         isSaving = true
         do {
-            try await recordDebtPayment(id: debt.id, amount: amount)
+            try await recordDebtPayment(id: debt.id, amount: amount, paidAt: paidAt)
         } catch {
             isSaving = false
             throw error

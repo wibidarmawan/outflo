@@ -76,6 +76,8 @@ final class AppContainer {
     let addDebt: AddDebt
     let updateDebt: UpdateDebt
     let recordDebtPayment: RecordDebtPayment
+    let getDebtPayments: GetDebtPayments
+    let undoLastDebtPayment: UndoLastDebtPayment
     let deleteDebt: DeleteDebt
 
     // MARK: - Init
@@ -169,7 +171,9 @@ final class AppContainer {
         getDebts = GetDebts(debts: debts, calendar: calendar)
         addDebt = AddDebt(debts: debts, calendar: calendar, now: now)
         updateDebt = UpdateDebt(debts: debts, calendar: calendar)
-        recordDebtPayment = RecordDebtPayment(debts: debts, calendar: calendar)
+        recordDebtPayment = RecordDebtPayment(debts: debts, calendar: calendar, now: now)
+        getDebtPayments = GetDebtPayments(debts: debts)
+        undoLastDebtPayment = UndoLastDebtPayment(debts: debts, calendar: calendar)
         deleteDebt = DeleteDebt(debts: debts)
     }
 

@@ -82,6 +82,76 @@ import Testing
         #expect(make(remaining: 0).suggestedPayment == nil)
     }
 
+    // MARK: - Undoing a payment
+
+    /// The payment that took `amount` off `debt`.
+    private func payment(on debt: Debt, amount: Decimal) throws -> DebtPayment {
+        try DebtPayment(
+            debtID: debt.id,
+            amount: amount,
+            paidAt: debt.dueDate,
+            dueDate: debt.dueDate,
+            nextDueDate: debt.paying(amount, calendar: calendar).dueDate,
+            recordedAt: TransactionFixtures.referenceDate
+        )
+    }
+
+    @Test func undoRestoresAmountAndDate() throws {
+        let debt = make(due: date(2026, 12, 20, hour: 12))
+        let paid = try debt.paying(400_000, calendar: calendar)
+        #expect(try paid.undoing(payment(on: debt, amount: 400_000), calendar: calendar) == debt)
+    }
+
+    @Test func undoReopensAPaidOffDebt() throws {
+        let debt = make(due: date(2026, 12, 20, hour: 12))
+        let paid = try debt.paying(1_000_000, calendar: calendar)
+        let undone = try paid.undoing(payment(on: debt, amount: 1_000_000), calendar: calendar)
+        #expect(undone.remainingAmount == 1_000_000)
+        #expect(undone.dueDate == debt.dueDate)
+    }
+
+    /// Choosing a date in the form also changes `dueDay`.
+    @Test(arguments: [20, 25])
+    func undoKeepsADateTheOwnerChose(_ dueDay: Int) throws {
+        let debt = make(due: date(2026, 12, 20, hour: 12))
+        var moved = try debt.paying(400_000, calendar: calendar)
+        moved.dueDate = date(2027, 1, 25, hour: 12)
+        moved.dueDay = dueDay
+        let undone = try moved.undoing(payment(on: debt, amount: 400_000), calendar: calendar)
+        #expect(undone.remainingAmount == 1_000_000)
+        #expect(undone.dueDate == date(2027, 1, 25, hour: 12))
+        #expect(undone.dueDay == dueDay)
+    }
+
+    @Test func undoOnTheThirtyFirst() throws {
+        var debt = make(due: date(2027, 2, 28, hour: 12))
+        debt.dueDay = 31
+        let paid = try debt.paying(400_000, calendar: calendar)
+        #expect(paid.dueDate == date(2027, 3, 31, hour: 12))
+        let undone = try paid.undoing(payment(on: debt, amount: 400_000), calendar: calendar)
+        #expect(undone.dueDate == date(2027, 2, 28, hour: 12))
+        #expect(undone.dueDay == 31)
+    }
+
+    @Test func undoAfterSwitchingToOnce() throws {
+        let debt = make(due: date(2026, 12, 20, hour: 12))
+        var once = try debt.paying(400_000, calendar: calendar)
+        once.repeatsMonthly = false
+        let undone = try once.undoing(payment(on: debt, amount: 400_000), calendar: calendar)
+        #expect(undone.remainingAmount == 1_000_000)
+        #expect(undone.dueDate == debt.dueDate)
+    }
+
+    /// The date still comes from the payment, also when the owner has set what is left to 0 since.
+    @Test func undoAfterEditingToZero() throws {
+        let debt = make(due: date(2026, 12, 20, hour: 12))
+        var cleared = try debt.paying(400_000, calendar: calendar)
+        cleared.remainingAmount = 0
+        let undone = try cleared.undoing(payment(on: debt, amount: 400_000), calendar: calendar)
+        #expect(undone.remainingAmount == 400_000)
+        #expect(undone.dueDate == debt.dueDate)
+    }
+
     // MARK: - Due date
 
     @Test func overdueStartsTheDayAfter() {

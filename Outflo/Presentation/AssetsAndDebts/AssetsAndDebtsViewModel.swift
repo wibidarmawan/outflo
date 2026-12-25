@@ -26,6 +26,7 @@ final class AssetsAndDebtsViewModel {
     let calendar: Calendar
 
     @ObservationIgnored private let getDebts: GetDebts
+    @ObservationIgnored private let getDebtPayments: GetDebtPayments
     @ObservationIgnored private let deleteDebt: DeleteDebt
     @ObservationIgnored private let settingsStore: AppSettingsStore
     @ObservationIgnored private let changes: StoreChangeSignal
@@ -40,6 +41,7 @@ final class AssetsAndDebtsViewModel {
     ///   - now: the clock; injected for tests.
     init(
         getDebts: GetDebts,
+        getDebtPayments: GetDebtPayments,
         deleteDebt: DeleteDebt,
         settingsStore: AppSettingsStore,
         changes: StoreChangeSignal,
@@ -47,6 +49,7 @@ final class AssetsAndDebtsViewModel {
         now: @escaping () -> Date
     ) {
         self.getDebts = getDebts
+        self.getDebtPayments = getDebtPayments
         self.deleteDebt = deleteDebt
         self.settingsStore = settingsStore
         self.changes = changes
@@ -67,9 +70,7 @@ final class AssetsAndDebtsViewModel {
     /// Loads every debt and moves on to the current day.
     func load() async {
         do {
-            overview = try await getDebts()
-            today = now()
-            hasLoaded = true
+            try await reload()
         } catch {
             Self.logger.error("Debts failed: \(error.localizedDescription, privacy: .public)")
         }
@@ -78,7 +79,22 @@ final class AssetsAndDebtsViewModel {
     /// Reloads and returns the debt `id` as it is stored now; nil when it is gone.
     func currentDebt(_ id: UUID) async -> Debt? {
         await load()
-        return (overview.active + overview.paidOff).first { $0.id == id }
+        return loadedDebt(id)
+    }
+
+    /// Reloads and returns the debt `id` with its payments, the last recorded first; nil when it is gone or either can't
+    /// be read, so a form never claims an empty history.
+    func currentDebtWithPayments(_ id: UUID) async -> (debt: Debt, payments: [DebtPayment])? {
+        do {
+            try await reload()
+            guard let debt = loadedDebt(id) else {
+                return nil
+            }
+            return (debt, try await getDebtPayments(debtID: id))
+        } catch {
+            Self.logger.error("Debt with payments failed: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
     }
 
     /// Deletes one debt and reloads.
@@ -101,5 +117,17 @@ final class AssetsAndDebtsViewModel {
         for await _ in changes.changes() {
             await load()
         }
+    }
+
+    // MARK: - Helpers
+
+    private func reload() async throws {
+        overview = try await getDebts()
+        today = now()
+        hasLoaded = true
+    }
+
+    private func loadedDebt(_ id: UUID) -> Debt? {
+        (overview.active + overview.paidOff).first { $0.id == id }
     }
 }

@@ -163,6 +163,7 @@ actor FakeWalletRepository: WalletRepository {
 /// In-memory debt store.
 actor FakeDebtRepository: DebtRepository {
     private var stored: [Debt]
+    private var storedPayments: [DebtPayment] = []
 
     init(_ debts: [Debt] = []) {
         stored = debts
@@ -184,6 +185,21 @@ actor FakeDebtRepository: DebtRepository {
 
     func delete(id: UUID) {
         stored.removeAll { $0.id == id }
+        storedPayments.removeAll { $0.debtID == id }
+    }
+
+    func payments(debtID: UUID) -> [DebtPayment] {
+        storedPayments.filter { $0.debtID == debtID }
+    }
+
+    func save(_ debt: Debt, adding payment: DebtPayment) {
+        save(debt)
+        storedPayments.append(payment)
+    }
+
+    func save(_ debt: Debt, removingPayment id: UUID) {
+        save(debt)
+        storedPayments.removeAll { $0.id == id }
     }
 }
 

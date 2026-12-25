@@ -8,7 +8,7 @@
 import Domain
 import SwiftUI
 
-/// The sheet that adds or edits one debt; an existing debt can also be paid or deleted here.
+/// The sheet that adds or edits one debt; an existing debt can also be paid, get its last payment undone, or be deleted here.
 struct DebtFormView: View {
     // MARK: - Constants
 
@@ -23,6 +23,7 @@ struct DebtFormView: View {
     /// The payment screen's ViewModel, made when the owner opens it.
     @State private var paymentViewModel: DebtPaymentViewModel?
     @State private var isRecordingPayment = false
+    @State private var isConfirmingUndo = false
     @State private var isConfirmingDeletion = false
     @State private var hasFailed = false
     /// The caret in the installment, so grouping can keep it between the same digits.
@@ -32,6 +33,7 @@ struct DebtFormView: View {
     @FocusState private var isInstallmentFocused: Bool
     private let makePaymentViewModel: @MainActor (Debt) -> DebtPaymentViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Creates the sheet.
@@ -53,6 +55,9 @@ struct DebtFormView: View {
                     if !debt.isPaidOff {
                         paymentSection(debt)
                     }
+                    if viewModel.showsHistory {
+                        DebtHistorySection(viewModel: viewModel, onUndo: { isConfirmingUndo = true })
+                    }
                     deleteSection
                         .surfaceRows()
                 }
@@ -66,6 +71,14 @@ struct DebtFormView: View {
                     // Closes the whole sheet, not only the pushed screen.
                     DebtPaymentView(viewModel: paymentViewModel, onSaved: { dismiss() })
                 }
+            }
+            .alert(undoTitle, isPresented: $isConfirmingUndo) {
+                Button("debt.undo.confirm", role: .destructive) {
+                    Task { await undoLastPayment() }
+                }
+                Button("debt.undo.keep", role: .cancel) {}
+            } message: {
+                undoMessage
             }
             .alert(deletionTitle, isPresented: $isConfirmingDeletion) {
                 Button("review.delete", role: .destructive) {
@@ -235,6 +248,17 @@ struct DebtFormView: View {
         }
     }
 
+    /// The history stays as it is while the sheet closes; the list shows the change after that.
+    private func undoLastPayment() async {
+        do {
+            if try await viewModel.undoLastPayment() {
+                dismiss()
+            }
+        } catch {
+            hasFailed = true
+        }
+    }
+
     private func delete() async {
         do {
             try await viewModel.delete()
@@ -245,6 +269,27 @@ struct DebtFormView: View {
     }
 
     // MARK: - Text
+
+    private var undoTitle: Text {
+        Text("debt.undo.title \(MoneyFormatter.string(viewModel.payments.first?.amount ?? 0, language: language))")
+    }
+
+    /// What undoing leaves; it names the due date only when that moves back.
+    @ViewBuilder
+    private var undoMessage: some View {
+        if let debt = viewModel.debt, let result = viewModel.undoResult {
+            let remaining = MoneyFormatter.string(result.remainingAmount, language: language)
+            if result.dueDate == debt.dueDate {
+                Text("debt.undo.message \(remaining)")
+            } else {
+                Text("debt.undo.message \(remaining) \(DebtDueText.date(result.dueDate, calendar: viewModel.calendar, language: language))")
+            }
+        }
+    }
+
+    private var language: AppLanguage {
+        AppLanguage(locale: locale)
+    }
 
     private var deletionTitle: Text {
         Text("form.category.delete.title \(viewModel.debt?.name ?? "")")

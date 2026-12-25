@@ -40,7 +40,7 @@ struct AssetsAndDebtsView: View {
     @State private var sheet: DebtSheet?
     @State private var pendingDeletion: Debt?
     @State private var showsPaidOff = false
-    private let makeFormViewModel: @MainActor (Debt?) -> DebtFormViewModel
+    private let makeFormViewModel: @MainActor (Debt?, [DebtPayment]) -> DebtFormViewModel
     private let makePaymentViewModel: @MainActor (Debt) -> DebtPaymentViewModel
     @Environment(\.locale) private var locale
     @Environment(\.scenePhase) private var scenePhase
@@ -48,11 +48,11 @@ struct AssetsAndDebtsView: View {
 
     /// Creates the Assets & Debts tab.
     /// - Parameters:
-    ///   - makeFormViewModel: builds the ViewModel of the sheet that edits a debt, or adds one for nil.
+    ///   - makeFormViewModel: builds the ViewModel of the sheet that edits a debt with its payments, or adds one for nil.
     ///   - makePaymentViewModel: builds the ViewModel that records a payment on a debt.
     init(
         viewModel: AssetsAndDebtsViewModel,
-        makeFormViewModel: @escaping @MainActor (Debt?) -> DebtFormViewModel,
+        makeFormViewModel: @escaping @MainActor (Debt?, [DebtPayment]) -> DebtFormViewModel,
         makePaymentViewModel: @escaping @MainActor (Debt) -> DebtPaymentViewModel
     ) {
         _viewModel = State(initialValue: viewModel)
@@ -153,7 +153,7 @@ struct AssetsAndDebtsView: View {
                 row(debt)
                     .swipeActions(edge: .leading) {
                         Button("debt.markPaid", systemImage: "checkmark") {
-                            openCurrent(debt) { .payment(makePaymentViewModel($0)) }
+                            openPayment(debt)
                         }
                         // The app's blue, not green: green means money in.
                         .tint(.accentColor)
@@ -178,7 +178,7 @@ struct AssetsAndDebtsView: View {
     /// A card that opens the form and swipes to delete.
     private func row(_ debt: Debt) -> some View {
         Button {
-            openCurrent(debt) { .form(makeFormViewModel($0)) }
+            openForm(debt)
         } label: {
             DebtCard(debt: debt, today: viewModel.today, calendar: viewModel.calendar)
         }
@@ -224,14 +224,25 @@ struct AssetsAndDebtsView: View {
         sheet = newSheet
     }
 
-    /// Opens a sheet on the stored debt. The card may still show the one from before a payment while a sheet closes,
-    /// and saving a form filled with that would undo the payment.
-    private func openCurrent(_ debt: Debt, makeSheet: @escaping @MainActor (Debt) -> DebtSheet) {
+    // Both sheets open on the stored debt. The card may still show the one from before a payment while a sheet closes,
+    // and saving a form filled with that would undo the payment.
+
+    /// Opens the form once the debt's payments are read too, so nothing loads into the open sheet.
+    private func openForm(_ debt: Debt) {
+        Task {
+            guard let current = await viewModel.currentDebtWithPayments(debt.id), sheet == nil else {
+                return
+            }
+            open(.form(makeFormViewModel(current.debt, current.payments)))
+        }
+    }
+
+    private func openPayment(_ debt: Debt) {
         Task {
             guard let current = await viewModel.currentDebt(debt.id), sheet == nil else {
                 return
             }
-            open(makeSheet(current))
+            open(.payment(makePaymentViewModel(current)))
         }
     }
 
@@ -262,7 +273,7 @@ struct AssetsAndDebtsView: View {
     // MARK: - Actions
 
     private func showNewDebt() {
-        open(.form(makeFormViewModel(nil)))
+        open(.form(makeFormViewModel(nil, [])))
     }
 
     // MARK: - Text

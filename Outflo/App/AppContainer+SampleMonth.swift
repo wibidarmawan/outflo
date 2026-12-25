@@ -65,11 +65,14 @@ extension AppContainer {
     private static let sampleTopUpAmount: Decimal = 200_000
     private static let sampleCashLunchAmount: Decimal = 35_000
     private static let sampleCashLunchCategory = "Food & Beverage"
-    /// One overdue, one without an installment and one with it; `daysUntilDue` counts from today.
-    private static let sampleDebts: [(name: String, remaining: Decimal, daysUntilDue: Int, installment: Decimal?, repeatsMonthly: Bool)] = [
-        ("Kartu Toko", 300_000, -4, nil, false),
-        ("SPayLater", 700_000, 12, nil, true),
-        ("Pinjaman Bank", 4_500_000, 27, 500_000, true),
+    /// One overdue, one without an installment and one with it and a payment history. `daysUntilDue` counts from today,
+    /// and `remaining` is what is left after `monthsPaid` installments.
+    private static let sampleDebts: [
+        (name: String, remaining: Decimal, daysUntilDue: Int, installment: Decimal?, repeatsMonthly: Bool, monthsPaid: Int)
+    ] = [
+        ("Kartu Toko", 300_000, -4, nil, false, 0),
+        ("SPayLater", 700_000, 12, nil, true, 0),
+        ("Pinjaman Bank", 4_500_000, 27, 500_000, true, 4),
     ]
     /// Paid off right after it is added.
     private static let samplePaidOffDebt = (name: "Cicilan Laptop", amount: Decimal(750_000), daysUntilDue: -39)
@@ -121,13 +124,18 @@ extension AppContainer {
             return
         }
         for sample in Self.sampleDebts {
-            try await addDebt(DebtDraft(
+            let installment = sample.installment ?? 0
+            let dueDate = sampleDueDate(daysFromToday: sample.daysUntilDue)
+            var debt = try await addDebt(DebtDraft(
                 name: sample.name,
-                remainingAmount: sample.remaining,
-                dueDate: sampleDueDate(daysFromToday: sample.daysUntilDue),
+                remainingAmount: sample.remaining + installment * Decimal(sample.monthsPaid),
+                dueDate: calendar.date(byAdding: .month, value: -sample.monthsPaid, to: dueDate) ?? dueDate,
                 repeatsMonthly: sample.repeatsMonthly,
                 monthlyInstallment: sample.installment
             ))
+            for _ in 0..<sample.monthsPaid {
+                debt = try await recordDebtPayment(id: debt.id, amount: installment, paidAt: debt.dueDate)
+            }
         }
         let paidOff = try await addDebt(DebtDraft(
             name: Self.samplePaidOffDebt.name,

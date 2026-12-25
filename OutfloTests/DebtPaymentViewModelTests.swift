@@ -17,12 +17,14 @@ import Testing
 
     private let container: AppContainer
     private let calendar: Calendar
+    private let now: Date
 
     init() throws {
         var jakarta = Calendar(identifier: .gregorian)
         jakarta.timeZone = try #require(TimeZone(identifier: "Asia/Jakarta"))
         calendar = jakarta
         let fixedNow = try #require(jakarta.date(from: DateComponents(year: 2026, month: 12, day: 24, hour: 9)))
+        now = fixedNow
         let defaults = try #require(UserDefaults(suiteName: "test-\(UUID())"))
         container = AppContainer(
             store: try OutfloStore.makeContainer(inMemory: true),
@@ -36,13 +38,13 @@ import Testing
         try #require(calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12)))
     }
 
-    /// A stored monthly debt of 1,000,000, due 31 January 2027.
-    private func storedDebt(installment: Decimal?) async throws -> Debt {
+    /// A stored debt of 1,000,000, due 31 January 2027.
+    private func storedDebt(installment: Decimal?, repeatsMonthly: Bool = true) async throws -> Debt {
         try await container.addDebt(DebtDraft(
             name: "Bank",
             remainingAmount: 1_000_000,
             dueDate: date(2027, 1, 31),
-            repeatsMonthly: true,
+            repeatsMonthly: repeatsMonthly,
             monthlyInstallment: installment
         ))
     }
@@ -81,6 +83,31 @@ import Testing
         #expect(!payment.canSave)
     }
 
+    @Test func paymentDateStartsTodayAndIsStored() async throws {
+        let debt = try await storedDebt(installment: 400_000)
+        let payment = container.makeDebtPaymentViewModel(debt: debt, language: .english)
+        #expect(payment.recordsHistory)
+        #expect(payment.paidAt == now)
+        #expect(payment.latestPaidAt == now)
+
+        payment.paidAt = try date(2026, 12, 20)
+        #expect(try await payment.save())
+
+        let stored = try await container.getDebtPayments(debtID: debt.id)
+        #expect(try stored.map(\.paidAt) == [date(2026, 12, 20)])
+        #expect(try stored.map(\.dueDate) == [date(2027, 1, 31)])
+    }
+
+    @Test func oneTimeDebtRecordsNoHistory() async throws {
+        let debt = try await storedDebt(installment: nil, repeatsMonthly: false)
+        let payment = container.makeDebtPaymentViewModel(debt: debt, language: .english)
+        #expect(!payment.recordsHistory)
+
+        #expect(try await payment.save())
+
+        #expect(try await container.getDebtPayments(debtID: debt.id).isEmpty)
+    }
+
     @Test func savingTwiceRecordsOnePayment() async throws {
         let payment = container.makeDebtPaymentViewModel(debt: try await storedDebt(installment: 400_000), language: .english)
 
@@ -93,5 +120,6 @@ import Testing
         #expect(results.count(where: { $0 }) == 1)
         #expect(!third)
         #expect(try await container.getDebts().total == 600_000)
+        #expect(try await container.getDebtPayments(debtID: payment.debt.id).count == 1)
     }
 }

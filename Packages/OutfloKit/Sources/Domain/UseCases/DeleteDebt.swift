@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// Deletes a debt.
+/// Deletes a debt and its payment history.
 public struct DeleteDebt: Sendable {
     private let debts: any DebtRepository
 

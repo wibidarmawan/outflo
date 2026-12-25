@@ -11,6 +11,8 @@ import Foundation
 public enum DomainError: Error, Equatable, Sendable {
     case missingAmount
     case invalidAmount
+    /// A day in the future where only today or earlier makes sense.
+    case invalidDate
     case missingName
     case duplicateCategoryName
     case notFound

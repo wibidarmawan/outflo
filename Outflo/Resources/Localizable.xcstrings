@@ -752,13 +752,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This debt is removed from the list and can't be restored."
+            "value" : "This debt and its payment history are removed and can't be restored."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utang ini hilang dari daftar dan tidak bisa dikembalikan."
+            "value" : "Utang ini dan riwayat pembayarannya dihapus dan tidak bisa dikembalikan."
           }
         }
       }
@@ -842,6 +842,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Daftar utang tidak mengubah saldo atau Ringkasan."
+          }
+        }
+      }
+    },
+    "debt.history.all %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See All (%lld)"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lihat semua (%lld)"
+          }
+        }
+      }
+    },
+    "debt.history.due %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due %@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jatuh tempo %@"
+          }
+        }
+      }
+    },
+    "debt.history.empty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No payments recorded yet."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada pembayaran tercatat."
+          }
+        }
+      }
+    },
+    "debt.history.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment history"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riwayat pembayaran"
+          }
+        }
+      }
+    },
+    "debt.history.total %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total %@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total %@"
           }
         }
       }
@@ -990,6 +1070,22 @@
         }
       }
     },
+    "debt.payment.date" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paid on"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibayar tanggal"
+          }
+        }
+      }
+    },
     "debt.payment.tooMuch" : {
       "localizations" : {
         "en" : {
@@ -1115,6 +1211,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit Utang"
+          }
+        }
+      }
+    },
+    "debt.undo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo Last Payment"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batalkan Pembayaran Terakhir"
+          }
+        }
+      }
+    },
+    "debt.undo.confirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batalkan"
+          }
+        }
+      }
+    },
+    "debt.undo.keep" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak"
+          }
+        }
+      }
+    },
+    "debt.undo.message %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The remaining debt goes back to %@."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sisa utang kembali menjadi %@."
+          }
+        }
+      }
+    },
+    "debt.undo.message %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The remaining debt goes back to %1$@, due %2$@."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sisa utang kembali menjadi %1$@, dan jatuh temponya %2$@."
+          }
+        }
+      }
+    },
+    "debt.undo.title %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo the payment of %@?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batalkan pembayaran %@?"
           }
         }
       }

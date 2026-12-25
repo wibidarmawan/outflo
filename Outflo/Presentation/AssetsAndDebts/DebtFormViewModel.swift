@@ -13,10 +13,19 @@ import Observation
 @Observable
 @MainActor
 final class DebtFormViewModel: Identifiable {
+    // MARK: - Constants
+
+    /// How many payments the form shows; the rest is one tap away.
+    static let shownPaymentCount = 3
+
     // MARK: - State
 
     /// The debt being edited; nil for a new one.
     let debt: Debt?
+    /// Every payment recorded on the debt, the last recorded first. Complete from the start, so the open form never grows.
+    let payments: [DebtPayment]
+    /// Decides day boundaries; the same calendar the use cases use.
+    let calendar: Calendar
     var name: String
     /// What is left to pay, as typed.
     var amountText: String
@@ -25,7 +34,7 @@ final class DebtFormViewModel: Identifiable {
     var repeatsMonthly: Bool
     /// The monthly installment as typed; empty means none, and a one-time debt ignores it.
     var installmentText: String
-    /// True from the first tap on Save or Delete; it stays true after a success, while the sheet closes.
+    /// True from the first tap on Save, Delete or Undo Last Payment; it stays true after a success, while the sheet closes.
     private(set) var isSaving = false
 
     /// What the form held when it opened, to notice changes.
@@ -34,29 +43,34 @@ final class DebtFormViewModel: Identifiable {
     @ObservationIgnored private let addDebt: AddDebt
     @ObservationIgnored private let updateDebt: UpdateDebt
     @ObservationIgnored private let deleteDebt: DeleteDebt
-    @ObservationIgnored private let calendar: Calendar
+    @ObservationIgnored private let undoLastDebtPayment: UndoLastDebtPayment
 
     // MARK: - Init
 
     /// Creates the view model; a new debt is due one month from now.
     /// - Parameters:
     ///   - debt: the debt to edit; nil adds one.
+    ///   - payments: the debt's payments, the last recorded first.
     ///   - language: decides the amounts' separators.
     ///   - calendar: the same calendar the use cases use.
     init(
         debt: Debt?,
+        payments: [DebtPayment],
         language: AppLanguage,
         addDebt: AddDebt,
         updateDebt: UpdateDebt,
         deleteDebt: DeleteDebt,
+        undoLastDebtPayment: UndoLastDebtPayment,
         calendar: Calendar,
         now: () -> Date
     ) {
         self.debt = debt
+        self.payments = payments
         self.language = language
         self.addDebt = addDebt
         self.updateDebt = updateDebt
         self.deleteDebt = deleteDebt
+        self.undoLastDebtPayment = undoLastDebtPayment
         self.calendar = calendar
         name = debt?.name ?? ""
         // A paid-off debt starts empty instead of with a 0 the owner would have to delete first.
@@ -84,6 +98,34 @@ final class DebtFormViewModel: Identifiable {
             return false
         }
         return !debt.isPaidOff && !hasChanges
+    }
+
+    /// The payments the form shows.
+    var recentPayments: [DebtPayment] {
+        Array(payments.prefix(Self.shownPaymentCount))
+    }
+
+    /// What all payments add up to.
+    var totalPaid: Decimal {
+        payments.reduce(0) { $0 + $1.amount }
+    }
+
+    /// True for a stored monthly debt or one with payments; the choice in the form doesn't count, so the section stays put.
+    var showsHistory: Bool {
+        debt?.repeatsMonthly == true || !payments.isEmpty
+    }
+
+    /// True when there is a payment to undo and no unsaved change, which undoing would ignore.
+    var canUndoPayment: Bool {
+        undoResult != nil && !isSaving && !hasChanges
+    }
+
+    /// The debt without its last payment; nil when nothing was paid.
+    var undoResult: Debt? {
+        guard let debt, let lastPayment = payments.first else {
+            return nil
+        }
+        return debt.undoing(lastPayment, calendar: calendar)
     }
 
     /// True for a changed field, also when it is now invalid.
@@ -153,6 +195,27 @@ final class DebtFormViewModel: Identifiable {
             } else {
                 try await addDebt(draft)
             }
+        } catch {
+            isSaving = false
+            throw error
+        }
+        return true
+    }
+
+    /// Takes back the last payment.
+    /// - Returns: false when it is already being taken back, so a second tap doesn't undo another one.
+    /// - Throws: `DomainError.notFound` when the debt or a payment on it is gone.
+    @discardableResult
+    func undoLastPayment() async throws -> Bool {
+        guard !isSaving else {
+            return false
+        }
+        guard canUndoPayment, let debt else {
+            throw DomainError.notFound
+        }
+        isSaving = true
+        do {
+            try await undoLastDebtPayment(debtID: debt.id)
         } catch {
             isSaving = false
             throw error

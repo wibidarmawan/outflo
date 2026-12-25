@@ -9,7 +9,7 @@ import Domain
 import Foundation
 import SwiftData
 
-/// Stores debts in SwiftData on its own serial model context.
+/// Stores debts and their payments in SwiftData on its own serial model context.
 @ModelActor
 public actor SwiftDataDebtRepository: DebtRepository {
     public func all() throws -> [Debt] {
@@ -20,12 +20,25 @@ public actor SwiftDataDebtRepository: DebtRepository {
         try model(id: id)?.entity
     }
 
+    public func payments(debtID: UUID) throws -> [DebtPayment] {
+        try paymentModels(debtID: debtID).map(\.entity)
+    }
+
     public func save(_ debt: Debt) throws {
-        if let existing = try model(id: debt.id) {
-            existing.update(from: debt)
-        } else {
-            modelContext.insert(DebtModel(debt))
-        }
+        try insertOrUpdate(debt)
+        try modelContext.commit()
+    }
+
+    public func save(_ debt: Debt, adding payment: DebtPayment) throws {
+        try insertOrUpdate(debt)
+        modelContext.insert(DebtPaymentModel(payment))
+        try modelContext.commit()
+    }
+
+    public func save(_ debt: Debt, removingPayment id: UUID) throws {
+        let removed = try modelContext.fetch(FetchDescriptor<DebtPaymentModel>(predicate: #Predicate { $0.id == id }))
+        try insertOrUpdate(debt)
+        removed.forEach(modelContext.delete)
         try modelContext.commit()
     }
 
@@ -33,8 +46,24 @@ public actor SwiftDataDebtRepository: DebtRepository {
         guard let existing = try model(id: id) else {
             return
         }
+        try paymentModels(debtID: id).forEach(modelContext.delete)
         modelContext.delete(existing)
         try modelContext.commit()
+    }
+
+    // MARK: - Helpers
+
+    /// Leaves the change pending, so the caller can commit it together with a payment.
+    private func insertOrUpdate(_ debt: Debt) throws {
+        if let existing = try model(id: debt.id) {
+            existing.update(from: debt)
+        } else {
+            modelContext.insert(DebtModel(debt))
+        }
+    }
+
+    private func paymentModels(debtID: UUID) throws -> [DebtPaymentModel] {
+        try modelContext.fetch(FetchDescriptor<DebtPaymentModel>(predicate: #Predicate { $0.debtID == debtID }))
     }
 
     private func model(id: UUID) throws -> DebtModel? {

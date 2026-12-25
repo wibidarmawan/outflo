@@ -68,7 +68,7 @@ struct DebtPaymentView: View {
         }
     }
 
-    /// What is left and when it is due; both follow the typed amount without motion.
+    /// What is left and when it is due; both follow the typed amount without motion. A monthly debt also asks when it was paid.
     private var resultSection: some View {
         Section {
             LabeledContent {
@@ -81,6 +81,11 @@ struct DebtPaymentView: View {
                     valueText(Text(verbatim: dueText))
                 } label: {
                     rowTitle(movesDueDate ? "debt.nextDueDate" : "debt.dueDate")
+                }
+            }
+            if viewModel.recordsHistory {
+                DatePicker(selection: $viewModel.paidAt, in: ...viewModel.latestPaidAt, displayedComponents: .date) {
+                    rowTitle("debt.payment.date")
                 }
             }
         }

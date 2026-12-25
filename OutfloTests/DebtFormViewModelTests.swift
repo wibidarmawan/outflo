@@ -53,6 +53,19 @@ import Testing
         return try await container.recordDebtPayment(id: debt.id, amount: debt.remainingAmount - remaining)
     }
 
+    /// The debt after `amounts` were paid one after the other, with its payments, the last first.
+    private func debtWithPayments(_ amounts: [Decimal]) async throws -> (debt: Debt, payments: [DebtPayment]) {
+        var debt = try await storedDebt()
+        for amount in amounts {
+            debt = try await container.recordDebtPayment(id: debt.id, amount: amount)
+        }
+        return (debt, try await container.getDebtPayments(debtID: debt.id))
+    }
+
+    private func makeForm(_ stored: (debt: Debt, payments: [DebtPayment])) -> DebtFormViewModel {
+        container.makeDebtFormViewModel(debt: stored.debt, payments: stored.payments, language: .english)
+    }
+
     // MARK: - New debt
 
     @Test func newDebtNeedsANameAndAnAmount() async throws {
@@ -178,6 +191,82 @@ import Testing
         #expect(try await reopening.save())
         #expect(try await container.getDebts().total == 500_000)
     }
+
+    // MARK: - Payment history
+
+    @Test func historyShowsTheLastThreeAndTheWholeTotal() async throws {
+        let form = makeForm(try await debtWithPayments([100_000, 200_000, 300_000, 400_000]))
+
+        #expect(form.payments.count == 4)
+        #expect(form.recentPayments.map(\.amount) == [400_000, 300_000, 200_000])
+        #expect(form.totalPaid == 1_000_000)
+    }
+
+    @Test func historyFollowsTheStoredDebt() async throws {
+        let monthly = makeForm(try await debtWithPayments([]))
+        #expect(monthly.showsHistory)
+        monthly.repeatsMonthly = false
+        #expect(monthly.showsHistory)
+
+        var once = try await debtWithPayments([])
+        once.debt.repeatsMonthly = false
+        let oneTime = makeForm(once)
+        #expect(!oneTime.showsHistory)
+        oneTime.repeatsMonthly = true
+        #expect(!oneTime.showsHistory)
+
+        var switched = try await debtWithPayments([100_000])
+        switched.debt.repeatsMonthly = false
+        #expect(makeForm(switched).showsHistory)
+
+        #expect(!container.makeDebtFormViewModel(debt: nil, language: .english).showsHistory)
+    }
+
+    @Test func undoNeedsAPaymentAndNoUnsavedChange() async throws {
+        #expect(!makeForm(try await debtWithPayments([])).canUndoPayment)
+
+        let form = makeForm(try await debtWithPayments([400_000]))
+        #expect(form.canUndoPayment)
+        form.name = "Bank"
+        #expect(!form.canUndoPayment)
+        form.name = "Pinjaman Bank"
+        #expect(form.canUndoPayment)
+    }
+
+    @Test func undoResultIsTheDebtBeforeThePayment() async throws {
+        let form = makeForm(try await debtWithPayments([400_000]))
+        #expect(form.undoResult?.remainingAmount == 4_500_000)
+        #expect(try form.undoResult?.dueDate == date(2027, 1, 20))
+        #expect(makeForm(try await debtWithPayments([])).undoResult == nil)
+    }
+
+    @Test func undoReopensAPaidOffDebt() async throws {
+        let form = makeForm(try await debtWithPayments([4_500_000]))
+        #expect(form.canUndoPayment)
+
+        #expect(try await form.undoLastPayment())
+
+        #expect(try await container.getDebts().total == 4_500_000)
+        #expect(try await container.getDebts().paidOff.isEmpty)
+    }
+
+    @Test func undoingTwiceRemovesOnePayment() async throws {
+        let stored = try await debtWithPayments([100_000, 200_000])
+        let form = makeForm(stored)
+
+        async let first = form.undoLastPayment()
+        async let second = form.undoLastPayment()
+        let results = try await [first, second]
+        // A third tap can land while the sheet is closing.
+        let third = try await form.undoLastPayment()
+
+        #expect(results.count(where: { $0 }) == 1)
+        #expect(!third)
+        #expect(try await container.getDebtPayments(debtID: stored.debt.id).map(\.amount) == [100_000])
+        #expect(try await container.getDebts().total == 4_400_000)
+    }
+
+    // MARK: - Delete
 
     @Test func deleteRemovesTheDebt() async throws {
         let form = container.makeDebtFormViewModel(debt: try await storedDebt(), language: .english)

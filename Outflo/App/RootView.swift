@@ -138,8 +138,8 @@ struct RootView: View {
     }
 
     /// Builds a debt sheet's ViewModel in the language chosen now; nil adds a debt.
-    private func makeDebtFormViewModel(debt: Debt?) -> DebtFormViewModel {
-        container.makeDebtFormViewModel(debt: debt, language: settingsStore.settings.language)
+    private func makeDebtFormViewModel(debt: Debt?, payments: [DebtPayment]) -> DebtFormViewModel {
+        container.makeDebtFormViewModel(debt: debt, payments: payments, language: settingsStore.settings.language)
     }
 
     /// Builds a payment's ViewModel in the language chosen now.

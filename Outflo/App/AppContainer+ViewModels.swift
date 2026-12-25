@@ -132,6 +132,7 @@ extension AppContainer {
     func makeAssetsAndDebtsViewModel(settingsStore: AppSettingsStore) -> AssetsAndDebtsViewModel {
         AssetsAndDebtsViewModel(
             getDebts: getDebts,
+            getDebtPayments: getDebtPayments,
             deleteDebt: deleteDebt,
             settingsStore: settingsStore,
             changes: StoreChangeSignal(),
@@ -143,14 +144,17 @@ extension AppContainer {
     /// The ViewModel of the sheet that adds or edits a debt.
     /// - Parameters:
     ///   - debt: the debt to edit; nil adds one.
+    ///   - payments: the debt's payments, the last recorded first.
     ///   - language: decides the amounts' separators.
-    func makeDebtFormViewModel(debt: Debt?, language: AppLanguage) -> DebtFormViewModel {
+    func makeDebtFormViewModel(debt: Debt?, payments: [DebtPayment] = [], language: AppLanguage) -> DebtFormViewModel {
         DebtFormViewModel(
             debt: debt,
+            payments: payments,
             language: language,
             addDebt: addDebt,
             updateDebt: updateDebt,
             deleteDebt: deleteDebt,
+            undoLastDebtPayment: undoLastDebtPayment,
             calendar: calendar,
             now: now
         )
@@ -159,7 +163,7 @@ extension AppContainer {
     /// The ViewModel that records a payment on a debt.
     /// - Parameter language: decides the amount's separators.
     func makeDebtPaymentViewModel(debt: Debt, language: AppLanguage) -> DebtPaymentViewModel {
-        DebtPaymentViewModel(debt: debt, language: language, recordDebtPayment: recordDebtPayment, calendar: calendar)
+        DebtPaymentViewModel(debt: debt, language: language, recordDebtPayment: recordDebtPayment, calendar: calendar, now: now)
     }
 
     /// The Wallets tab's ViewModel.

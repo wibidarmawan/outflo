@@ -63,6 +63,12 @@ import Testing
         UpdateDebt(debts: repository, calendar: calendar)
     }
 
+    /// Records payments on 25 December 2026, 09:00, or at `now`.
+    private func record(_ repository: FakeDebtRepository, now: Date? = nil) -> RecordDebtPayment {
+        let clock = now ?? date(2026, 12, 25, hour: 9)
+        return RecordDebtPayment(debts: repository, calendar: calendar, now: { clock })
+    }
+
     // MARK: - Overview
 
     @Test func overviewSortsByDueDateThenName() async throws {
@@ -206,12 +212,12 @@ import Testing
         #expect(await repository.all() == [debt])
     }
 
-    // MARK: - Pay and delete
+    // MARK: - Pay
 
     @Test func paymentIsStored() async throws {
         let debt = makeDebt(due: date(2027, 1, 31))
         let repository = FakeDebtRepository([debt])
-        let recordPayment = RecordDebtPayment(debts: repository, calendar: calendar)
+        let recordPayment = record(repository)
 
         let paid = try await recordPayment(id: debt.id, amount: 400_000)
 
@@ -226,6 +232,156 @@ import Testing
         }
         #expect(await repository.all() == [paid])
     }
+
+    // MARK: - Payment history
+
+    @Test func monthlyPaymentIsRecorded() async throws {
+        let debt = makeDebt(due: date(2026, 12, 20))
+        let repository = FakeDebtRepository([debt])
+
+        let paid = try await record(repository)(id: debt.id, amount: 400_000, paidAt: date(2026, 12, 19, hour: 21))
+
+        #expect(paid.remainingAmount == 600_000)
+        #expect(paid.dueDate == date(2027, 1, 20))
+        let payments = try await GetDebtPayments(debts: repository)(debtID: debt.id)
+        let payment = try #require(payments.first)
+        #expect(payments.count == 1)
+        #expect(payment.debtID == debt.id)
+        #expect(payment.amount == 400_000)
+        #expect(payment.paidAt == date(2026, 12, 19))
+        #expect(payment.dueDate == date(2026, 12, 20))
+        #expect(payment.nextDueDate == date(2027, 1, 20))
+        #expect(payment.recordedAt == date(2026, 12, 25, hour: 9))
+    }
+
+    @Test func paymentWithoutADateWasPaidToday() async throws {
+        let debt = makeDebt()
+        let repository = FakeDebtRepository([debt])
+
+        try await record(repository)(id: debt.id, amount: 400_000)
+
+        #expect(try await GetDebtPayments(debts: repository)(debtID: debt.id).map(\.paidAt) == [date(2026, 12, 25)])
+    }
+
+    @Test func oneTimePaymentLeavesNoHistory() async throws {
+        let debt = makeDebt(repeatsMonthly: false)
+        let repository = FakeDebtRepository([debt])
+
+        try await record(repository)(id: debt.id, amount: 400_000)
+
+        #expect(await repository.debt(id: debt.id)?.remainingAmount == 600_000)
+        #expect(try await GetDebtPayments(debts: repository)(debtID: debt.id).isEmpty)
+    }
+
+    @Test func futurePaymentDateThrows() async throws {
+        let debt = makeDebt()
+        let repository = FakeDebtRepository([debt])
+
+        await #expect(throws: DomainError.invalidDate) {
+            try await record(repository)(id: debt.id, amount: 400_000, paidAt: date(2026, 12, 26, hour: 0))
+        }
+        #expect(await repository.all() == [debt])
+        #expect(await repository.payments(debtID: debt.id).isEmpty)
+
+        try await record(repository)(id: debt.id, amount: 400_000, paidAt: date(2026, 12, 25, hour: 23))
+        #expect(await repository.payments(debtID: debt.id).count == 1)
+    }
+
+    @Test func lastRecordedComesFirst() async throws {
+        let debt = makeDebt()
+        let repository = FakeDebtRepository([debt])
+        let paidDays = [date(2026, 12, 10), date(2026, 12, 12), date(2026, 12, 1)]
+        for (index, paidAt) in paidDays.enumerated() {
+            try await record(repository, now: date(2026, 12, 25, hour: 9 + index))(id: debt.id, amount: 100_000, paidAt: paidAt)
+        }
+
+        let payments = try await GetDebtPayments(debts: repository)(debtID: debt.id)
+
+        #expect(payments.map(\.paidAt) == paidDays.reversed())
+    }
+
+    @Test func paymentsRecordedTogetherGoByDueDate() async throws {
+        let debt = makeDebt()
+        let repository = FakeDebtRepository([debt])
+        for _ in 1...3 {
+            try await record(repository)(id: debt.id, amount: 100_000)
+        }
+
+        let payments = try await GetDebtPayments(debts: repository)(debtID: debt.id)
+
+        #expect(payments.map(\.dueDate) == [date(2027, 3, 5), date(2027, 2, 5), date(2027, 1, 5)])
+    }
+
+    @Test func undoRemovesOnlyTheLastPayment() async throws {
+        let debt = makeDebt()
+        let repository = FakeDebtRepository([debt])
+        let undo = UndoLastDebtPayment(debts: repository, calendar: calendar)
+        let afterFirst = try await record(repository, now: date(2026, 12, 25, hour: 9))(id: debt.id, amount: 400_000)
+        let first = await repository.payments(debtID: debt.id)
+        try await record(repository, now: date(2026, 12, 25, hour: 10))(id: debt.id, amount: 600_000)
+
+        let undone = try await undo(debtID: debt.id)
+
+        #expect(undone == afterFirst)
+        #expect(await repository.all() == [afterFirst])
+        #expect(await repository.payments(debtID: debt.id) == first)
+
+        try await undo(debtID: debt.id)
+        #expect(await repository.all() == [debt])
+        await #expect(throws: DomainError.notFound) { try await undo(debtID: debt.id) }
+        await #expect(throws: DomainError.notFound) { try await undo(debtID: UUID()) }
+        #expect(await repository.all() == [debt])
+    }
+
+    /// Through `UpdateDebt`, which also changes the day of the month.
+    @Test func undoKeepsADateChosenInTheForm() async throws {
+        let debt = makeDebt(due: date(2026, 12, 20))
+        let repository = FakeDebtRepository([debt])
+        try await record(repository)(id: debt.id, amount: 400_000)
+        try await update(repository)(id: debt.id, draft: makeDraft(remaining: 600_000, due: date(2027, 1, 25)))
+
+        let undone = try await UndoLastDebtPayment(debts: repository, calendar: calendar)(debtID: debt.id)
+
+        #expect(undone.remainingAmount == 1_000_000)
+        #expect(undone.dueDate == date(2027, 1, 25))
+    }
+
+    /// Paying everything moves no date, so the next month can only be the owner's choice.
+    @Test func undoKeepsTheDateOfAReopenedDebt() async throws {
+        let debt = makeDebt(due: date(2026, 12, 20))
+        let repository = FakeDebtRepository([debt])
+        try await record(repository)(id: debt.id, amount: 1_000_000)
+        try await update(repository)(id: debt.id, draft: makeDraft(remaining: 500_000, due: date(2027, 1, 20)))
+
+        let undone = try await UndoLastDebtPayment(debts: repository, calendar: calendar)(debtID: debt.id)
+
+        #expect(undone.remainingAmount == 1_500_000)
+        #expect(undone.dueDate == date(2027, 1, 20))
+    }
+
+    /// 30 November leads to 30 December; the 31st is the owner's choice, although it is also that month's last day.
+    @Test func undoKeepsAMonthEndTheOwnerChose() async throws {
+        let debt = makeDebt(due: date(2026, 11, 30))
+        let repository = FakeDebtRepository([debt])
+        try await record(repository)(id: debt.id, amount: 400_000)
+        try await update(repository)(id: debt.id, draft: makeDraft(remaining: 600_000, due: date(2026, 12, 31)))
+
+        let undone = try await UndoLastDebtPayment(debts: repository, calendar: calendar)(debtID: debt.id)
+
+        #expect(undone.dueDate == date(2026, 12, 31))
+        #expect(undone.dueDay == 31)
+    }
+
+    @Test func editingTheRemainderAddsNoPayment() async throws {
+        let debt = makeDebt()
+        let repository = FakeDebtRepository([debt])
+
+        try await update(repository)(id: debt.id, draft: makeDraft(remaining: 0))
+
+        #expect(try await GetDebtPayments(debts: repository)(debtID: debt.id).isEmpty)
+    }
+
+    // MARK: - Delete
 
     @Test func deleteRemovesOnlyThatDebt() async throws {
         let debt = makeDebt()
@@ -266,7 +422,9 @@ import Testing
 
         let debts = FakeDebtRepository()
         let debt = try await add(debts)(makeDraft(due: today))
-        _ = try await RecordDebtPayment(debts: debts, calendar: calendar)(id: debt.id, amount: 100_000)
+        _ = try await record(debts)(id: debt.id, amount: 100_000)
+        _ = try await UndoLastDebtPayment(debts: debts, calendar: calendar)(debtID: debt.id)
+        _ = try await record(debts)(id: debt.id, amount: 100_000)
 
         #expect(try await getBalances() == balancesBefore)
         #expect(try await getSummary(monthContaining: today, kind: .expense) == summaryBefore)

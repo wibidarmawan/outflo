@@ -67,9 +67,7 @@ public extension Debt {
 
     /// Calendar days from `now` to the due day; negative once it has passed.
     func daysUntilDue(from now: Date, calendar: Calendar) -> Int {
-        let today = calendar.startOfDay(for: now)
-        let dueDayStart = calendar.startOfDay(for: dueDate)
-        return calendar.dateComponents([.day], from: today, to: dueDayStart).day ?? 0
+        CalendarDay.days(from: now, to: dueDate, calendar: calendar)
     }
 
     /// True from the day after the due day until the debt is paid off.
@@ -90,18 +88,25 @@ public extension Debt {
         }
         return paid
     }
+
+    /// Returns the debt as it was before `payment`. A due date the owner chose since then stays.
+    func undoing(_ payment: DebtPayment, calendar: Calendar) -> Debt {
+        var undone = self
+        undone.remainingAmount += payment.amount
+        if calendar.isDate(dueDate, inSameDayAs: payment.nextDueDate) {
+            undone.dueDate = payment.dueDate
+        }
+        return undone
+    }
 }
 
 // MARK: - Due date calculation
 
 /// Where due dates fall.
 enum DebtRules {
-    /// Far enough from midnight that the day is the same in every Indonesian time zone.
-    private static let dueHour = 12
-
     /// Returns 12:00 on the calendar day of `day`.
     static func dueDate(on day: Date, calendar: Calendar) -> Date {
-        calendar.date(bySettingHour: dueHour, minute: 0, second: 0, of: day) ?? day
+        CalendarDay.noon(on: day, calendar: calendar)
     }
 
     /// Returns the due date in the month after `dueDate`: on `dueDay`, or on the last day of a shorter month.
