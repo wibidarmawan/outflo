@@ -8,7 +8,7 @@
 import Domain
 import SwiftUI
 
-/// An amount whose digits roll when it changes, and fade into dots when the owner hides amounts.
+/// An amount with "Rp" whose digits roll when it changes, and fade into dots when the owner hides amounts.
 struct RollingAmount: View {
     // MARK: - Constants
 
@@ -29,7 +29,7 @@ struct RollingAmount: View {
     var body: some View {
         let language = AppLanguage(locale: locale)
         let mask = AmountMask(isHidden: hidesAmounts, language: language)
-        let text = Text(verbatim: mask.shown(MoneyFormatter.plain(amount, language: language)))
+        let text = Text(verbatim: mask.shown(MoneyFormatter.string(amount, language: language)))
         // Two views, so hiding fades instead of rolling the digits into the dots.
         ZStack(alignment: alignment) {
             if hidesAmounts {

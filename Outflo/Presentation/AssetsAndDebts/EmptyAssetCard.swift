@@ -7,16 +7,16 @@
 
 import SwiftUI
 
-/// Stands in for a type without items and opens its form. It is exactly as high as an item card whose texts take one line
+/// Stands in for a type without items and opens its form. It is exactly as high as an item row whose texts take one line
 /// each, so the first item takes its place without moving anything below.
 struct EmptyAssetCard: View {
     // MARK: - Constants
 
     /// Any text of one line; only its height counts.
     private static let sampleLine = "0"
-    /// Lets a long text shrink instead of making the card higher.
+    /// Lets a long text shrink instead of making the row higher.
     private static let minimumScale: CGFloat = 0.5
-    /// Stacked, the hint also gets the line an item card uses for its amount.
+    /// Stacked, the hint also gets the line an item row uses for its amount.
     private static let stackedHintLines = 2
 
     // MARK: - Properties
@@ -26,7 +26,7 @@ struct EmptyAssetCard: View {
     let titleKey: LocalizedStringKey
     /// Says what belongs here.
     let hintKey: LocalizedStringKey
-    /// Called when the owner taps the card.
+    /// Called when the owner taps the row.
     let action: @MainActor () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -49,7 +49,7 @@ struct EmptyAssetCard: View {
     // MARK: - Subviews
 
     private func content(isStacked: Bool) -> some View {
-        let layout = AssetCardLayout.layout(isStacked: isStacked)
+        let layout = AssetCardLayout.layout(isStacked: isStacked, alignment: .center)
         return layout {
             HStack(spacing: AssetCardLayout.spacing) {
                 KindIcon(symbolName: symbolName, size: AssetCardLayout.iconSize, tint: Color(.inkSecondary))

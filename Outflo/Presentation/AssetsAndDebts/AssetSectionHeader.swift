@@ -14,8 +14,6 @@ struct AssetSectionHeader: View {
 
     private static let spacing: CGFloat = 12
     private static let lineSpacing: CGFloat = 2
-    /// Extra space above every header but the first; the header's row adds it.
-    static let spaceAbove: CGFloat = 20
     /// Keeps a total's room free while there is none. As long as most totals, so the header wraps like it will with one.
     private static let typicalTotal: Decimal = 1_000_000
 

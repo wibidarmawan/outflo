@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// A card in the list that opens its form and swipes to delete.
+/// A row in the list that opens its form and swipes to delete.
 struct AssetRowButton<Card: View>: View {
     // MARK: - Properties
 

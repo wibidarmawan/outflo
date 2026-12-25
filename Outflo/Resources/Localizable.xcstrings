@@ -178,6 +178,38 @@
         }
       }
     },
+    "assets.group.collapsed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapsed"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tertutup"
+          }
+        }
+      }
+    },
+    "assets.group.expanded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terbuka"
+          }
+        }
+      }
+    },
     "assets.showAll %lld" : {
       "localizations" : {
         "en" : {

@@ -10,7 +10,7 @@ import Foundation
 import Testing
 @testable import Outflo
 
-/// Pins a debt card's second line in both languages, with today on 24 December 2026.
+/// Pins a debt row's second line in both languages, with today on 24 December 2026.
 @MainActor
 @Suite struct DebtDueTextTests {
     // MARK: - Fixtures
@@ -69,8 +69,8 @@ import Testing
     }
 
     @Test func installmentReplacesTheDaysLeft() throws {
-        #expect(try detail(due: date(2027, 1, 20), installment: 500_000, language: .indonesian) == "20 Jan 2027 · 500.000/bulan")
-        #expect(try detail(due: date(2027, 1, 20), installment: 500_000, language: .english) == "Jan 20, 2027 · 500,000/month")
+        #expect(try detail(due: date(2027, 1, 20), installment: 500_000, language: .indonesian) == "20 Jan 2027 · Rp500.000/bulan")
+        #expect(try detail(due: date(2027, 1, 20), installment: 500_000, language: .english) == "Jan 20, 2027 · Rp500,000/month")
     }
 
     @Test func hiddenInstallmentShowsDots() throws {

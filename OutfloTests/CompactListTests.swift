@@ -10,7 +10,7 @@ import Testing
 
 @MainActor
 @Suite struct CompactListTests {
-    /// Folding away a single card would only trade it for the row that shows it.
+    /// Folding away a single item would only trade it for the row that shows it.
     @Test(arguments: [(0, 0), (1, 0), (3, 0), (4, 0), (3, 3), (4, 4), (5, 4), (5, 5), (6, 5)])
     func shortListsShowEverything(_ total: Int, _ overdue: Int) {
         #expect(CompactList.collapsedCount(total: total, overdue: overdue) == nil)

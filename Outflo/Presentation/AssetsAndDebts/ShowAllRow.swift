@@ -12,14 +12,11 @@ struct ShowAllRow: View {
     // MARK: - Constants
 
     private static let spacing: CGFloat = 6
-    private static let tapSize: CGFloat = 44
-    /// The ground row's own insets add the rest of the tap area.
-    private static let minimumHeight = tapSize - 2 * GroundRowInset.vertical
     private static let openAngle = Angle.degrees(180)
 
     // MARK: - Properties
 
-    /// Every card of the list, hidden or not.
+    /// Every item of the list, hidden or not.
     let count: Int
     @Binding var isExpanded: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -41,7 +38,7 @@ struct ShowAllRow: View {
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Color.accentColor)
-            .frame(maxWidth: .infinity, minHeight: Self.minimumHeight, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: SectionCardLayout.buttonContentHeight, alignment: .leading)
             .contentShape(.rect)
         }
     }

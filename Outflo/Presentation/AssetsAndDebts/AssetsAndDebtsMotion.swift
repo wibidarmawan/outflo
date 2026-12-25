@@ -11,7 +11,7 @@ import SwiftUI
 enum AssetsAndDebtsMotion {
     private static let duration: TimeInterval = 0.34
 
-    /// Cards entering, leaving and moving, and amounts rolling; nil under Reduce Motion, where the list changes at once.
+    /// Rows entering, leaving and moving, and amounts rolling; nil under Reduce Motion, where the list changes at once.
     static func listChange(reduceMotion: Bool) -> Animation? {
         reduceMotion ? nil : .snappy(duration: duration)
     }
