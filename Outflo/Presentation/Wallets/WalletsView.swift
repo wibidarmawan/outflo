@@ -87,6 +87,7 @@ struct WalletsView: View {
         .environment(\.hidesAmounts, viewModel.hidesAmounts)
         .sheet(item: $addWalletViewModel) { addWalletViewModel in
             AddWalletView(viewModel: addWalletViewModel)
+                .limitedTextSize()
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else {

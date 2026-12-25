@@ -152,7 +152,7 @@ import Testing
         #expect(try await onlyStoredAsset().valueDate == date(2026, 12, 10))
     }
 
-    /// The card would otherwise claim that an old value is fresh.
+    /// The row would otherwise claim that an old value is fresh.
     @Test func renamingKeepsTheDate() async throws {
         let form = makeForm(try await stored())
         form.name = "Motor lama"

@@ -8,7 +8,7 @@
 import Domain
 import SwiftUI
 
-/// The Assets & Debts tab: the debts, the money owed to the owner and the fixed assets, with a card per item and the
+/// The Assets & Debts tab: the debts, the money owed to the owner and the fixed assets, with a card per type and the
 /// paid-off ones folded away.
 struct AssetsAndDebtsView: View {
     // MARK: - Types
@@ -34,7 +34,8 @@ struct AssetsAndDebtsView: View {
 
     /// A resolved string, not a key: the navigation bar keeps a key's old translation after an in-app language change.
     private static let titleKey = "tab.assetsAndDebts"
-    private static let cardSpacing: CGFloat = 10
+    /// The rows of a card touch; `sectionCardRow` leaves the space between two cards.
+    private static let rowSpacing: CGFloat = 0
 
     // MARK: - Properties
 
@@ -45,7 +46,7 @@ struct AssetsAndDebtsView: View {
     @State private var isHoldingList = false
     @State private var sheet: AssetSheet?
     @State private var pendingDeletion: AssetItem?
-    /// True while a long list shows every card; all are folded again at the next launch.
+    /// True while a long list shows every item; all are folded again at the next launch.
     @State private var showsAllDebts = false
     @State private var showsAllMoneyOwed = false
     @State private var showsAllFixedAssets = false
@@ -74,8 +75,8 @@ struct AssetsAndDebtsView: View {
                     }
                 }
                 .listStyle(.plain)
-                .listRowSpacing(Self.cardSpacing)
-                .listSectionSpacing(Self.cardSpacing)
+                .listRowSpacing(Self.rowSpacing)
+                .listSectionSpacing(Self.rowSpacing)
                 .groundBackground()
                 .onChange(of: showsAllDebts) {
                     if !showsAllDebts {
@@ -109,18 +110,21 @@ struct AssetsAndDebtsView: View {
         }
         .environment(\.hidesAmounts, viewModel.hidesAmounts)
         .sheet(item: $sheet, onDismiss: showOwnChange) { sheet in
-            switch sheet {
-            case .debtForm(let formViewModel):
-                DebtFormView(viewModel: formViewModel, makePaymentViewModel: sheets.makeDebtPayment)
-            case .debtPayment(let paymentViewModel):
-                DebtPaymentSheet(viewModel: paymentViewModel)
-            case .moneyOwedForm(let formViewModel):
-                MoneyOwedFormView(viewModel: formViewModel, makeReceiptViewModel: sheets.makeMoneyReceived)
-            case .moneyReceived(let receiptViewModel):
-                MoneyReceivedSheet(viewModel: receiptViewModel)
-            case .fixedAssetForm(let formViewModel):
-                FixedAssetFormView(viewModel: formViewModel)
+            Group {
+                switch sheet {
+                case .debtForm(let formViewModel):
+                    DebtFormView(viewModel: formViewModel, makePaymentViewModel: sheets.makeDebtPayment)
+                case .debtPayment(let paymentViewModel):
+                    DebtPaymentSheet(viewModel: paymentViewModel)
+                case .moneyOwedForm(let formViewModel):
+                    MoneyOwedFormView(viewModel: formViewModel, makeReceiptViewModel: sheets.makeMoneyReceived)
+                case .moneyReceived(let receiptViewModel):
+                    MoneyReceivedSheet(viewModel: receiptViewModel)
+                case .fixedAssetForm(let formViewModel):
+                    FixedAssetFormView(viewModel: formViewModel)
+                }
             }
+            .limitedTextSize()
         }
         .onChange(of: loadedContent, initial: true) {
             guard !isHoldingList else {
@@ -163,7 +167,7 @@ struct AssetsAndDebtsView: View {
 
     // MARK: - Rows
 
-    /// One section for every type, so a card can move between its neighbors, and the types below move with it, in a single movement.
+    /// One section for every type, so a row can move between its neighbors, and the types below move with it, in a single movement.
     private func rows(_ content: AssetsOverview) -> some View {
         Section {
             DebtRows(
@@ -199,8 +203,8 @@ struct AssetsAndDebtsView: View {
         }
     }
 
-    /// Scrolls to the "Show All" row of a list that has just been folded, if its cards took it off screen.
-    /// It runs after the change: while the cards are still there the row is on screen, and scrolling to it does nothing.
+    /// Scrolls to the "Show All" row of a list that has just been folded, if its rows took it off screen.
+    /// It runs after the change: while they are still there the row is on screen, and scrolling to it does nothing.
     private func keepShowAllRowOnScreen(of kind: AssetKind, proxy: ScrollViewProxy) {
         withAnimation(AssetsAndDebtsMotion.listChange(reduceMotion: reduceMotion)) {
             proxy.scrollTo(kind)
@@ -224,7 +228,7 @@ struct AssetsAndDebtsView: View {
         sheet = newSheet
     }
 
-    // Every sheet opens on the stored item. The card may still show the one from before a payment while a sheet closes,
+    // Every sheet opens on the stored item. The row may still show the one from before a payment while a sheet closes,
     // and saving a form filled with that would undo the payment.
 
     /// Opens the form once the debt's payments are read too, so nothing loads into the open sheet.

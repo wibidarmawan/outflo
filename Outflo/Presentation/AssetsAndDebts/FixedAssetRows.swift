@@ -8,16 +8,16 @@
 import Domain
 import SwiftUI
 
-/// The fixed assets' rows in the list: the header and the cards. Plain rows without a `Section`, like `DebtRows`.
+/// The fixed assets' card: the header and the assets. Plain rows without a `Section`, like `DebtRows`.
 /// Nothing is ever settled here: an asset that is sold or broken is deleted.
 struct FixedAssetRows: View {
     // MARK: - Properties
 
     let overview: FixedAssetOverview
     let calendar: Calendar
-    /// True while a long list shows every card.
+    /// True while a long list shows every item.
     @Binding var isExpanded: Bool
-    /// Called by the empty card.
+    /// Called by the empty row.
     let onAdd: @MainActor () -> Void
     let onOpen: @MainActor (FixedAsset) -> Void
     let onDelete: @MainActor (FixedAsset) -> Void
@@ -30,8 +30,7 @@ struct FixedAssetRows: View {
             totalKey: "fixedAssets.total",
             total: overview.isEmpty ? nil : overview.total
         )
-        .padding(.top, AssetSectionHeader.spaceAbove)
-        .groundRows()
+        .sectionCardRow(.top, spaceAbove: SectionCardLayout.spaceBetween)
         if overview.isEmpty {
             EmptyAssetCard(
                 symbolName: FixedAssetCard.symbolName,
@@ -39,24 +38,34 @@ struct FixedAssetRows: View {
                 hintKey: "fixedAssets.none.hint",
                 action: onAdd
             )
-            .cardRows()
+            .sectionCardRow(.bottom)
         }
         ForEach(shownAssets) { asset in
             AssetRowButton(onOpen: { onOpen(asset) }, onDelete: { onDelete(asset) }) {
                 FixedAssetCard(asset: asset, calendar: calendar)
             }
-            .cardRows()
+            .sectionCardRow(
+                SectionCardPosition(isLast: cardEnd == .items && asset.id == shownAssets.last?.id),
+                line: asset.id == shownAssets.first?.id ? .none : .name
+            )
         }
         if collapsedCount != nil {
             ShowAllRow(count: overview.assets.count, isExpanded: $isExpanded)
-                .groundRows()
+                .sectionCardRow(SectionCardPosition(isLast: cardEnd == .showAll), line: .content)
                 .id(AssetKind.fixedAssets)
         }
     }
 
+    // MARK: - Card
+
+    /// The row that rounds the card's bottom. A fixed asset is never paid off.
+    private var cardEnd: SectionCardEnd {
+        SectionCardEnd(canFold: collapsedCount != nil, settledCount: 0, showsSettled: false)
+    }
+
     // MARK: - Compact list
 
-    /// How many cards a folded list shows; nil when the list is too short to fold. An asset is never overdue.
+    /// How many items a folded list shows; nil when the list is too short to fold. An asset is never overdue.
     private var collapsedCount: Int? {
         CompactList.collapsedCount(total: overview.assets.count, overdue: 0)
     }

@@ -9,16 +9,18 @@ import SwiftUI
 
 /// The measures `AssetCard` and `EmptyAssetCard` share.
 enum AssetCardLayout {
-    static let iconSize: CGFloat = 46
+    /// The same as in Transactions.
+    static let iconSize: CGFloat = 32
     static let spacing: CGFloat = 12
     static let stackedSpacing: CGFloat = 6
     static let lineSpacing: CGFloat = 2
 
     /// Icon beside text, or above it at accessibility text sizes.
-    static func layout(isStacked: Bool) -> AnyLayout {
+    /// - Parameter alignment: how the icon and the text line up beside each other.
+    static func layout(isStacked: Bool, alignment: VerticalAlignment) -> AnyLayout {
         isStacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: stackedSpacing))
-            : AnyLayout(HStackLayout(spacing: spacing))
+            : AnyLayout(HStackLayout(alignment: alignment, spacing: spacing))
     }
 }
 
@@ -38,7 +40,7 @@ struct AssetCard<Detail: View>: View {
 
     var body: some View {
         let isStacked = dynamicTypeSize.isAccessibilitySize
-        let layout = AssetCardLayout.layout(isStacked: isStacked)
+        let layout = AssetCardLayout.layout(isStacked: isStacked, alignment: .top)
         layout {
             KindIcon(symbolName: symbolName, size: AssetCardLayout.iconSize)
                 .accessibilityHidden(true)
@@ -57,41 +59,31 @@ struct AssetCard<Detail: View>: View {
 
     // MARK: - Name and amount
 
+    /// The amount keeps its place at the top right: a long name wraps beside it. Only accessibility sizes stack them.
     @ViewBuilder
     private func nameAndAmount(isStacked: Bool) -> some View {
         if let amount {
             if isStacked {
-                stackedNameAndAmount(amount)
+                VStack(alignment: .leading, spacing: AssetCardLayout.lineSpacing) {
+                    nameText
+                    RollingAmount(amount: amount, alignment: .leading)
+                }
             } else {
-                // A long name keeps all its letters: the amount drops under it.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: AssetCardLayout.spacing) {
-                        nameText
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        RollingAmount(amount: amount)
-                            .layoutPriority(1)
-                    }
-                    stackedNameAndAmount(amount)
+                HStack(alignment: .firstTextBaseline, spacing: AssetCardLayout.spacing) {
+                    nameText
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    RollingAmount(amount: amount)
+                        .layoutPriority(1)
                 }
             }
         } else {
-            wrappingName
+            nameText
         }
     }
 
-    private func stackedNameAndAmount(_ amount: Decimal) -> some View {
-        VStack(alignment: .leading, spacing: AssetCardLayout.lineSpacing) {
-            wrappingName
-            RollingAmount(amount: amount, alignment: .leading)
-        }
-    }
-
-    private var wrappingName: some View {
-        nameText
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
+    /// Wraps instead of being cut.
     private var nameText: some View {
         Text(verbatim: name)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }

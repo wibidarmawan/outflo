@@ -18,7 +18,7 @@ final class AssetsAndDebtsViewModel {
 
     /// Every type, each in the order to show.
     private(set) var content = AssetsOverview.empty
-    /// False until every type has loaded once, so the empty cards do not flash.
+    /// False until every type has loaded once, so the empty rows do not flash.
     private(set) var hasLoaded = false
     /// The moment of the last load; due lines count from its day.
     private(set) var today: Date

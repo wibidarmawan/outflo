@@ -146,7 +146,7 @@ import Testing
         #expect(viewModel.content.fixedAssets.total == 24_000_000)
     }
 
-    /// The list would otherwise show an empty card for a type that couldn't be read.
+    /// The list would otherwise show an empty row for a type that couldn't be read.
     @Test func nothingLoadsUntilEveryTypeIsRead() async throws {
         _ = try await addDebt("Bank", remaining: 300_000)
         let viewModel = makeViewModel(

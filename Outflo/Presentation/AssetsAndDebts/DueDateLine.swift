@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// A card's second line when something is still owed: the date, after "Overdue" once it has passed.
+/// A row's second line when something is still owed: the date, after "Overdue" once it has passed.
 struct DueDateLine: View {
     // MARK: - Constants
 

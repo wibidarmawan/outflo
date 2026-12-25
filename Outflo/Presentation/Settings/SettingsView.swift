@@ -43,6 +43,7 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $isShowingShortcutSetup) {
             ShortcutSetupSheet()
+                .limitedTextSize()
         }
         .task(id: scenePhase) {
             guard scenePhase == .active else {

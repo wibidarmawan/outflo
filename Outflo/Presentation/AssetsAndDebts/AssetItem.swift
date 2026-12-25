@@ -8,7 +8,7 @@
 import Domain
 import SwiftUI
 
-/// One card of any type, for what the types share: asking before deleting.
+/// One item of any type, for what the types share: asking before deleting.
 enum AssetItem: Identifiable {
     case debt(Debt), moneyOwed(MoneyOwed), fixedAsset(FixedAsset)
 

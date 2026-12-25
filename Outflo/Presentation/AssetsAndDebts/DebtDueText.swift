@@ -8,7 +8,7 @@
 import Domain
 import Foundation
 
-/// A debt card's second line: when it is due, then the installment or how many days are left.
+/// A debt row's second line: when it is due, then the installment or how many days are left.
 enum DebtDueText {
     // MARK: - Constants
 
@@ -16,14 +16,14 @@ enum DebtDueText {
 
     // MARK: - Text
 
-    /// Returns "Jan 5, 2027 · in 12 days" or "Jan 20, 2027 · 500,000/month"; an overdue debt has no days left to name.
+    /// Returns "Jan 5, 2027 · in 12 days" or "Jan 20, 2027 · Rp500,000/month"; an overdue debt has no days left to name.
     static func detail(for debt: Debt, today: Date, calendar: Calendar, mask: AmountMask) -> String {
         line(for: debt, today: today, calendar: calendar, language: mask.language) { installment in
-            mask.shown(MoneyFormatter.plain(installment, language: mask.language))
+            mask.shown(MoneyFormatter.string(installment, language: mask.language))
         }
     }
 
-    /// Returns `detail` as VoiceOver reads it, with "Rp" in the installment.
+    /// Returns `detail` as VoiceOver reads it: a hidden installment is "Amount hidden" instead of dots.
     static func spokenDetail(for debt: Debt, today: Date, calendar: Calendar, mask: AmountMask) -> String {
         line(for: debt, today: today, calendar: calendar, language: mask.language) { installment in
             mask.spoken(MoneyFormatter.string(installment, language: mask.language))

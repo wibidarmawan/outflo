@@ -77,9 +77,11 @@ struct WalletDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $isAdjusting) {
             AdjustBalanceView(viewModel: viewModel)
+                .limitedTextSize()
         }
         .sheet(item: $formViewModel) { formViewModel in
             TransactionFormView(viewModel: formViewModel)
+                .limitedTextSize()
         }
         .alert(deletionTitle, isPresented: $isConfirmingDeletion) {
             Button("wallet.delete", role: .destructive) {

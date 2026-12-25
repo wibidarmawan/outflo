@@ -8,7 +8,7 @@
 import Domain
 import SwiftUI
 
-/// The rows of money owed to the owner: the header, the cards and the settled ones folded away. Plain rows without a
+/// The card of money owed to the owner: the header, the items and the settled ones folded away. Plain rows without a
 /// `Section`, like `DebtRows`.
 struct MoneyOwedRows: View {
     // MARK: - Properties
@@ -17,10 +17,10 @@ struct MoneyOwedRows: View {
     /// Decides what is overdue and how many days are left.
     let today: Date
     let calendar: Calendar
-    /// True while a long list shows every card.
+    /// True while a long list shows every item.
     @Binding var isExpanded: Bool
     @Binding var showsSettled: Bool
-    /// Called by the empty card.
+    /// Called by the empty row.
     let onAdd: @MainActor () -> Void
     let onOpen: @MainActor (MoneyOwed) -> Void
     /// Called by the Mark as Received swipe.
@@ -31,15 +31,14 @@ struct MoneyOwedRows: View {
 
     var body: some View {
         AssetSectionHeader(titleKey: "owed.title", totalKey: "owed.total", total: overview.isEmpty ? nil : overview.total)
-            .padding(.top, AssetSectionHeader.spaceAbove)
-            .groundRows()
+            .sectionCardRow(.top, spaceAbove: SectionCardLayout.spaceBetween)
         if overview.isEmpty {
             EmptyAssetCard(symbolName: MoneyOwedCard.symbolName, titleKey: "owed.none", hintKey: "owed.none.hint", action: onAdd)
-                .cardRows()
+                .sectionCardRow(.bottom)
         } else if overview.active.isEmpty {
             Text("owed.allPaid")
                 .foregroundStyle(Color(.inkSecondary))
-                .groundRows()
+                .sectionCardRow(.middle)
         }
         ForEach(shownItems) { moneyOwed in
             row(moneyOwed)
@@ -50,35 +49,48 @@ struct MoneyOwedRows: View {
                     // The app's blue, not green: green means money in.
                     .tint(.accentColor)
                 }
-                .cardRows()
+                .sectionCardRow(
+                    SectionCardPosition(isLast: cardEnd == .items && moneyOwed.id == shownItems.last?.id),
+                    line: moneyOwed.id == shownItems.first?.id ? .none : .name
+                )
         }
         if collapsedCount != nil {
             ShowAllRow(count: overview.active.count, isExpanded: $isExpanded)
-                .groundRows()
+                .sectionCardRow(SectionCardPosition(isLast: cardEnd == .showAll), line: .content)
                 .id(AssetKind.moneyOwed)
         }
         if !overview.settled.isEmpty {
-            SettledGroup(count: overview.settled.count, isExpanded: $showsSettled) {
+            SettledGroup(count: overview.settled.count, isLast: cardEnd == .settledLabel, isExpanded: $showsSettled) {
                 ForEach(overview.settled) { moneyOwed in
                     row(moneyOwed)
+                        .sectionCardRow(
+                            SectionCardPosition(isLast: cardEnd == .settledItems && moneyOwed.id == overview.settled.last?.id),
+                            line: .name
+                        )
                 }
             }
-            .cardRows()
         }
     }
 
     // MARK: - Subviews
 
-    /// A card that opens the form and swipes to delete.
+    /// A row that opens the form and swipes to delete.
     private func row(_ moneyOwed: MoneyOwed) -> some View {
         AssetRowButton(onOpen: { onOpen(moneyOwed) }, onDelete: { onDelete(moneyOwed) }) {
             MoneyOwedCard(moneyOwed: moneyOwed, today: today, calendar: calendar)
         }
     }
 
+    // MARK: - Card
+
+    /// The row that rounds the card's bottom.
+    private var cardEnd: SectionCardEnd {
+        SectionCardEnd(canFold: collapsedCount != nil, settledCount: overview.settled.count, showsSettled: showsSettled)
+    }
+
     // MARK: - Compact list
 
-    /// How many cards a folded list shows; nil when the list is too short to fold.
+    /// How many items a folded list shows; nil when the list is too short to fold.
     private var collapsedCount: Int? {
         CompactList.collapsedCount(
             total: overview.active.count,
