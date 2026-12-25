@@ -7,8 +7,9 @@
 
 import Domain
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// The Settings tab: language, theme, shortcut setup and the automation status.
+/// The Settings tab: language, theme, shortcut setup, the automation status and exporting data.
 struct SettingsView: View {
     // MARK: - Constants
 
@@ -20,6 +21,7 @@ struct SettingsView: View {
     // MARK: - Properties
 
     @Bindable var viewModel: SettingsViewModel
+    @Bindable var exportViewModel: ExportViewModel
     let makeCategorySettingsViewModel: () -> CategorySettingsViewModel
     @State private var isShowingShortcutSetup = false
     @Environment(\.scenePhase) private var scenePhase
@@ -34,6 +36,7 @@ struct SettingsView: View {
                     preferencesSection
                     categoriesSection
                     automationSection
+                    DataSection(viewModel: exportViewModel)
                 }
                 .surfaceRows()
             }
@@ -45,10 +48,21 @@ struct SettingsView: View {
             ShortcutSetupSheet()
                 .limitedTextSize()
         }
+        .fileExporter(
+            isPresented: $exportViewModel.isShowingExporter,
+            document: exportViewModel.document,
+            contentType: .json,
+            defaultFilename: exportViewModel.filename,
+            onCompletion: exportViewModel.finish
+        )
+        .alert("backup.export.failed", isPresented: $exportViewModel.isShowingFailure) {
+            Button("form.ok", role: .cancel) {}
+        }
         .task(id: scenePhase) {
             guard scenePhase == .active else {
                 return
             }
+            exportViewModel.load()
             await viewModel.load()
         }
     }

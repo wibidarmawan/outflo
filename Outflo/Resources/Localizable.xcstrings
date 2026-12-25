@@ -258,6 +258,86 @@
         }
       }
     },
+    "backup.export" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export Data"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ekspor data"
+          }
+        }
+      }
+    },
+    "backup.export.failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't export your data. Please try again."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data gagal diekspor. Coba lagi."
+          }
+        }
+      }
+    },
+    "backup.footer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file holds every record and notification text, without a password. Keep it somewhere safe."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File berisi semua catatan dan teks notifikasi, tanpa kata sandi. Simpan di tempat yang aman."
+          }
+        }
+      }
+    },
+    "backup.lastExported" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last exported"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terakhir diekspor"
+          }
+        }
+      }
+    },
+    "backup.neverExported" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never exported"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum pernah diekspor"
+          }
+        }
+      }
+    },
     "Body" : {
       "localizations" : {
         "en" : {
@@ -3863,6 +3943,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otomasi"
+          }
+        }
+      }
+    },
+    "settings.section.data" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
           }
         }
       }

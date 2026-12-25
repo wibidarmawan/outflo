@@ -28,6 +28,7 @@ struct RootView: View {
     @State private var assetsAndDebtsViewModel: AssetsAndDebtsViewModel
     @State private var walletsViewModel: WalletsViewModel
     @State private var settingsViewModel: SettingsViewModel
+    @State private var exportViewModel: ExportViewModel
     @State private var onboardingViewModel: OnboardingViewModel
     @State private var whatsNewViewModel: WhatsNewViewModel
     @Environment(\.scenePhase) private var scenePhase
@@ -44,6 +45,7 @@ struct RootView: View {
         _assetsAndDebtsViewModel = State(initialValue: container.makeAssetsAndDebtsViewModel(settingsStore: settingsStore))
         _walletsViewModel = State(initialValue: container.makeWalletsViewModel(settingsStore: settingsStore))
         _settingsViewModel = State(initialValue: container.makeSettingsViewModel(settingsStore: settingsStore))
+        _exportViewModel = State(initialValue: container.makeExportViewModel())
         _onboardingViewModel = State(initialValue: container.makeOnboardingViewModel(settingsStore: settingsStore))
         _whatsNewViewModel = State(
             initialValue: container.makeWhatsNewViewModel(settingsStore: settingsStore, language: settingsStore.settings.language)
@@ -87,6 +89,7 @@ struct RootView: View {
             Tab("tab.settings", systemImage: "gearshape", value: AppTab.settings) {
                 SettingsView(
                     viewModel: settingsViewModel,
+                    exportViewModel: exportViewModel,
                     makeCategorySettingsViewModel: makeCategorySettingsViewModel
                 )
             }

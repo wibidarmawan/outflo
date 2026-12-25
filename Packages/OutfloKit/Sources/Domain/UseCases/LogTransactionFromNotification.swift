@@ -27,7 +27,8 @@ public struct LogTransactionFromNotification: Sendable {
     private let genericReader: any GenericNotificationReading
     private let now: @Sendable () -> Date
     /// One notification at a time, so the duplicate check and category lookup see every earlier save.
-    private let queue = SerialQueue()
+    /// Shared with the other work that must not see a half-stored notification.
+    private let queue: SerialQueue
 
     /// Creates the use case.
     public init(
@@ -38,7 +39,8 @@ public struct LogTransactionFromNotification: Sendable {
         intakeStatus: any IntakeStatusRepository,
         bankParsers: [any BankNotificationParser],
         genericReader: any GenericNotificationReading,
-        now: @escaping @Sendable () -> Date
+        now: @escaping @Sendable () -> Date,
+        queue: SerialQueue = SerialQueue()
     ) {
         self.transactions = transactions
         self.categories = categories
@@ -48,6 +50,7 @@ public struct LogTransactionFromNotification: Sendable {
         self.bankParsers = bankParsers
         self.genericReader = genericReader
         self.now = now
+        self.queue = queue
     }
 
     /// Stores, flags or ignores `notification`, and records that a notification arrived.

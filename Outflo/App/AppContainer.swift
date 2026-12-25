@@ -20,6 +20,7 @@ final class AppContainer {
     static let shared = makeShared()
 
     private static let logger = Logger(subsystem: "com.wibisono.Outflo", category: "AppContainer")
+    private static let appVersionKey = "CFBundleShortVersionString"
 
     // MARK: - Properties
 
@@ -88,6 +89,9 @@ final class AppContainer {
     let addFixedAsset: AddFixedAsset
     let updateFixedAsset: UpdateFixedAsset
     let deleteFixedAsset: DeleteFixedAsset
+    let exportBackup: ExportBackup
+    let recordExport: RecordExport
+    let getBackupStatus: GetBackupStatus
 
     // MARK: - Init
 
@@ -116,6 +120,9 @@ final class AppContainer {
         let intakeStatus = UserDefaultsIntakeStatusRepository(defaults: defaults)
         let transferDismissals = UserDefaultsTransferDismissalRepository(defaults: defaults)
         let findTransferMatches = FindTransferMatches(transactions: transactions, dismissals: transferDismissals)
+        let exportHistory = UserDefaultsExportHistoryRepository(defaults: defaults)
+        // Intake and export share it, so a file never holds a half-stored notification.
+        let storeQueue = SerialQueue()
 
         self.storeFailed = storeFailed
         self.now = now
@@ -128,7 +135,8 @@ final class AppContainer {
             intakeStatus: intakeStatus,
             bankParsers: [BCANotificationParser()],
             genericReader: GenericNotificationReader(),
-            now: now
+            now: now,
+            queue: storeQueue
         )
         getPendingTransactions = GetPendingTransactions(transactions: transactions)
         getReviewCounts = GetReviewCounts(transactions: transactions)
@@ -195,6 +203,16 @@ final class AppContainer {
         addFixedAsset = AddFixedAsset(fixedAssets: fixedAssets, calendar: calendar, now: now)
         updateFixedAsset = UpdateFixedAsset(fixedAssets: fixedAssets, calendar: calendar, now: now)
         deleteFixedAsset = DeleteFixedAsset(fixedAssets: fixedAssets)
+        exportBackup = ExportBackup(
+            records: SwiftDataRecordsRepository(modelContainer: store),
+            dismissals: transferDismissals,
+            coder: JSONBackupCoder(),
+            queue: storeQueue,
+            appVersion: Bundle.main.object(forInfoDictionaryKey: Self.appVersionKey) as? String ?? "",
+            now: now
+        )
+        recordExport = RecordExport(history: exportHistory, now: now)
+        getBackupStatus = GetBackupStatus(history: exportHistory)
     }
 
     // MARK: - Intake

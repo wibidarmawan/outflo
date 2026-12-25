@@ -25,6 +25,18 @@ extension AppContainer {
         SettingsViewModel(settingsStore: settingsStore, getIntakeStatus: getIntakeStatus, storeFailed: storeFailed)
     }
 
+    /// The ViewModel behind Settings → Data.
+    func makeExportViewModel() -> ExportViewModel {
+        ExportViewModel(
+            exportBackup: exportBackup,
+            recordExport: recordExport,
+            getBackupStatus: getBackupStatus,
+            storeFailed: storeFailed,
+            calendar: calendar,
+            now: now
+        )
+    }
+
     /// The Settings → Categories screen's ViewModel.
     func makeCategorySettingsViewModel(language: AppLanguage) -> CategorySettingsViewModel {
         CategorySettingsViewModel(

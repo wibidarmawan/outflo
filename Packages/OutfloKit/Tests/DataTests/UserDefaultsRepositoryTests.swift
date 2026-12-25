@@ -118,4 +118,16 @@ import Testing
         )
         #expect(reloaded.dismissedPairs() == [pairA])
     }
+
+    @Test func exportDateSurvivesReload() throws {
+        let defaults = try makeDefaults()
+        let date = Date(timeIntervalSince1970: 1_800_000_000.5)
+        let repository = UserDefaultsExportHistoryRepository(defaults: defaults)
+        #expect(repository.lastExportedAt() == nil)
+
+        repository.recordExport(at: date)
+
+        #expect(UserDefaultsExportHistoryRepository(defaults: defaults).lastExportedAt() == date)
+        #expect(defaults.object(forKey: "outflo.backup.lastExportedAt") as? Date == date)
+    }
 }
