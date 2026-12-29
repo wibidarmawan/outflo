@@ -13,4 +13,6 @@ public protocol TransferDismissalRepository: Sendable {
     func dismissedPairs() -> Set<TransferPair>
     /// Records `pair` as dismissed.
     func dismiss(_ pair: TransferPair)
+    /// Forgets every dismissed pair and records `pairs` instead.
+    func replaceAll(with pairs: Set<TransferPair>)
 }

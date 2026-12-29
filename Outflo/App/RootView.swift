@@ -20,6 +20,8 @@ struct RootView: View {
     private let container: AppContainer
     private let settingsStore: AppSettingsStore
     @State private var selectedTab = AppTab.summary
+    /// Goes up after a restore, so every tab is built again at its root instead of showing a record that is gone.
+    @State private var tabsGeneration = 0
     @State private var rootViewModel: RootViewModel
     @State private var summaryViewModel: SummaryViewModel
     @State private var receiptScanViewModel: ReceiptScanViewModel
@@ -28,7 +30,11 @@ struct RootView: View {
     @State private var assetsAndDebtsViewModel: AssetsAndDebtsViewModel
     @State private var walletsViewModel: WalletsViewModel
     @State private var settingsViewModel: SettingsViewModel
+    @State private var exportViewModel: ExportViewModel
+    @State private var restoreViewModel: RestoreViewModel
     @State private var onboardingViewModel: OnboardingViewModel
+    /// Apart from the one Settings uses: a shared one would open its screens both here and over onboarding.
+    @State private var onboardingRestoreViewModel: RestoreViewModel
     @State private var whatsNewViewModel: WhatsNewViewModel
     @Environment(\.scenePhase) private var scenePhase
 
@@ -44,7 +50,10 @@ struct RootView: View {
         _assetsAndDebtsViewModel = State(initialValue: container.makeAssetsAndDebtsViewModel(settingsStore: settingsStore))
         _walletsViewModel = State(initialValue: container.makeWalletsViewModel(settingsStore: settingsStore))
         _settingsViewModel = State(initialValue: container.makeSettingsViewModel(settingsStore: settingsStore))
+        _exportViewModel = State(initialValue: container.makeExportViewModel())
+        _restoreViewModel = State(initialValue: container.makeRestoreViewModel(settingsStore: settingsStore))
         _onboardingViewModel = State(initialValue: container.makeOnboardingViewModel(settingsStore: settingsStore))
+        _onboardingRestoreViewModel = State(initialValue: container.makeRestoreViewModel(settingsStore: settingsStore))
         _whatsNewViewModel = State(
             initialValue: container.makeWhatsNewViewModel(settingsStore: settingsStore, language: settingsStore.settings.language)
         )
@@ -87,23 +96,33 @@ struct RootView: View {
             Tab("tab.settings", systemImage: "gearshape", value: AppTab.settings) {
                 SettingsView(
                     viewModel: settingsViewModel,
+                    exportViewModel: exportViewModel,
+                    restoreViewModel: restoreViewModel,
                     makeCategorySettingsViewModel: makeCategorySettingsViewModel
                 )
             }
         }
+        .id(tabsGeneration)
         .overlay {
             if receiptScanViewModel.isBusy {
                 ReceiptReadingOverlay()
             }
         }
         .fullScreenCover(isPresented: isShowingOnboarding) {
-            OnboardingView(viewModel: onboardingViewModel, makeAddWalletViewModel: makeAddWalletViewModel)
-                .appearance(settingsStore.settings)
+            OnboardingView(
+                viewModel: onboardingViewModel,
+                restoreViewModel: onboardingRestoreViewModel,
+                makeAddWalletViewModel: makeAddWalletViewModel,
+                onRestored: showRestoredData
+            )
+            .appearance(settingsStore.settings)
         }
         .fullScreenCover(isPresented: isShowingWhatsNew) {
             WhatsNewView(viewModel: whatsNewViewModel)
                 .appearance(settingsStore.settings)
         }
+        // Outside the tabs' id, so its messages stay while the tabs are built again.
+        .restoreFlow(viewModel: restoreViewModel, onRestored: showRestoredData)
         .appearance(settingsStore.settings)
         .task {
             await rootViewModel.observeStoreChanges()
@@ -112,12 +131,38 @@ struct RootView: View {
             guard scenePhase == .active else {
                 return
             }
-            await container.finishCategoryMigrationIfNeeded()
+            await settleData()
             await rootViewModel.refresh()
         }
         // Review isn't on screen to load itself; without this it would open on the last visit's queue.
         .task(id: rootViewModel.reviewCounts) {
             await reviewViewModel.load()
+        }
+    }
+
+    // MARK: - Actions
+
+    /// Returns every tab to its root and reloads what doesn't reload by itself; the selected tab stays.
+    private func showRestoredData() async {
+        tabsGeneration += 1
+        // Tries again when the restore couldn't keep the safety copy, so its row shows the right date.
+        await settleData()
+        exportViewModel.load()
+        await rootViewModel.refresh()
+        // The counts can be the same while the rows differ, and then the task on them doesn't run.
+        await reviewViewModel.load()
+    }
+
+    /// Settles an interrupted restore, then finishes the category migration unless one is still left to settle.
+    private func settleData() async {
+        let isSettled = await container.settleInterruptedRestore()
+        settingsStore.reload()
+        // After a crash the walkthrough opens before its restore is settled, so it still offers the steps that are done.
+        if settingsStore.settings.hasCompletedCategorySetup, !onboardingViewModel.isFinished {
+            onboardingViewModel.continueAfterRestore()
+        }
+        if isSettled {
+            await container.finishCategoryMigrationIfNeeded()
         }
     }
 

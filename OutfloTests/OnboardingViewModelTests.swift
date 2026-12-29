@@ -14,6 +14,16 @@ import Testing
 
 @MainActor
 @Suite struct OnboardingViewModelTests {
+    /// What the restored file holds: one category of the owner's, and none of the presets.
+    private static let fileBackup = Backup(
+        records: OutfloRecords(categories: [
+            Domain.Category(name: "Pets", origin: .user, colorKey: .pink, symbolName: "pawprint", kind: .expense),
+        ]),
+        dismissedTransferPairs: [],
+        exportedAt: Date(timeIntervalSince1970: 1_798_137_000),
+        appVersion: "0.9"
+    )
+
     private let store: ModelContainer
     private let defaults: UserDefaults
     private let container: AppContainer
@@ -31,15 +41,32 @@ import Testing
     private func makeViewModel(
         settingsStore: AppSettingsStore? = nil,
         applyCategoryPresets: ApplyCategoryPresets? = nil,
+        settleInterruptedRestore: @escaping @MainActor () async -> Bool = { true },
         storeFailed: Bool = false
     ) -> OnboardingViewModel {
         OnboardingViewModel(
             settingsStore: settingsStore ?? makeStore(),
             getWallets: container.getWallets,
             applyCategoryPresets: applyCategoryPresets ?? container.applyCategoryPresets,
+            settleInterruptedRestore: settleInterruptedRestore,
             requestBadgeAuthorization: {},
             storeFailed: storeFailed
         )
+    }
+
+    /// A folder of its own for one test's safety copies; the test removes it.
+    private func makeSafetyCopyDirectory() -> URL {
+        URL.temporaryDirectory.appending(path: "OnboardingViewModelTests-\(UUID().uuidString)")
+    }
+
+    /// Restores `fileBackup` on the empty phone, then reads the settings again like the app does.
+    private func restoreData(reloading settingsStore: AppSettingsStore) async throws {
+        let directory = makeSafetyCopyDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let restoringContainer = AppContainer(store: store, defaults: defaults, safetyCopyDirectory: directory)
+        let preview = try await restoringContainer.previewRestore(.checked(Self.fileBackup))
+        #expect(try await restoringContainer.restoreBackup(preview) == .restored)
+        settingsStore.reload()
     }
 
     @Test func startsAtHowItWorks() {
@@ -151,5 +178,157 @@ import Testing
         #expect(makeStore().settings.hasCompletedOnboarding)
         #expect(makeStore().settings.hasCompletedWalletSetup)
         #expect(makeStore().settings.hasCompletedCategorySetup)
+    }
+
+    // MARK: - After a restore
+
+    @Test func restoreLeavesTwoPages() async throws {
+        let settingsStore = makeStore()
+        let viewModel = makeViewModel(settingsStore: settingsStore)
+        #expect(viewModel.pages == OnboardingViewModel.Page.allCases)
+
+        try await restoreData(reloading: settingsStore)
+        viewModel.continueAfterRestore()
+
+        #expect(viewModel.pages == [.setUpAutomation, .badgePermission])
+        #expect(viewModel.page == .setUpAutomation)
+        #expect(viewModel.isFinished == false)
+    }
+
+    /// A crash after the data was replaced is settled when the walkthrough is already on screen.
+    @Test func restoreSettledAfterLaunchMovesOnFromASkippedPage() async throws {
+        let settingsStore = makeStore()
+        let viewModel = makeViewModel(settingsStore: settingsStore)
+        try await viewModel.next()
+        try await viewModel.next()
+        try await restoreData(reloading: settingsStore)
+        // Only `continueAfterRestore()` changes the pages, never the settings by themselves.
+        #expect(viewModel.pages == OnboardingViewModel.Page.allCases)
+        #expect(viewModel.page == .chooseCategories)
+
+        viewModel.continueAfterRestore()
+
+        #expect(viewModel.pages == [.setUpAutomation, .badgePermission])
+        #expect(viewModel.page == .setUpAutomation)
+    }
+
+    @Test func continuingAgainStaysOnTheLastPage() async throws {
+        let settingsStore = makeStore()
+        let viewModel = makeViewModel(settingsStore: settingsStore)
+        try await restoreData(reloading: settingsStore)
+        viewModel.continueAfterRestore()
+        try await viewModel.next()
+
+        viewModel.continueAfterRestore()
+
+        #expect(viewModel.page == .badgePermission)
+    }
+
+    @Test func reopeningAfterRestoreStartsAtAutomation() async throws {
+        try await restoreData(reloading: makeStore())
+
+        let viewModel = makeViewModel()
+
+        #expect(viewModel.pages == [.setUpAutomation, .badgePermission])
+        #expect(viewModel.page == .setUpAutomation)
+        #expect(viewModel.isFinished == false)
+    }
+
+    @Test func finishAfterRestoreAddsNoCategories() async throws {
+        let settingsStore = makeStore()
+        let viewModel = makeViewModel(settingsStore: settingsStore)
+        try await restoreData(reloading: settingsStore)
+        viewModel.continueAfterRestore()
+
+        try await viewModel.next()
+        try await viewModel.next()
+
+        #expect(viewModel.isFinished)
+        #expect(try await container.getCategories() == Self.fileBackup.records.categories)
+    }
+
+    @Test func skipAfterRestoreAddsNoCategories() async throws {
+        let settingsStore = makeStore()
+        let viewModel = makeViewModel(settingsStore: settingsStore)
+        try await restoreData(reloading: settingsStore)
+        viewModel.continueAfterRestore()
+
+        try await viewModel.skip()
+
+        #expect(viewModel.isFinished)
+        #expect(try await container.getCategories() == Self.fileBackup.records.categories)
+    }
+
+    @Test(arguments: [false, true])
+    func restoredSetupStaysDone(storeFailed: Bool) async throws {
+        try await restoreData(reloading: makeStore())
+        let viewModel = makeViewModel(storeFailed: storeFailed)
+
+        try await viewModel.skip()
+
+        #expect(makeStore().settings.hasCompletedOnboarding)
+        #expect(makeStore().settings.hasCompletedWalletSetup)
+        #expect(makeStore().settings.hasCompletedCategorySetup)
+        #expect(try await container.getCategories() == Self.fileBackup.records.categories)
+    }
+
+    /// The app died after the data was replaced; the owner skips before the launch has settled it.
+    @Test func skipBeforeACrashIsSettledAddsNoCategories() async throws {
+        let directory = makeSafetyCopyDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let emptyPhone = Backup(
+            records: OutfloRecords(), dismissedTransferPairs: [], exportedAt: Self.fileBackup.exportedAt, appVersion: "1.0"
+        )
+        let safetyCopies = FileSafetyCopyStore(directory: directory)
+        try safetyCopies.stage(JSONBackupCoder().encode(emptyPhone))
+        try await SwiftDataRecordsRepository(modelContainer: store).replaceAll(with: Self.fileBackup.records)
+        let crashedContainer = AppContainer(store: store, defaults: defaults, safetyCopyDirectory: directory)
+        let viewModel = makeViewModel(settleInterruptedRestore: crashedContainer.settleInterruptedRestore)
+
+        try await viewModel.skip()
+
+        #expect(viewModel.isFinished)
+        #expect(try await container.getCategories() == Self.fileBackup.records.categories)
+        #expect(makeStore().settings.hasCompletedWalletSetup)
+        #expect(makeStore().settings.hasCompletedCategorySetup)
+        #expect(try safetyCopies.staged() == nil)
+    }
+
+    /// Whether the data was restored is unknown then, so the category step is left for What's New.
+    @Test func skipWhileSettlingFailsLeavesTheCategoryStep() async throws {
+        let directory = makeSafetyCopyDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        // A copy from a newer Outflo can't be settled.
+        try FileSafetyCopyStore(directory: directory).stage(Data(#"{"app": "Outflo", "formatVersion": 2}"#.utf8))
+        let crashedContainer = AppContainer(store: store, defaults: defaults, safetyCopyDirectory: directory)
+        let viewModel = makeViewModel(settleInterruptedRestore: crashedContainer.settleInterruptedRestore)
+
+        try await viewModel.skip()
+
+        #expect(viewModel.isFinished)
+        #expect(try await container.getCategories().isEmpty)
+        #expect(makeStore().settings.hasCompletedOnboarding)
+        #expect(makeStore().settings.hasCompletedCategorySetup == false)
+    }
+
+    @Test func nextFromAPageThatIsGoneGoesToTheFirstOne() async throws {
+        let viewModel = makeViewModel()
+        viewModel.continueAfterRestore()
+        viewModel.page = .chooseCategories
+
+        try await viewModel.next()
+
+        #expect(viewModel.page == .setUpAutomation)
+        #expect(viewModel.isFinished == false)
+    }
+
+    /// The page on screen must not disappear while the walkthrough closes.
+    @Test func finishingKeepsThePages() async throws {
+        let viewModel = makeViewModel()
+
+        try await viewModel.skip()
+
+        #expect(viewModel.pages == OnboardingViewModel.Page.allCases)
+        #expect(viewModel.page == .howItWorks)
     }
 }

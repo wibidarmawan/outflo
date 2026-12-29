@@ -8,13 +8,20 @@
 import Foundation
 
 /// Runs async operations one at a time, in the order they were submitted.
-actor SerialQueue {
+public actor SerialQueue {
+    /// How many operations have been submitted, so a test can tell that one is waiting its turn.
+    private(set) var submittedCount = 0
     /// Finishes when the last submitted operation finishes.
     private var tail: Task<Void, Never>?
 
+    /// Creates an empty queue.
+    public init() {}
+
     /// Runs `operation` once every operation submitted before it has finished, even if this caller is cancelled.
+    /// `operation` must not run on this queue again: it would wait for itself forever.
     /// - Returns: what `operation` returns.
-    func run<Result: Sendable>(_ operation: @escaping @Sendable () async throws -> Result) async throws -> Result {
+    public func run<Result: Sendable>(_ operation: @escaping @Sendable () async throws -> Result) async throws -> Result {
+        submittedCount += 1
         let previous = tail
         let current = Task {
             await previous?.value

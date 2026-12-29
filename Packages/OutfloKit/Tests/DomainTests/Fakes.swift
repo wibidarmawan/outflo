@@ -62,6 +62,10 @@ actor FakeTransactionRepository: TransactionRepository {
         stored.removeAll { idSet.contains($0.id) }
     }
 
+    func replaceAll(with transactions: [Transaction]) {
+        stored = transactions
+    }
+
     func uncategorize(categoryID: UUID) {
         stored = stored.map { transaction in
             var updated = transaction
@@ -340,6 +344,10 @@ final class FakeTransferDismissalRepository: TransferDismissalRepository, @unche
     func dismiss(_ pair: TransferPair) {
         stored.insert(pair)
     }
+
+    func replaceAll(with pairs: Set<TransferPair>) {
+        stored = pairs
+    }
 }
 
 /// Parser that returns scripted outcomes keyed by body.
@@ -379,5 +387,209 @@ struct FakeReceiptTextRecognizer: ReceiptTextRecognizing {
     func rows(in image: Data) throws -> [String] {
         guard let rows = rowsByImage[image] else { throw UnknownImage() }
         return rows
+    }
+}
+
+/// In-memory records. Given a transaction store, its transactions live there, so other use cases can share them.
+actor FakeRecordsRepository: RecordsRepository {
+    private var stored: OutfloRecords
+    private let transactions: FakeTransactionRepository
+
+    init(_ records: OutfloRecords) {
+        stored = records
+        transactions = FakeTransactionRepository(records.transactions)
+    }
+
+    init(transactions: FakeTransactionRepository) {
+        stored = OutfloRecords()
+        self.transactions = transactions
+    }
+
+    func all() async -> OutfloRecords {
+        OutfloRecords(
+            transactions: await transactions.all(),
+            categories: stored.categories,
+            categoryRules: stored.categoryRules,
+            wallets: stored.wallets,
+            debts: stored.debts,
+            debtPayments: stored.debtPayments,
+            moneyOwed: stored.moneyOwed,
+            fixedAssets: stored.fixedAssets
+        )
+    }
+
+    func replaceAll(with records: OutfloRecords) async {
+        stored = records
+        await transactions.replaceAll(with: records.transactions)
+    }
+}
+
+/// A records store that runs a step before each call to `base`; a step that throws makes the call fail.
+struct InterceptedRecordsRepository: RecordsRepository {
+    let base: FakeRecordsRepository
+    var beforeReading: @Sendable () async throws -> Void = {}
+    var beforeReplacing: @Sendable () async throws -> Void = {}
+
+    func all() async throws -> OutfloRecords {
+        try await beforeReading()
+        return await base.all()
+    }
+
+    func replaceAll(with records: OutfloRecords) async throws {
+        try await beforeReplacing()
+        await base.replaceAll(with: records)
+    }
+}
+
+/// Keeps encoded backups in memory; tests use it from one task at a time.
+final class FakeBackupCoder: BackupCoding, @unchecked Sendable {
+    private var encoded: [Data: Backup] = [:]
+    private let readsBack: Backup?
+    private let decodingError: BackupError?
+
+    /// - Parameters:
+    ///   - readsBack: what every file decodes to, instead of what was encoded into it.
+    ///   - decodingError: what decoding any file throws.
+    init(readsBack: Backup? = nil, decodingError: BackupError? = nil) {
+        self.readsBack = readsBack
+        self.decodingError = decodingError
+    }
+
+    func encode(_ backup: Backup) -> Data {
+        let contents = Data(UUID().uuidString.utf8)
+        encoded[contents] = backup
+        return contents
+    }
+
+    func decode(_ contents: Data) throws -> Backup {
+        if let decodingError { throw decodingError }
+        guard let backup = readsBack ?? encoded[contents] else { throw BackupError.unreadable }
+        return backup
+    }
+}
+
+/// In-memory export history; tests use it from one task at a time.
+final class FakeExportHistoryRepository: ExportHistoryRepository, @unchecked Sendable {
+    private var exportedAt: Date?
+
+    func lastExportedAt() -> Date? { exportedAt }
+
+    func recordExport(at date: Date) {
+        exportedAt = date
+    }
+}
+
+/// In-memory safety copy; tests use it from one task at a time.
+final class FakeSafetyCopyStore: SafetyCopyStore, @unchecked Sendable {
+    struct Failure: Error {}
+
+    /// A call that can be made to fail.
+    enum Step {
+        case stage, readStaged, promote, discard
+    }
+
+    /// The calls that throw for now.
+    var failing: Set<Step> = []
+    /// Runs just before the staged copy replaces the current one.
+    var beforePromoting: () -> Void = {}
+    private var currentContents: Data?
+    private let currentSavedAt: Date?
+    private var stagedContents: Data?
+
+    init(current: Data? = nil, savedAt: Date? = nil, staged: Data? = nil) {
+        currentContents = current
+        currentSavedAt = savedAt
+        stagedContents = staged
+    }
+
+    func current() -> Data? { currentContents }
+
+    func savedAt() -> Date? { currentSavedAt }
+
+    func stage(_ contents: Data) throws {
+        guard !failing.contains(.stage) else {
+            // The worst case: it fails after writing a part.
+            stagedContents = Data()
+            throw Failure()
+        }
+        stagedContents = contents
+    }
+
+    func staged() throws -> Data? {
+        try check(.readStaged)
+        return stagedContents
+    }
+
+    func promoteStaged() throws {
+        try check(.promote)
+        guard let stagedContents else { throw CocoaError(.fileNoSuchFile) }
+        beforePromoting()
+        currentContents = stagedContents
+        self.stagedContents = nil
+    }
+
+    func discardStaged() throws {
+        try check(.discard)
+        stagedContents = nil
+    }
+
+    private func check(_ step: Step) throws {
+        guard !failing.contains(step) else { throw Failure() }
+    }
+}
+
+/// Holds whoever waits at it until the test opens it.
+actor Gate {
+    private var isOpen = false
+    private var isReached = false
+    private var held: [CheckedContinuation<Void, Never>] = []
+    private var watchers: [CheckedContinuation<Void, Never>] = []
+
+    /// Waits until the gate is open.
+    func pass() async {
+        isReached = true
+        watchers.forEach { $0.resume() }
+        watchers = []
+        guard !isOpen else { return }
+        await withCheckedContinuation { held.append($0) }
+    }
+
+    /// Waits until someone has arrived at the gate.
+    func waitUntilReached() async {
+        guard !isReached else { return }
+        await withCheckedContinuation { watchers.append($0) }
+    }
+
+    func open() {
+        isOpen = true
+        held.forEach { $0.resume() }
+        held = []
+    }
+}
+
+/// A transaction store whose `save` waits at `gate` before storing; every other call goes to `base`.
+struct GatedSaveTransactionRepository: TransactionRepository {
+    let base: FakeTransactionRepository
+    let gate: Gate
+
+    func all() async -> [Transaction] { await base.all() }
+    func transactions(from: Date, to: Date) async -> [Transaction] { await base.transactions(from: from, to: to) }
+    func transaction(id: UUID) async -> Transaction? { await base.transaction(id: id) }
+    func save(_ transaction: Transaction) async {
+        await gate.pass()
+        await base.save(transaction)
+    }
+    func saveAll(_ transactions: [Transaction]) async { await base.saveAll(transactions) }
+    func delete(id: UUID) async { await base.delete(id: id) }
+    func deleteAll(ids: [UUID]) async { await base.deleteAll(ids: ids) }
+    func uncategorize(categoryID: UUID) async { await base.uncategorize(categoryID: categoryID) }
+}
+
+/// Set once a piece of work has finished.
+actor CompletionFlag {
+    private(set) var isSet = false
+
+    func set() {
+        isSet = true
     }
 }

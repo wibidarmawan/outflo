@@ -33,6 +33,10 @@ public final class UserDefaultsTransferDismissalRepository: TransferDismissalRep
         guard pairs.insert(pair).inserted else {
             return
         }
+        replaceAll(with: pairs)
+    }
+
+    public func replaceAll(with pairs: Set<TransferPair>) {
         defaults.set(pairs.map(Self.encode), forKey: Key.dismissedTransferPairs)
     }
 
