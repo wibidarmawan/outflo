@@ -54,6 +54,7 @@ final class CategoryTransactionsViewModel {
     @ObservationIgnored private var categories: [Domain.Category] = []
 
     @ObservationIgnored private let scope: TransactionScope
+    @ObservationIgnored private let expectsFilter: Bool
     @ObservationIgnored private let getTransactions: GetTransactions
     @ObservationIgnored private let getCategories: GetCategories
     @ObservationIgnored private let getWallets: GetWallets
@@ -65,9 +66,12 @@ final class CategoryTransactionsViewModel {
     // MARK: - Init
 
     /// Creates the view model.
-    /// - Parameter calendar: decides which day a transaction belongs to.
+    /// - Parameters:
+    ///   - expectsFilter: whether the day is known to have several categories, so the filter button shows before the first load.
+    ///   - calendar: decides which day a transaction belongs to.
     init(
         scope: TransactionScope,
+        expectsFilter: Bool,
         getTransactions: GetTransactions,
         getCategories: GetCategories,
         getWallets: GetWallets,
@@ -76,6 +80,7 @@ final class CategoryTransactionsViewModel {
         calendar: Calendar = .current
     ) {
         self.scope = scope
+        self.expectsFilter = expectsFilter
         self.getTransactions = getTransactions
         self.getCategories = getCategories
         self.getWallets = getWallets
@@ -108,7 +113,10 @@ final class CategoryTransactionsViewModel {
 
     /// True for a day with a choice of categories. It stays true while one is hidden, or that one could not be shown again.
     var canFilter: Bool {
-        isDay && (categoryTotals.count > 1 || isFiltered)
+        guard hasLoaded else {
+            return isDay && expectsFilter
+        }
+        return isDay && (categoryTotals.count > 1 || isFiltered)
     }
 
     /// True while the transactions of `item`'s category are visible.

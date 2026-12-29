@@ -34,9 +34,10 @@ import Testing
         )
     }
 
-    private func makeViewModel(scope: TransactionScope) -> CategoryTransactionsViewModel {
+    private func makeViewModel(scope: TransactionScope, expectsFilter: Bool = false) -> CategoryTransactionsViewModel {
         CategoryTransactionsViewModel(
             scope: scope,
+            expectsFilter: expectsFilter,
             getTransactions: container.getTransactions,
             getCategories: container.getCategories,
             getWallets: container.getWallets,
@@ -238,6 +239,22 @@ import Testing
         viewModel.selectAll()
 
         #expect(viewModel.rows.map(\.transaction.amount) == [31_000])
+        #expect(!viewModel.canFilter)
+    }
+
+    @Test func filterButtonIsThereBeforeTheFirstLoad() {
+        let today = calendar.startOfDay(for: now)
+
+        #expect(makeViewModel(scope: .day(today, kind: .expense), expectsFilter: true).canFilter)
+        #expect(!makeViewModel(scope: .day(today, kind: .expense), expectsFilter: false).canFilter)
+    }
+
+    @Test func loadedCategoriesDecideOverTheExpectation() async throws {
+        try await logSpending("You spent IDR 7,500.00 at Groceries.", hoursAgo: 1)
+        let viewModel = makeViewModel(scope: .day(calendar.startOfDay(for: now), kind: .expense), expectsFilter: true)
+
+        await viewModel.load()
+
         #expect(!viewModel.canFilter)
     }
 

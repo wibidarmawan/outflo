@@ -68,7 +68,7 @@ struct RootView: View {
                     viewModel: summaryViewModel,
                     scanViewModel: receiptScanViewModel,
                     reviewCounts: rootViewModel.reviewCounts,
-                    makeTransactionsViewModel: container.makeCategoryTransactionsViewModel(scope:),
+                    makeTransactionsViewModel: container.makeCategoryTransactionsViewModel(scope:expectsFilter:),
                     makeFormViewModel: makeFormViewModel,
                     makeReviewView: makeReviewView
                 )

@@ -15,6 +15,8 @@ struct TransactionListRoute: Hashable {
     let title: String
     /// The calendar day the list zooms out of; nil for a slice, bar or row, which use the system push.
     let zoomSource: Date?
+    /// Whether a day has several categories. Its filter button must be there from the start, or iOS adds it only after the opening animation.
+    let expectsFilter: Bool
 }
 
 /// A screen pushed onto Summary.
@@ -60,7 +62,7 @@ struct SummaryView: View {
     /// Links a calendar day with the list that zooms out of it.
     @Namespace private var dayZoom
     private let reviewCounts: ReviewCounts
-    private let makeTransactionsViewModel: @MainActor (TransactionScope) -> CategoryTransactionsViewModel
+    private let makeTransactionsViewModel: @MainActor (TransactionScope, Bool) -> CategoryTransactionsViewModel
     private let makeFormViewModel: @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
     private let makeReviewView: @MainActor () -> ReviewView
     @Environment(\.locale) private var locale
@@ -71,14 +73,14 @@ struct SummaryView: View {
     /// - Parameters:
     ///   - scanViewModel: reads the receipts scanned from the + menu.
     ///   - reviewCounts: what waits in the Review queue now.
-    ///   - makeTransactionsViewModel: builds the ViewModel of a pushed transaction list.
+    ///   - makeTransactionsViewModel: builds the ViewModel of a pushed transaction list, from its scope and whether it expects a filter.
     ///   - makeFormViewModel: builds the ViewModel of the "+" sheet and of a drill-in row's edit sheet.
     ///   - makeReviewView: builds the Review screen its row opens.
     init(
         viewModel: SummaryViewModel,
         scanViewModel: ReceiptScanViewModel,
         reviewCounts: ReviewCounts,
-        makeTransactionsViewModel: @escaping @MainActor (TransactionScope) -> CategoryTransactionsViewModel,
+        makeTransactionsViewModel: @escaping @MainActor (TransactionScope, Bool) -> CategoryTransactionsViewModel,
         makeFormViewModel: @escaping @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel,
         makeReviewView: @escaping @MainActor () -> ReviewView
     ) {
@@ -251,7 +253,7 @@ struct SummaryView: View {
             VStack(spacing: Self.sectionSpacing) {
                 SummaryFigures(summary: summary, selectedKind: viewModel.summaryKind, onSelect: selectKind)
                 SpendingCalendar(summary: summary, monthStep: monthStep, zoomNamespace: dayZoom) { day in
-                    path.append(.transactions(route(forDay: day, kind: summary.kind, zoomSource: day)))
+                    path.append(.transactions(route(forDay: day, in: summary, zoomSource: day)))
                 }
                 .dynamicTypeSize(...Self.calendarMaximumTypeSize)
                 .padding(.horizontal, Self.screenMargin)
@@ -259,7 +261,7 @@ struct SummaryView: View {
                     summary: summary,
                     mode: chartModeBinding,
                     onSelectCategory: { path.append(.transactions(route(for: $0, in: summary))) },
-                    onSelectDay: { path.append(.transactions(route(forDay: $0, kind: summary.kind))) }
+                    onSelectDay: { path.append(.transactions(route(forDay: $0, in: summary))) }
                 )
             }
             // Runs only to and from an empty month; between two loaded months just the calendar slides.
@@ -415,7 +417,7 @@ struct SummaryView: View {
         switch route {
         case .transactions(let list):
             CategoryTransactionsView(
-                viewModel: makeTransactionsViewModel(list.scope),
+                viewModel: makeTransactionsViewModel(list.scope, list.expectsFilter),
                 title: list.title,
                 scope: list.scope,
                 makeFormViewModel: makeFormViewModel
@@ -432,15 +434,18 @@ struct SummaryView: View {
         TransactionListRoute(
             scope: .category(id: item.category?.id, monthStart: summary.monthStart, kind: summary.kind),
             title: CategoryDisplayName.name(for: item.category, language: AppLanguage(locale: locale)),
-            zoomSource: nil
+            zoomSource: nil,
+            expectsFilter: false
         )
     }
 
-    private func route(forDay day: Date, kind: CategoryKind, zoomSource: Date? = nil) -> TransactionListRoute {
-        TransactionListRoute(
-            scope: .day(day, kind: kind),
+    private func route(forDay day: Date, in summary: MonthlySummary, zoomSource: Date? = nil) -> TransactionListRoute {
+        let categoryCount = summary.days.first { $0.date == day }?.byCategory.count ?? 0
+        return TransactionListRoute(
+            scope: .day(day, kind: summary.kind),
             title: day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale)),
-            zoomSource: zoomSource
+            zoomSource: zoomSource,
+            expectsFilter: categoryCount > 1
         )
     }
 }
