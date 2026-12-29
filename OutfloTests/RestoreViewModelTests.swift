@@ -118,7 +118,7 @@ import Testing
         case .damaged:
             try makeFile(Data(#"{"app": "Outflo", "formatVersion": 1, "wal"#.utf8))
         case .newerVersion:
-            try makeFile(Data(#"{"app": "Outflo", "formatVersion": 2}"#.utf8))
+            try makeFile(Data(#"{"app": "Outflo", "formatVersion": 3}"#.utf8))
         case .missing:
             directory.appending(path: "missing.json")
         }

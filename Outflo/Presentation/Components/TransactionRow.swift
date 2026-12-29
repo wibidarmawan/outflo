@@ -30,6 +30,7 @@ struct TransactionRow: View {
     private static let adjustmentSymbol = "slider.horizontal.3"
     private static let beforeOpeningBalanceSymbol = "info.circle"
     private static let transferArrow = " → "
+    private static let deletedMoneyOwedKey = "moneyOwed.deleted"
     private static let plusSign = "+"
     /// The typographic minus (U+2212), which lines up with the plus sign in tabular digits.
     private static let minusSign = "\u{2212}"
@@ -47,6 +48,7 @@ struct TransactionRow: View {
     private let transaction: Domain.Transaction
     private let category: Domain.Category?
     private let wallets: [UUID: Wallet]
+    private let moneyOwedNames: [UUID: String]
     private let dateFormat: Date.FormatStyle
     private let headline: Headline
     private let isBeforeOpeningBalance: Bool
@@ -57,6 +59,7 @@ struct TransactionRow: View {
     /// Creates a row.
     /// - Parameters:
     ///   - wallets: every wallet by id, for the wallet name and a transfer's title; empty hides them.
+    ///   - moneyOwedNames: who owes by item id, for the title of a loan or repayment.
     ///   - dateFormat: `dayAndTime` by default; `timeOnly` under a day header.
     ///   - headline: `.category` by default; `.note` when the screen title already names the category.
     ///   - isBeforeOpeningBalance: true in a wallet's history when the wallet's balance leaves this transaction out.
@@ -64,6 +67,7 @@ struct TransactionRow: View {
         transaction: Domain.Transaction,
         category: Domain.Category?,
         wallets: [UUID: Wallet] = [:],
+        moneyOwedNames: [UUID: String] = [:],
         dateFormat: Date.FormatStyle = TransactionRow.dayAndTime,
         headline: Headline = .category,
         isBeforeOpeningBalance: Bool = false
@@ -71,6 +75,7 @@ struct TransactionRow: View {
         self.transaction = transaction
         self.category = category
         self.wallets = wallets
+        self.moneyOwedNames = moneyOwedNames
         self.dateFormat = dateFormat
         self.headline = headline
         self.isBeforeOpeningBalance = isBeforeOpeningBalance
@@ -211,7 +216,9 @@ struct TransactionRow: View {
         } else {
             switch transaction.kind {
             case .transfer:
-                Text(verbatim: Self.transferTitle(for: transaction, wallets: wallets, language: language))
+                Text(verbatim: Self.transferTitle(
+                    for: transaction, wallets: wallets, moneyOwedNames: moneyOwedNames, language: language
+                ))
             case .adjustment:
                 Text("transactions.adjustment")
             case .expense, .income, nil:
@@ -257,11 +264,20 @@ struct TransactionRow: View {
         }
     }
 
-    /// "BCA → GoPay", naming a missing wallet "No wallet".
-    static func transferTitle(for transaction: Domain.Transaction, wallets: [UUID: Wallet], language: AppLanguage) -> String {
-        let source = WalletDisplayName.name(for: transaction.walletID.flatMap { wallets[$0] }, language: language)
-        let destination = WalletDisplayName.name(for: transaction.destinationWalletID.flatMap { wallets[$0] }, language: language)
-        return source + transferArrow + destination
+    /// "BCA → GoPay", naming a missing wallet "No wallet"; a loan or repayment names the person on the other side.
+    static func transferTitle(
+        for transaction: Domain.Transaction,
+        wallets: [UUID: Wallet],
+        moneyOwedNames: [UUID: String],
+        language: AppLanguage
+    ) -> String {
+        func name(of walletID: UUID?) -> String {
+            guard walletID == nil, let moneyOwedID = transaction.moneyOwedID else {
+                return WalletDisplayName.name(for: walletID.flatMap { wallets[$0] }, language: language)
+            }
+            return moneyOwedNames[moneyOwedID] ?? Localizer.string(deletedMoneyOwedKey, language: language)
+        }
+        return name(of: transaction.walletID) + transferArrow + name(of: transaction.destinationWalletID)
     }
 
     /// The wallet shown under the amount, or after the date on a Review card; nil for a transfer, whose title already names both wallets, or an unknown wallet.

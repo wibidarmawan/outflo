@@ -21,11 +21,13 @@ public actor SwiftDataMoneyOwedRepository: MoneyOwedRepository {
     }
 
     public func save(_ moneyOwed: MoneyOwed) throws {
-        if let existing = try model(id: moneyOwed.id) {
-            existing.update(from: moneyOwed)
-        } else {
-            modelContext.insert(MoneyOwedModel(moneyOwed))
-        }
+        try stage(moneyOwed)
+        try modelContext.commit()
+    }
+
+    public func save(_ transaction: Domain.Transaction, with moneyOwed: MoneyOwed) throws {
+        try modelContext.stage(transaction)
+        try stage(moneyOwed)
         try modelContext.commit()
     }
 
@@ -38,6 +40,15 @@ public actor SwiftDataMoneyOwedRepository: MoneyOwedRepository {
     }
 
     // MARK: - Helpers
+
+    /// Inserts or updates `moneyOwed` in the context without saving.
+    private func stage(_ moneyOwed: MoneyOwed) throws {
+        if let existing = try model(id: moneyOwed.id) {
+            existing.update(from: moneyOwed)
+        } else {
+            modelContext.insert(MoneyOwedModel(moneyOwed))
+        }
+    }
 
     private func model(id: UUID) throws -> MoneyOwedModel? {
         var descriptor = FetchDescriptor<MoneyOwedModel>(predicate: #Predicate { $0.id == id })

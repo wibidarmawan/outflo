@@ -35,6 +35,7 @@ final class TransactionModel {
     var counterpartRawText: String?
     var pairedRawText: String?
     var pairedDate: Date?
+    var moneyOwedID: UUID?
 
     /// The stored value of a transaction whose kind is nil.
     private static let unknownKind = "unknown"
@@ -61,6 +62,7 @@ final class TransactionModel {
         counterpartRawText = entity.counterpartRawText
         pairedRawText = entity.pairedRawText
         pairedDate = entity.pairedDate
+        moneyOwedID = entity.moneyOwedID
     }
 
     /// Copies the editable fields of `entity` into this record.
@@ -81,6 +83,7 @@ final class TransactionModel {
         counterpartRawText = entity.counterpartRawText
         pairedRawText = entity.pairedRawText
         pairedDate = entity.pairedDate
+        moneyOwedID = entity.moneyOwedID
     }
 
     /// The Domain transaction. Unknown raw values fall back to the states that keep a row visible for review;
@@ -106,7 +109,8 @@ final class TransactionModel {
             possiblePromo: possiblePromo,
             counterpartRawText: counterpartRawText,
             pairedRawText: pairedRawText,
-            pairedDate: pairedDate
+            pairedDate: pairedDate,
+            moneyOwedID: moneyOwedID
         )
     }
 }

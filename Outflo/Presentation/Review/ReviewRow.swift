@@ -24,6 +24,8 @@ struct ReviewRow: View {
     let category: Domain.Category?
     /// Every wallet by id, for the wallet name and a transfer's title; empty hides them.
     let wallets: [UUID: Wallet]
+    /// Who owes by item id, for the title of a loan or repayment.
+    let moneyOwedNames: [UUID: String]
     /// True when the row should show the own-transfer prompt.
     var showsOwnTransferMark = false
     /// The least room worth sharing a line with an amount.
@@ -138,7 +140,9 @@ struct ReviewRow: View {
     private var title: some View {
         switch transaction.kind {
         case .transfer:
-            Text(verbatim: TransactionRow.transferTitle(for: transaction, wallets: wallets, language: language))
+            Text(verbatim: TransactionRow.transferTitle(
+                for: transaction, wallets: wallets, moneyOwedNames: moneyOwedNames, language: language
+            ))
         case .adjustment:
             Text("transactions.adjustment")
         case .expense, .income, nil:
@@ -173,7 +177,7 @@ struct ReviewRow: View {
             if transaction.kind == nil {
                 NeedsCheckLabel("review.chooseKind")
             }
-            if transaction.walletID == nil {
+            if transaction.isMissingWallet {
                 NeedsCheckLabel("review.noWallet")
             }
             if transaction.possibleDuplicate {

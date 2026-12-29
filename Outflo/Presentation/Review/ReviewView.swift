@@ -127,6 +127,7 @@ struct ReviewView: View {
         } message: { _ in
             Text("review.delete.message")
         }
+        .moneyOwedRefusalAlert(isPresented: $viewModel.isShowingDeleteRefusal)
         .alert("review.promos.delete.title", isPresented: $showingDeletePromosAlert) {
             Button("review.delete", role: .destructive) {
                 perform { await viewModel.deleteAllPromos() }
@@ -186,6 +187,7 @@ struct ReviewView: View {
             transaction: transaction,
             category: viewModel.category(for: transaction),
             wallets: viewModel.walletsByID,
+            moneyOwedNames: viewModel.moneyOwedNames,
             showsOwnTransferMark: showsOwnTransferMark
         )
         if viewModel.canEdit(transaction) {

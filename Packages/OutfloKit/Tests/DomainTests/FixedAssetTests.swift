@@ -197,7 +197,7 @@ import Testing
         )
         let getDebts = GetDebts(debts: FakeDebtRepository([debt]), calendar: calendar)
         let budi = MoneyOwed(name: "Budi", remainingAmount: 500_000, createdAt: today)
-        let getMoneyOwed = GetMoneyOwed(moneyOwed: FakeMoneyOwedRepository([budi]), calendar: calendar)
+        let getMoneyOwed = GetMoneyOwed(moneyOwed: FakeMoneyOwedRepository([budi]), transactions: FakeTransactionRepository(), calendar: calendar)
         let balancesBefore = try await getBalances()
         let summaryBefore = try await getSummary(monthContaining: today, kind: .expense)
         let debtsBefore = try await getDebts()

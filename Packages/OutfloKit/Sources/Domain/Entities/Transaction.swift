@@ -43,6 +43,8 @@ public struct Transaction: Equatable, Identifiable, Sendable {
     public var pairedRawText: String?
     /// The date of the notification in `pairedRawText`.
     public var pairedDate: Date?
+    /// The money owed item this transfer lends to or gets back from; the transfer then has one wallet only.
+    public var moneyOwedID: UUID?
 
     /// Creates a transaction.
     public init(
@@ -65,7 +67,8 @@ public struct Transaction: Equatable, Identifiable, Sendable {
         possiblePromo: Bool = false,
         counterpartRawText: String? = nil,
         pairedRawText: String? = nil,
-        pairedDate: Date? = nil
+        pairedDate: Date? = nil,
+        moneyOwedID: UUID? = nil
     ) {
         self.id = id
         self.amount = amount
@@ -87,6 +90,7 @@ public struct Transaction: Equatable, Identifiable, Sendable {
         self.counterpartRawText = counterpartRawText
         self.pairedRawText = pairedRawText
         self.pairedDate = pairedDate
+        self.moneyOwedID = moneyOwedID
     }
 }
 
@@ -106,6 +110,11 @@ public extension Transaction {
     /// False for an adjustment, which can only be deleted (spec 6.6); every other kind opens the form.
     var canBeEdited: Bool {
         kind != .adjustment
+    }
+
+    /// True when a wallet it needs is unknown; a repayment has only the receiving one.
+    var isMissingWallet: Bool {
+        walletID == nil && !(moneyOwedID != nil && destinationWalletID != nil)
     }
 
     /// True for an expense labeled as an account transfer, which may be a transfer between own wallets.
@@ -138,6 +147,16 @@ public extension Transaction {
     }
 }
 
+// MARK: - Money owed rules
+
+public extension Transaction {
+    /// How this transaction changes what is owed on the item `id`: up when lent, down when returned, else 0.
+    func moneyOwedEffect(on id: UUID) -> Decimal {
+        guard moneyOwedID == id, kind == .transfer, let amount else { return 0 }
+        return walletID != nil ? amount : -amount
+    }
+}
+
 // MARK: - Converting kinds
 
 public extension Transaction {
@@ -153,13 +172,20 @@ public extension Transaction {
         converted.categoryGuessed = false
         switch (kind, newKind) {
         case (.transfer, .income):
-            converted.walletID = destinationWalletID
+            converted.walletID = destinationWalletID ?? (moneyOwedID == nil ? nil : walletID)
             converted.destinationWalletID = nil
         case (.income, .transfer):
             converted.walletID = nil
             converted.destinationWalletID = walletID
+        case (.transfer, _):
+            // A loan or repayment has one wallet only; keep whichever it is.
+            converted.walletID = walletID ?? destinationWalletID
+            converted.destinationWalletID = nil
         default:
             converted.destinationWalletID = nil
+        }
+        if newKind != .transfer {
+            converted.moneyOwedID = nil
         }
         return converted
     }

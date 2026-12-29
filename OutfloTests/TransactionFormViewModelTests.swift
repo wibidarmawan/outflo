@@ -47,6 +47,14 @@ import Testing
         return try #require(stored.first { candidate in !pending.contains(candidate) })
     }
 
+    private func addPerson(_ name: String, owes amount: Decimal) async throws -> MoneyOwed {
+        try await container.addMoneyOwed(MoneyOwedDraft(name: name, remainingAmount: amount, dueDate: nil))
+    }
+
+    private func addWallet(_ name: String) async throws -> Wallet {
+        try await container.addWallet(preset: nil, name: name, balance: 1_000_000)
+    }
+
     // MARK: - Tests
 
     @Test func addRequiresAmountAndCategory() async throws {
@@ -322,6 +330,8 @@ import Testing
             updateTransaction: container.updateTransaction,
             addManualTransaction: container.addManualTransaction,
             addTransfer: container.addTransfer,
+            saveMoneyOwedTransfer: container.saveMoneyOwedTransfer,
+            getMoneyOwed: container.getMoneyOwed,
             confirmTransaction: container.confirmTransaction,
             getCategories: container.getCategories,
             getWallets: GetWallets(wallets: FailingWalletRepository()),
@@ -453,5 +463,130 @@ import Testing
         viewModel.wallet = bca
         viewModel.destinationWallet = arisan
         #expect(viewModel.walletsOpenedLater == [bca, arisan])
+    }
+
+    // MARK: - Loans and repayments
+
+    @Test func choosingAPersonClearsTheSameSideWallet() async throws {
+        let bca = try await addWallet("BCA")
+        let cash = try await addWallet("Cash")
+        let budi = try await addPerson("Budi", owes: 100_000)
+        let viewModel = makeViewModel(mode: .addTransfer)
+        await viewModel.load()
+        viewModel.wallet = bca
+        viewModel.destinationWallet = cash
+
+        viewModel.choose(.existing(id: budi.id), name: "Budi", side: .to)
+
+        #expect(viewModel.wallet == bca)
+        #expect(viewModel.destinationWallet == nil)
+        #expect(viewModel.partyChoice?.side == .to)
+    }
+
+    @Test func onlyOneSideCanBeAPerson() async throws {
+        let bca = try await addWallet("BCA")
+        let budi = try await addPerson("Budi", owes: 100_000)
+        let viewModel = makeViewModel(mode: .addTransfer)
+        await viewModel.load()
+
+        viewModel.choose(.existing(id: budi.id), name: "Budi", side: .to)
+        viewModel.choose(.existing(id: budi.id), name: "Budi", side: .from)
+        #expect(viewModel.partyChoice?.side == .from)
+
+        viewModel.wallet = bca
+        #expect(viewModel.partyChoice == nil)
+    }
+
+    @Test func returnLargerThanOwedDisablesSave() async throws {
+        let bca = try await addWallet("BCA")
+        let budi = try await addPerson("Budi", owes: 100_000)
+        let viewModel = makeViewModel(mode: .addTransfer)
+        await viewModel.load()
+        viewModel.choose(.existing(id: budi.id), name: "Budi", side: .from)
+        viewModel.destinationWallet = bca
+
+        viewModel.amountText = "100,001"
+        #expect(viewModel.exceededMoneyOwed?.name == "Budi")
+        #expect(!viewModel.canSave)
+
+        viewModel.amountText = "100,000"
+        #expect(viewModel.exceededMoneyOwed == nil)
+        #expect(viewModel.canSave)
+    }
+
+    @Test func savingWithANewPersonLinksTheTransfer() async throws {
+        let bca = try await addWallet("BCA")
+        let viewModel = makeViewModel(mode: .addTransfer)
+        await viewModel.load()
+        viewModel.amountText = "500,000"
+        viewModel.wallet = bca
+        #expect(!viewModel.canSave)
+        viewModel.choose(.new(name: "Sari"), name: "Sari", side: .to)
+
+        try await viewModel.save()
+
+        let overview = try await container.getMoneyOwed()
+        #expect(overview.active.map(\.name) == ["Sari"])
+        #expect(overview.total == 500_000)
+        let stored = try #require(try await container.getTransactions(monthContaining: now).first)
+        #expect(stored.moneyOwedID == overview.active.first?.id)
+        #expect(stored.destinationWalletID == nil)
+    }
+
+    @Test func openingALinkedRowShowsThePerson() async throws {
+        let bca = try await addWallet("BCA")
+        let budi = try await addPerson("Budi", owes: 100_000)
+        let back = try await container.saveMoneyOwedTransfer(
+            id: nil, amount: 100_000, date: now, note: nil,
+            party: .existing(id: budi.id), direction: .returned(toWalletID: bca.id)
+        )
+        let viewModel = makeViewModel(mode: .edit(back))
+
+        await viewModel.load()
+
+        #expect(viewModel.partyChoice == .init(side: .from, party: .existing(id: budi.id), name: "Budi"))
+        #expect(viewModel.destinationWallet == bca)
+        // What this row gave back is owed again while it is edited.
+        #expect(viewModel.parties(for: .from).map(\.remainingAmount) == [100_000])
+        #expect(viewModel.canSave)
+    }
+
+    @Test func switchingKindAndBackKeepsThePerson() async throws {
+        let bca = try await addWallet("BCA")
+        let budi = try await addPerson("Budi", owes: 100_000)
+        let back = try await container.saveMoneyOwedTransfer(
+            id: nil, amount: 100_000, date: now, note: nil,
+            party: .existing(id: budi.id), direction: .returned(toWalletID: bca.id)
+        )
+        let viewModel = makeViewModel(mode: .edit(back))
+        await viewModel.load()
+
+        viewModel.kind = .expense
+        viewModel.kind = .transfer
+
+        #expect(viewModel.partyChoice == .init(side: .from, party: .existing(id: budi.id), name: "Budi"))
+        #expect(viewModel.wallet == nil)
+        #expect(viewModel.destinationWallet == bca)
+        #expect(viewModel.canSave)
+    }
+
+    @Test func choosingAWalletInsteadOfThePersonRemovesTheLink() async throws {
+        let bca = try await addWallet("BCA")
+        let cash = try await addWallet("Cash")
+        let budi = try await addPerson("Budi", owes: 1)
+        let loan = try await container.saveMoneyOwedTransfer(
+            id: nil, amount: 500_000, date: now, note: nil,
+            party: .existing(id: budi.id), direction: .lent(fromWalletID: bca.id)
+        )
+        let viewModel = makeViewModel(mode: .edit(loan))
+        await viewModel.load()
+
+        viewModel.destinationWallet = cash
+        try await viewModel.save()
+
+        let stored = try #require(try await container.getTransactions(monthContaining: now).first)
+        #expect(stored.moneyOwedID == nil)
+        #expect(stored.destinationWalletID == cash.id)
+        #expect(try await container.getMoneyOwed().total == 1)
     }
 }

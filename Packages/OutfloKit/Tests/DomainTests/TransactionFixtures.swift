@@ -25,7 +25,8 @@ enum TransactionFixtures {
         destinationWalletID: UUID? = nil,
         source: TransactionSource = .notification,
         label: String? = nil,
-        categoryGuessed: Bool = false
+        categoryGuessed: Bool = false,
+        moneyOwedID: UUID? = nil
     ) -> Transaction {
         Transaction(
             amount: amount,
@@ -42,7 +43,8 @@ enum TransactionFixtures {
             walletID: walletID,
             destinationWalletID: destinationWalletID,
             label: label,
-            categoryGuessed: categoryGuessed
+            categoryGuessed: categoryGuessed,
+            moneyOwedID: moneyOwedID
         )
     }
 

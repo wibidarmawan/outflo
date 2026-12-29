@@ -97,7 +97,7 @@ import Testing
             "TransactionModel": [
                 "id", "amount", "date", "categoryID", "note", "status", "source", "parseResult", "rawText",
                 "possibleDuplicate", "createdAt", "kind", "walletID", "destinationWalletID", "label",
-                "categoryGuessed", "possiblePromo", "counterpartRawText", "pairedRawText", "pairedDate",
+                "categoryGuessed", "possiblePromo", "counterpartRawText", "pairedRawText", "pairedDate", "moneyOwedID",
             ],
             "CategoryModel": ["id", "name", "origin", "colorKey", "symbolName", "kind", "presetKey"],
             "CategoryRuleModel": ["id", "label", "kind", "categoryID"],

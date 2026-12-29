@@ -8,12 +8,14 @@
 import Domain
 import Foundation
 
-/// Version 1 of the backup file. Its property names are the file's keys, so they never change.
+/// The backup file, versions 1 and 2. Its property names are the file's keys, so they never change.
 struct BackupFileV1: Codable {
     /// Marks a file as Outflo's.
     static let appName = "Outflo"
-    /// The `formatVersion` of this layout.
-    static let version = 1
+    /// The `formatVersion` written now; 2 added a transaction's `moneyOwedID`.
+    static let version = 2
+    /// The oldest `formatVersion` this layout still reads.
+    static let oldestVersion = 1
 
     // MARK: - Properties
 
@@ -118,6 +120,7 @@ private extension BackupFileV1 {
         let counterpartRawText: String?
         let pairedRawText: String?
         let pairedDate: Date?
+        let moneyOwedID: UUID?
 
         init(_ entity: Transaction) {
             id = entity.id
@@ -140,6 +143,7 @@ private extension BackupFileV1 {
             counterpartRawText = entity.counterpartRawText
             pairedRawText = entity.pairedRawText
             pairedDate = entity.pairedDate
+            moneyOwedID = entity.moneyOwedID
         }
 
         func entity() throws -> Transaction {
@@ -163,7 +167,8 @@ private extension BackupFileV1 {
                 possiblePromo: possiblePromo,
                 counterpartRawText: counterpartRawText,
                 pairedRawText: pairedRawText,
-                pairedDate: pairedDate
+                pairedDate: pairedDate,
+                moneyOwedID: moneyOwedID
             )
         }
     }

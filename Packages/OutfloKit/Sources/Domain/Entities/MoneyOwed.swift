@@ -7,12 +7,12 @@
 
 import Foundation
 
-/// Money someone still has to pay back to the owner. No wallet, transaction or summary reads it.
+/// Money someone still has to pay back to the owner. Linked transfers change what is owed.
 public struct MoneyOwed: Equatable, Identifiable, Sendable {
     public let id: UUID
     /// Who owes it, or what it is for; two items may share a name.
     public var name: String
-    /// What is still owed, in rupiah; 0 means everything is back.
+    /// In the store: the amount recorded on the item. From use cases: what is still owed, linked transfers included.
     public var remainingAmount: Decimal
     /// 12:00 on the day it should be back; nil when no day was agreed.
     public var dueDate: Date?
@@ -31,6 +31,13 @@ public struct MoneyOwed: Equatable, Identifiable, Sendable {
 // MARK: - Rules
 
 public extension MoneyOwed {
+    /// Returns the item with `net` added to what is owed.
+    func adding(_ net: Decimal) -> MoneyOwed {
+        var added = self
+        added.remainingAmount += net
+        return added
+    }
+
     /// True when nothing is owed anymore.
     var isSettled: Bool {
         remainingAmount <= 0

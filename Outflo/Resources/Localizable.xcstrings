@@ -2063,6 +2063,38 @@
         }
       }
     },
+    "form.error.exceedsOwed %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ only owes %2$@."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sisa piutang %1$@ hanya %2$@."
+          }
+        }
+      }
+    },
+    "form.error.exceedsPending" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is more than is still owed. Another repayment may not be confirmed yet."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melebihi sisa piutang. Mungkin ada pengembalian lain yang belum dikonfirmasi."
+          }
+        }
+      }
+    },
     "form.error.receiptChanged" : {
       "localizations" : {
         "en" : {
@@ -2203,6 +2235,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
+          }
+        }
+      }
+    },
+    "form.party.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nama"
+          }
+        }
+      }
+    },
+    "form.party.new" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Person"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orang Baru"
           }
         }
       }
@@ -2638,6 +2702,55 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ jt"
+          }
+        }
+      }
+    },
+    "moneyOwed.belowZero.message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the repayment first, or raise the amount still owed in Assets & Debts."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus dulu transaksi pengembaliannya, atau naikkan sisanya di Aset & Utang."
+          }
+        }
+      }
+    },
+    "moneyOwed.belowZero.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This would leave less than nothing owed"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piutang akan jadi kurang dari nol"
+          }
+        }
+      }
+    },
+    "moneyOwed.deleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted money owed"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piutang terhapus"
           }
         }
       }

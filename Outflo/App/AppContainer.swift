@@ -63,6 +63,7 @@ final class AppContainer {
     let getWalletTransactions: GetWalletTransactions
     let adjustWalletBalance: AdjustWalletBalance
     let addTransfer: AddTransfer
+    let saveMoneyOwedTransfer: SaveMoneyOwedTransfer
     let readReceipt: ReadReceipt
     let findReceiptMatch: FindReceiptMatch
     let mergeReceipt: MergeReceipt
@@ -157,8 +158,8 @@ final class AppContainer {
             transactions: transactions,
             findTransferMatches: findTransferMatches
         )
-        updateTransaction = UpdateTransaction(transactions: transactions, categories: categories)
-        deleteTransaction = DeleteTransaction(transactions: transactions)
+        updateTransaction = UpdateTransaction(transactions: transactions, categories: categories, moneyOwed: moneyOwed)
+        deleteTransaction = DeleteTransaction(transactions: transactions, moneyOwed: moneyOwed)
         addManualTransaction = AddManualTransaction(transactions: transactions, categories: categories, now: now)
         getTransactions = GetTransactions(transactions: transactions, calendar: calendar)
         getCategories = GetCategories(categories: categories)
@@ -184,6 +185,7 @@ final class AppContainer {
         getWalletTransactions = GetWalletTransactions(transactions: transactions)
         adjustWalletBalance = AdjustWalletBalance(wallets: wallets, transactions: transactions, now: now)
         addTransfer = AddTransfer(transactions: transactions, wallets: wallets, now: now)
+        saveMoneyOwedTransfer = SaveMoneyOwedTransfer(transactions: transactions, moneyOwed: moneyOwed, wallets: wallets, now: now)
         readReceipt = ReadReceipt(
             recognizer: receiptTextRecognizer,
             extract: ExtractReceipt(calendar: calendar, now: now),
@@ -206,10 +208,10 @@ final class AppContainer {
         getDebtPayments = GetDebtPayments(debts: debts)
         undoLastDebtPayment = UndoLastDebtPayment(debts: debts, calendar: calendar)
         deleteDebt = DeleteDebt(debts: debts)
-        getMoneyOwed = GetMoneyOwed(moneyOwed: moneyOwed, calendar: calendar)
+        getMoneyOwed = GetMoneyOwed(moneyOwed: moneyOwed, transactions: transactions, calendar: calendar)
         addMoneyOwed = AddMoneyOwed(moneyOwed: moneyOwed, calendar: calendar, now: now)
-        updateMoneyOwed = UpdateMoneyOwed(moneyOwed: moneyOwed, calendar: calendar)
-        recordMoneyReceived = RecordMoneyReceived(moneyOwed: moneyOwed)
+        updateMoneyOwed = UpdateMoneyOwed(moneyOwed: moneyOwed, transactions: transactions, calendar: calendar)
+        recordMoneyReceived = RecordMoneyReceived(moneyOwed: moneyOwed, transactions: transactions)
         deleteMoneyOwed = DeleteMoneyOwed(moneyOwed: moneyOwed)
         getFixedAssets = GetFixedAssets(fixedAssets: fixedAssets)
         addFixedAsset = AddFixedAsset(fixedAssets: fixedAssets, calendar: calendar, now: now)

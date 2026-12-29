@@ -210,9 +210,12 @@ actor FakeDebtRepository: DebtRepository {
 /// In-memory store of money owed to the owner.
 actor FakeMoneyOwedRepository: MoneyOwedRepository {
     private var stored: [MoneyOwed]
+    /// Receives the rows saved together with an item.
+    private let transactions: FakeTransactionRepository?
 
-    init(_ moneyOwed: [MoneyOwed] = []) {
+    init(_ moneyOwed: [MoneyOwed] = [], transactions: FakeTransactionRepository? = nil) {
         stored = moneyOwed
+        self.transactions = transactions
     }
 
     func all() -> [MoneyOwed] { stored }
@@ -227,6 +230,11 @@ actor FakeMoneyOwedRepository: MoneyOwedRepository {
         } else {
             stored.append(moneyOwed)
         }
+    }
+
+    func save(_ transaction: Domain.Transaction, with moneyOwed: MoneyOwed) async {
+        await transactions?.save(transaction)
+        save(moneyOwed)
     }
 
     func delete(id: UUID) {

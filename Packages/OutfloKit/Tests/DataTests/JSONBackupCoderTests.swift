@@ -35,9 +35,10 @@ struct JSONBackupCoderTests {
         #expect(try coder.decode(Foundation.Data(Self.versionOne.utf8)) == Self.versionOneBackup)
     }
 
-    @Test func writesVersionOne() throws {
+    @Test func writesVersionTwoWithTheSameKeys() throws {
         let written = try Self.object(from: coder.encode(Self.versionOneBackup))
-        let expected = try Self.object(from: Foundation.Data(Self.versionOne.utf8))
+        var expected = try Self.object(from: Foundation.Data(Self.versionOne.utf8))
+        expected["formatVersion"] = 2
 
         #expect(NSDictionary(dictionary: written) == NSDictionary(dictionary: expected))
     }
@@ -82,8 +83,19 @@ struct JSONBackupCoderTests {
         #expect(throws: BackupError.unreadable) { try coder.decode(contents) }
     }
 
+    /// An item with linked loans can store less than zero.
+    @Test func negativeRecordedAmountRoundTrips() throws {
+        let item = MoneyOwed(name: "Budi", remainingAmount: -500_000, createdAt: Date(timeIntervalSinceReferenceDate: 788_000_000))
+        let backup = Backup(
+            records: OutfloRecords(moneyOwed: [item]), dismissedTransferPairs: [],
+            exportedAt: item.createdAt, appVersion: "1.0"
+        )
+
+        #expect(try coder.decode(coder.encode(backup)) == backup)
+    }
+
     @Test func refusesNewerVersion() {
-        let contents = Foundation.Data(#"{"app":"Outflo","formatVersion":2}"#.utf8)
+        let contents = Foundation.Data(#"{"app":"Outflo","formatVersion":3}"#.utf8)
 
         #expect(throws: BackupError.newerVersion) { try coder.decode(contents) }
     }
@@ -108,8 +120,8 @@ enum UnreadableFile: CaseIterable {
         case .notJSON: "not json"
         case .emptyObject: "{}"
         case .otherApp: replacing(#""app": "Outflo""#, with: #""app": "Other""#)
-        case .otherAppWithNewerVersion: #"{"app":"Other","formatVersion":2}"#
-        case .missingApp: #"{"formatVersion":2}"#
+        case .otherAppWithNewerVersion: #"{"app":"Other","formatVersion":3}"#
+        case .missingApp: #"{"formatVersion":3}"#
         case .versionZero: replacing(#""formatVersion": 1"#, with: #""formatVersion": 0"#)
         case .cutInHalf: try halfOfAnExport()
         case .amountWithLetters: replacing(#""amount": "31000.5""#, with: #""amount": "12abc""#)

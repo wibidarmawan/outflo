@@ -102,6 +102,7 @@ extension AppContainer {
             deletePendingPromos: deletePendingPromos,
             getCategories: getCategories,
             getWallets: getWallets,
+            getMoneyOwed: getMoneyOwed,
             updateBadge: { count in await BadgeUpdater().refresh(pendingCount: count) },
             getReviewCounts: getReviewCounts,
             changes: StoreChangeSignal()
@@ -115,6 +116,7 @@ extension AppContainer {
             deleteTransaction: deleteTransaction,
             getCategories: getCategories,
             getWallets: getWallets,
+            getMoneyOwed: getMoneyOwed,
             changes: StoreChangeSignal(),
             calendar: calendar,
             now: now
@@ -130,6 +132,8 @@ extension AppContainer {
             updateTransaction: updateTransaction,
             addManualTransaction: addManualTransaction,
             addTransfer: addTransfer,
+            saveMoneyOwedTransfer: saveMoneyOwedTransfer,
+            getMoneyOwed: getMoneyOwed,
             confirmTransaction: confirmTransaction,
             getCategories: getCategories,
             getWallets: getWallets,
@@ -256,6 +260,7 @@ extension AppContainer {
             getWalletTransactions: getWalletTransactions,
             getCategories: getCategories,
             getWallets: getWallets,
+            getMoneyOwed: getMoneyOwed,
             adjustWalletBalance: adjustWalletBalance,
             renameWallet: renameWallet,
             updateWalletSourceApps: updateWalletSourceApps,

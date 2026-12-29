@@ -100,6 +100,7 @@ struct TransactionsView: View {
             } message: { _ in
                 Text("review.delete.message")
             }
+            .moneyOwedRefusalAlert(isPresented: $viewModel.isShowingDeleteRefusal)
             .navigationDestination(isPresented: $isShowingReview) {
                 makeReviewView()
             }
@@ -175,6 +176,7 @@ struct TransactionsView: View {
             transaction: transaction,
             category: viewModel.category(for: transaction),
             wallets: viewModel.walletsByID,
+            moneyOwedNames: viewModel.moneyOwedNames,
             dateFormat: TransactionRow.timeOnly
         )
         if viewModel.canEdit(transaction) {

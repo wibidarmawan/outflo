@@ -7,13 +7,15 @@
 
 import Foundation
 
-/// Records that someone paid money back. It creates no transaction, so balances and Summary stay the same.
+/// Records that someone paid money back in cash. It creates no transaction, so balances and Summary stay the same.
 public struct RecordMoneyReceived: Sendable {
     private let moneyOwed: any MoneyOwedRepository
+    private let transactions: any TransactionRepository
 
     /// Creates the use case.
-    public init(moneyOwed: any MoneyOwedRepository) {
+    public init(moneyOwed: any MoneyOwedRepository, transactions: any TransactionRepository) {
         self.moneyOwed = moneyOwed
+        self.transactions = transactions
     }
 
     /// Takes `amount` off the item `id`; its date stays the same.
@@ -23,8 +25,9 @@ public struct RecordMoneyReceived: Sendable {
         guard let stored = try await moneyOwed.moneyOwed(id: id) else {
             throw DomainError.notFound
         }
-        let received = try stored.receiving(amount)
-        try await moneyOwed.save(received)
+        let net = MoneyOwedLedger.net(for: id, in: try await transactions.all(), countedOnly: true)
+        let received = try stored.adding(net).receiving(amount)
+        try await moneyOwed.save(received.adding(-net))
         return received
     }
 }

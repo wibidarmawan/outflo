@@ -67,6 +67,16 @@ import Testing
 
     // MARK: - Opening
 
+    @Test func scanOffersNoPeople() async throws {
+        _ = try await container.addMoneyOwed(MoneyOwedDraft(name: "Budi", remainingAmount: 100_000, dueDate: nil))
+        let viewModel = makeScanViewModel()
+
+        await viewModel.load()
+
+        #expect(!viewModel.offersPeople)
+        #expect(viewModel.parties(for: .to).isEmpty)
+    }
+
     @Test func scanPrefillsForm() async throws {
         let groceries = try await container.addCategory(name: "Groceries", kind: .expense)
         _ = try await container.addWallet(preset: nil, name: "Wallet A", balance: 0)

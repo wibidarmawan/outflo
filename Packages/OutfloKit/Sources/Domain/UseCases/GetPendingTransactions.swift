@@ -37,8 +37,8 @@ public struct GetPendingTransactions: Sendable {
         if lhs.possibleDuplicate != rhs.possibleDuplicate {
             return lhs.possibleDuplicate
         }
-        let lhsMissingWallet = lhs.walletID == nil
-        let rhsMissingWallet = rhs.walletID == nil
+        let lhsMissingWallet = lhs.isMissingWallet
+        let rhsMissingWallet = rhs.isMissingWallet
         if lhsMissingWallet != rhsMissingWallet {
             return lhsMissingWallet
         }

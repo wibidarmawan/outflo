@@ -35,6 +35,10 @@ final class TransactionsViewModel {
     private(set) var hasLoaded = false
     /// Every wallet by id, for the rows' wallet names and transfer titles.
     private(set) var walletsByID: [UUID: Wallet] = [:]
+    /// Who owes by item id, for the rows' loan and repayment titles.
+    private(set) var moneyOwedNames: [UUID: String] = [:]
+    /// True after a delete was refused because the loan was already repaid.
+    var isShowingDeleteRefusal = false
     /// Categories by id, to draw each row's icon and name.
     @ObservationIgnored private var categoriesByID: [UUID: Domain.Category] = [:]
     /// The current month at the last refresh, to notice when a new month begins.
@@ -44,6 +48,7 @@ final class TransactionsViewModel {
     @ObservationIgnored private let deleteTransaction: DeleteTransaction
     @ObservationIgnored private let getCategories: GetCategories
     @ObservationIgnored private let getWallets: GetWallets
+    @ObservationIgnored private let getMoneyOwed: GetMoneyOwed
     @ObservationIgnored private let changes: StoreChangeSignal
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let now: @Sendable () -> Date
@@ -60,6 +65,7 @@ final class TransactionsViewModel {
         deleteTransaction: DeleteTransaction,
         getCategories: GetCategories,
         getWallets: GetWallets,
+        getMoneyOwed: GetMoneyOwed,
         changes: StoreChangeSignal,
         calendar: Calendar = .current,
         now: @escaping @Sendable () -> Date
@@ -68,6 +74,7 @@ final class TransactionsViewModel {
         self.deleteTransaction = deleteTransaction
         self.getCategories = getCategories
         self.getWallets = getWallets
+        self.getMoneyOwed = getMoneyOwed
         self.changes = changes
         self.calendar = calendar
         self.now = now
@@ -99,6 +106,7 @@ final class TransactionsViewModel {
     func load() async {
         let requestedMonth = month
         await loadWallets()
+        await loadMoneyOwedNames()
         do {
             let categories = try await getCategories()
             let transactions = try await getTransactions(monthContaining: requestedMonth)
@@ -124,6 +132,8 @@ final class TransactionsViewModel {
     func delete(_ id: UUID) async {
         do {
             try await deleteTransaction(id: id)
+        } catch DomainError.moneyOwedBelowZero {
+            isShowingDeleteRefusal = true
         } catch {
             Self.logger.error("Delete failed: \(error.localizedDescription, privacy: .public)")
         }
@@ -156,6 +166,16 @@ final class TransactionsViewModel {
     }
 
     // MARK: - Helpers
+
+    /// Loads who owes what for the titles of loans and repayments; on failure they read as deleted.
+    private func loadMoneyOwedNames() async {
+        do {
+            moneyOwedNames = try await getMoneyOwed().namesByID
+        } catch {
+            moneyOwedNames = [:]
+            Self.logger.error("Money owed failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
 
     /// Loads every wallet for the rows' wallet names; on failure the rows show without them.
     private func loadWallets() async {
