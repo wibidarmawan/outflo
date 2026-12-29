@@ -81,6 +81,7 @@ struct TransactionsView: View {
                     .allowsHitTesting(false)
                 }
             }
+            .tabBarStaysWithRoot(isScreenOpen: isShowingReview)
             .navigationTitle(MonthTitle.string(viewModel.month, language: AppLanguage(locale: locale)))
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {

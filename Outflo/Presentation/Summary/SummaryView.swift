@@ -15,6 +15,8 @@ struct TransactionListRoute: Hashable {
     let title: String
     /// The calendar day the list zooms out of; nil for a slice, bar or row, which use the system push.
     let zoomSource: Date?
+    /// Whether a day has several categories. Its filter button must be there from the start, or iOS adds it only after the opening animation.
+    let expectsFilter: Bool
 }
 
 /// A screen pushed onto Summary.
@@ -46,6 +48,8 @@ struct SummaryView: View {
 
     @State private var viewModel: SummaryViewModel
     @State private var path: [SummaryRoute] = []
+    /// The height of the status bar, without the navigation bar that `NavigationStack` adds.
+    @State private var statusBarHeight: CGFloat = 0
     /// The counts in the row that opens Review; held while Review is open.
     @State private var shownReviewCounts = ReviewCounts()
     @State private var addFormViewModel: TransactionFormViewModel?
@@ -58,7 +62,7 @@ struct SummaryView: View {
     /// Links a calendar day with the list that zooms out of it.
     @Namespace private var dayZoom
     private let reviewCounts: ReviewCounts
-    private let makeTransactionsViewModel: @MainActor (TransactionScope) -> CategoryTransactionsViewModel
+    private let makeTransactionsViewModel: @MainActor (TransactionScope, Bool) -> CategoryTransactionsViewModel
     private let makeFormViewModel: @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
     private let makeReviewView: @MainActor () -> ReviewView
     @Environment(\.locale) private var locale
@@ -69,14 +73,14 @@ struct SummaryView: View {
     /// - Parameters:
     ///   - scanViewModel: reads the receipts scanned from the + menu.
     ///   - reviewCounts: what waits in the Review queue now.
-    ///   - makeTransactionsViewModel: builds the ViewModel of a pushed transaction list.
+    ///   - makeTransactionsViewModel: builds the ViewModel of a pushed transaction list, from its scope and whether it expects a filter.
     ///   - makeFormViewModel: builds the ViewModel of the "+" sheet and of a drill-in row's edit sheet.
     ///   - makeReviewView: builds the Review screen its row opens.
     init(
         viewModel: SummaryViewModel,
         scanViewModel: ReceiptScanViewModel,
         reviewCounts: ReviewCounts,
-        makeTransactionsViewModel: @escaping @MainActor (TransactionScope) -> CategoryTransactionsViewModel,
+        makeTransactionsViewModel: @escaping @MainActor (TransactionScope, Bool) -> CategoryTransactionsViewModel,
         makeFormViewModel: @escaping @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel,
         makeReviewView: @escaping @MainActor () -> ReviewView
     ) {
@@ -114,14 +118,20 @@ struct SummaryView: View {
             .groundBackground()
             .overlay {
                 emptyMonthOverlay
+                    .padding(.top, statusBarHeight)
                     .animation(monthAnimation, value: shownMonth)
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { screenWidth = $0 }
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            // An empty bar: it only makes the system blur what scrolls under the status bar.
-            .safeAreaBar(edge: .top, spacing: 0) {
-                Color.clear.frame(height: 0)
+            // The navigation bar stays, empty, and the content starts under it: a hidden one got lost when a drag back was cancelled.
+            .contentMargins(.top, statusBarHeight)
+            // The bar's blur would cover the header.
+            .scrollEdgeEffectHidden(true, for: .top)
+            .overlay(alignment: .top) {
+                Color(.ground)
+                    .frame(height: statusBarHeight)
+                    .allowsHitTesting(false)
             }
+            .ignoresSafeArea(.container, edges: .top)
             .onChange(of: shownMonth) { _, shown in
                 // A month that loads after another tap leaves the newer step pending.
                 if shown == nil || shown == viewModel.month {
@@ -134,15 +144,17 @@ struct SummaryView: View {
             .safeAreaInset(edge: .bottom, alignment: .trailing, spacing: 0) {
                 addButton
             }
+            .tabBarStaysWithRoot(isScreenOpen: !path.isEmpty)
             // Still names this screen for the back button of the lists it opens.
             .navigationTitle(monthTitle)
-            // Inline: a hidden large title still takes its room back after a pop, and pulling down then ends in a jump.
+            // Inline: a large title takes its room even without its text, and pulling down then ends in a jump.
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarVisibility(.hidden, for: .navigationBar)
+            .toolbar(removing: .title)
             .navigationDestination(for: SummaryRoute.self) { route in
                 destination(for: route)
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { statusBarHeight = $0 }
         .reviewEntryUpdates(
             shown: $shownReviewCounts,
             latest: reviewCounts,
@@ -242,7 +254,7 @@ struct SummaryView: View {
             VStack(spacing: Self.sectionSpacing) {
                 SummaryFigures(summary: summary, selectedKind: viewModel.summaryKind, onSelect: selectKind)
                 SpendingCalendar(summary: summary, monthStep: monthStep, zoomNamespace: dayZoom) { day in
-                    path.append(.transactions(route(forDay: day, kind: summary.kind, zoomSource: day)))
+                    path.append(.transactions(route(forDay: day, in: summary, zoomSource: day)))
                 }
                 .dynamicTypeSize(...Self.calendarMaximumTypeSize)
                 .padding(.horizontal, Self.screenMargin)
@@ -250,7 +262,7 @@ struct SummaryView: View {
                     summary: summary,
                     mode: chartModeBinding,
                     onSelectCategory: { path.append(.transactions(route(for: $0, in: summary))) },
-                    onSelectDay: { path.append(.transactions(route(forDay: $0, kind: summary.kind))) }
+                    onSelectDay: { path.append(.transactions(route(forDay: $0, in: summary))) }
                 )
             }
             // Runs only to and from an empty month; between two loaded months just the calendar slides.
@@ -406,18 +418,16 @@ struct SummaryView: View {
         switch route {
         case .transactions(let list):
             CategoryTransactionsView(
-                viewModel: makeTransactionsViewModel(list.scope),
+                viewModel: makeTransactionsViewModel(list.scope, list.expectsFilter),
                 title: list.title,
                 scope: list.scope,
                 makeFormViewModel: makeFormViewModel
             )
-            .toolbarVisibility(.visible, for: .navigationBar)
             .navigationTransition(
                 SummaryMotion.listOpening(from: list.zoomSource, in: dayZoom, reduceMotion: reduceMotion)
             )
         case .review:
             makeReviewView()
-                .toolbarVisibility(.visible, for: .navigationBar)
         }
     }
 
@@ -425,15 +435,18 @@ struct SummaryView: View {
         TransactionListRoute(
             scope: .category(id: item.category?.id, monthStart: summary.monthStart, kind: summary.kind),
             title: CategoryDisplayName.name(for: item.category, language: AppLanguage(locale: locale)),
-            zoomSource: nil
+            zoomSource: nil,
+            expectsFilter: false
         )
     }
 
-    private func route(forDay day: Date, kind: CategoryKind, zoomSource: Date? = nil) -> TransactionListRoute {
-        TransactionListRoute(
-            scope: .day(day, kind: kind),
+    private func route(forDay day: Date, in summary: MonthlySummary, zoomSource: Date? = nil) -> TransactionListRoute {
+        let categoryCount = summary.days.first { $0.date == day }?.byCategory.count ?? 0
+        return TransactionListRoute(
+            scope: .day(day, kind: summary.kind),
             title: day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale)),
-            zoomSource: zoomSource
+            zoomSource: zoomSource,
+            expectsFilter: categoryCount > 1
         )
     }
 }

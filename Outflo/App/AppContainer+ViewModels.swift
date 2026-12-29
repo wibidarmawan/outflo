@@ -78,12 +78,15 @@ extension AppContainer {
     }
 
     /// The ViewModel of a list a Summary slice, bar or row opens.
-    func makeCategoryTransactionsViewModel(scope: TransactionScope) -> CategoryTransactionsViewModel {
+    /// - Parameter expectsFilter: whether the opened day has several categories.
+    func makeCategoryTransactionsViewModel(scope: TransactionScope, expectsFilter: Bool) -> CategoryTransactionsViewModel {
         CategoryTransactionsViewModel(
             scope: scope,
+            expectsFilter: expectsFilter,
             getTransactions: getTransactions,
             getCategories: getCategories,
             getWallets: getWallets,
+            filterByCategory: filterByCategory,
             changes: StoreChangeSignal(),
             calendar: calendar
         )

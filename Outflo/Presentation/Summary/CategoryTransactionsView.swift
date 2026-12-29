@@ -10,14 +10,20 @@ import SwiftUI
 
 /// The transactions behind one Summary calendar day, slice, bar or row.
 struct CategoryTransactionsView: View {
+    // MARK: - Constants
+
+    private static let filterSymbol = "line.3.horizontal.decrease"
+
     // MARK: - Properties
 
     @State private var viewModel: CategoryTransactionsViewModel
     @State private var formViewModel: TransactionFormViewModel?
+    @State private var isFiltering = false
     private let title: String
     private let scope: TransactionScope
     private let makeFormViewModel: @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Creates the list.
     /// - Parameters:
@@ -39,14 +45,27 @@ struct CategoryTransactionsView: View {
     // MARK: - Body
 
     var body: some View {
-        List(viewModel.rows) { row in
-            listRow(row)
+        List {
+            if viewModel.showsTotal {
+                DayTotalRow(
+                    total: viewModel.total,
+                    visibleCount: viewModel.rows.count,
+                    transactionCount: viewModel.transactionCount,
+                    isFiltered: viewModel.isFiltered
+                )
+                // The rows below show their amounts too, so hiding the total would keep nothing secret.
+                .environment(\.hidesAmounts, false)
                 .groundRows()
+            }
+            ForEach(viewModel.rows) { row in
+                listRow(row)
+                    .groundRows()
+            }
         }
         .listStyle(.plain)
         .groundBackground()
         .overlay {
-            if viewModel.hasLoaded && viewModel.rows.isEmpty {
+            if viewModel.hasLoaded && viewModel.transactionCount == 0 {
                 ContentUnavailableView {
                     Label {
                         Text("transactions.empty")
@@ -54,10 +73,24 @@ struct CategoryTransactionsView: View {
                         EmptyStateIllustration(.illustrationTransactionsEmpty)
                     }
                 }
+            } else if viewModel.hasLoaded && viewModel.rows.isEmpty {
+                nothingSelected
             }
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if viewModel.canFilter {
+                ToolbarItem(placement: .topBarTrailing) {
+                    filterButton
+                }
+            }
+        }
+        .sheet(isPresented: $isFiltering) {
+            CategoryFilterSheet(viewModel: viewModel)
+                .environment(\.hidesAmounts, false)
+                .limitedTextSize()
+        }
         .sheet(item: $formViewModel) { formViewModel in
             TransactionFormView(viewModel: formViewModel)
                 .limitedTextSize()
@@ -70,6 +103,40 @@ struct CategoryTransactionsView: View {
         }
         .task {
             await viewModel.observeStoreChanges()
+        }
+    }
+
+    // MARK: - Filter
+
+    /// Filled with the accent while a category is hidden.
+    @ViewBuilder
+    private var filterButton: some View {
+        if viewModel.isFiltered {
+            Button {
+                isFiltering = true
+            } label: {
+                Label("filter.open", systemImage: Self.filterSymbol)
+                    .foregroundStyle(Color(.ground))
+            }
+            .buttonStyle(.glassProminent)
+            .accessibilityAddTraits(.isSelected)
+        } else {
+            Button("filter.open", systemImage: Self.filterSymbol) {
+                isFiltering = true
+            }
+        }
+    }
+
+    /// Shown while every category is unselected.
+    private var nothingSelected: some View {
+        ContentUnavailableView {
+            Text("filter.none")
+        } actions: {
+            Button("filter.showAll") {
+                withAnimation(CategoryFilterMotion.change(reduceMotion: reduceMotion)) {
+                    viewModel.selectAll()
+                }
+            }
         }
     }
 
