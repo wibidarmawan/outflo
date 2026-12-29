@@ -144,6 +144,7 @@ struct SummaryView: View {
             .safeAreaInset(edge: .bottom, alignment: .trailing, spacing: 0) {
                 addButton
             }
+            .tabBarStaysWithRoot(isScreenOpen: !path.isEmpty)
             // Still names this screen for the back button of the lists it opens.
             .navigationTitle(monthTitle)
             // Inline: a large title takes its room even without its text, and pulling down then ends in a jump.

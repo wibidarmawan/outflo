@@ -9,6 +9,11 @@ import Domain
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// A screen pushed onto Settings.
+enum SettingsRoute: Hashable {
+    case categories
+}
+
 /// The Settings tab: language, theme, shortcut setup, the automation status, and exporting and restoring data.
 struct SettingsView: View {
     // MARK: - Constants
@@ -26,13 +31,14 @@ struct SettingsView: View {
     let restoreViewModel: RestoreViewModel
     let makeCategorySettingsViewModel: () -> CategorySettingsViewModel
     @State private var isShowingShortcutSetup = false
+    @State private var path: [SettingsRoute] = []
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.locale) private var locale
 
     // MARK: - Body
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 Group {
                     preferencesSection
@@ -43,8 +49,15 @@ struct SettingsView: View {
                 .surfaceRows()
             }
             .groundBackground()
+            .tabBarStaysWithRoot(isScreenOpen: !path.isEmpty)
             .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))
             .toolbarTitleDisplayMode(.inlineLarge)
+            .navigationDestination(for: SettingsRoute.self) { route in
+                switch route {
+                case .categories:
+                    CategorySettingsView(viewModel: makeCategorySettingsViewModel())
+                }
+            }
         }
         .sheet(isPresented: $isShowingShortcutSetup) {
             ShortcutSetupSheet()
@@ -97,9 +110,7 @@ struct SettingsView: View {
 
     private var categoriesSection: some View {
         Section {
-            NavigationLink("settings.categories") {
-                CategorySettingsView(viewModel: makeCategorySettingsViewModel())
-            }
+            NavigationLink("settings.categories", value: SettingsRoute.categories)
         }
     }
 

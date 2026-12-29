@@ -20,6 +20,8 @@ struct WalletsView: View {
 
     @State private var viewModel: WalletsViewModel
     @State private var addWalletViewModel: AddWalletViewModel?
+    /// The wallet whose detail is open.
+    @State private var path: [UUID] = []
     private let makeAddWalletViewModel: @MainActor () -> AddWalletViewModel
     private let makeDetailViewModel: @MainActor (UUID) -> WalletDetailViewModel
     private let makeFormViewModel: @MainActor (TransactionFormViewModel.Mode) -> TransactionFormViewModel
@@ -46,7 +48,7 @@ struct WalletsView: View {
     // MARK: - Body
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 if !viewModel.balances.isEmpty {
                     totalSection
@@ -69,6 +71,7 @@ struct WalletsView: View {
                     emptyState
                 }
             }
+            .tabBarStaysWithRoot(isScreenOpen: !path.isEmpty)
             .navigationTitle(Localizer.string(Self.titleKey, language: AppLanguage(locale: locale)))
             .toolbarTitleDisplayMode(.inlineLarge)
             .navigationDestination(for: UUID.self) { walletID in
