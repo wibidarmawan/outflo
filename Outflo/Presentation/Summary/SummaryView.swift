@@ -46,6 +46,8 @@ struct SummaryView: View {
 
     @State private var viewModel: SummaryViewModel
     @State private var path: [SummaryRoute] = []
+    /// The height of the status bar, without the navigation bar that `NavigationStack` adds.
+    @State private var statusBarHeight: CGFloat = 0
     /// The counts in the row that opens Review; held while Review is open.
     @State private var shownReviewCounts = ReviewCounts()
     @State private var addFormViewModel: TransactionFormViewModel?
@@ -114,14 +116,20 @@ struct SummaryView: View {
             .groundBackground()
             .overlay {
                 emptyMonthOverlay
+                    .padding(.top, statusBarHeight)
                     .animation(monthAnimation, value: shownMonth)
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { screenWidth = $0 }
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            // An empty bar: it only makes the system blur what scrolls under the status bar.
-            .safeAreaBar(edge: .top, spacing: 0) {
-                Color.clear.frame(height: 0)
+            // The navigation bar stays, empty, and the content starts under it: a hidden one got lost when a drag back was cancelled.
+            .contentMargins(.top, statusBarHeight)
+            // The bar's blur would cover the header.
+            .scrollEdgeEffectHidden(true, for: .top)
+            .overlay(alignment: .top) {
+                Color(.ground)
+                    .frame(height: statusBarHeight)
+                    .allowsHitTesting(false)
             }
+            .ignoresSafeArea(.container, edges: .top)
             .onChange(of: shownMonth) { _, shown in
                 // A month that loads after another tap leaves the newer step pending.
                 if shown == nil || shown == viewModel.month {
@@ -136,13 +144,14 @@ struct SummaryView: View {
             }
             // Still names this screen for the back button of the lists it opens.
             .navigationTitle(monthTitle)
-            // Inline: a hidden large title still takes its room back after a pop, and pulling down then ends in a jump.
+            // Inline: a large title takes its room even without its text, and pulling down then ends in a jump.
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarVisibility(.hidden, for: .navigationBar)
+            .toolbar(removing: .title)
             .navigationDestination(for: SummaryRoute.self) { route in
                 destination(for: route)
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { statusBarHeight = $0 }
         .reviewEntryUpdates(
             shown: $shownReviewCounts,
             latest: reviewCounts,
@@ -411,13 +420,11 @@ struct SummaryView: View {
                 scope: list.scope,
                 makeFormViewModel: makeFormViewModel
             )
-            .toolbarVisibility(.visible, for: .navigationBar)
             .navigationTransition(
                 SummaryMotion.listOpening(from: list.zoomSource, in: dayZoom, reduceMotion: reduceMotion)
             )
         case .review:
             makeReviewView()
-                .toolbarVisibility(.visible, for: .navigationBar)
         }
     }
 

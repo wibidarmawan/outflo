@@ -40,6 +40,7 @@ final class AppContainer {
     let deleteTransaction: DeleteTransaction
     let addManualTransaction: AddManualTransaction
     let getTransactions: GetTransactions
+    let filterByCategory: FilterByCategory
     let getCategories: GetCategories
     let addCategory: AddCategory
     let deleteCategory: DeleteCategory
@@ -162,6 +163,7 @@ final class AppContainer {
         deleteTransaction = DeleteTransaction(transactions: transactions, moneyOwed: moneyOwed)
         addManualTransaction = AddManualTransaction(transactions: transactions, categories: categories, now: now)
         getTransactions = GetTransactions(transactions: transactions, calendar: calendar)
+        filterByCategory = FilterByCategory()
         getCategories = GetCategories(categories: categories)
         addCategory = AddCategory(categories: categories)
         deleteCategory = DeleteCategory(categories: categories, transactions: transactions, rules: categoryRules)

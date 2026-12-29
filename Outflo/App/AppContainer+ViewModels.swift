@@ -84,6 +84,7 @@ extension AppContainer {
             getTransactions: getTransactions,
             getCategories: getCategories,
             getWallets: getWallets,
+            filterByCategory: filterByCategory,
             changes: StoreChangeSignal(),
             calendar: calendar
         )

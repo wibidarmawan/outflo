@@ -40,6 +40,7 @@ import Testing
             getTransactions: container.getTransactions,
             getCategories: container.getCategories,
             getWallets: container.getWallets,
+            filterByCategory: container.filterByCategory,
             changes: StoreChangeSignal(center: NotificationCenter()),
             calendar: calendar
         )
@@ -149,5 +150,117 @@ import Testing
         #expect(viewModel.walletsByID[bca.id]?.name == "BCA")
         #expect(viewModel.canEdit(expense))
         #expect(!viewModel.canEdit(adjustment))
+    }
+
+    // MARK: - Total and filter
+
+    /// Today's list with Groceries 7,500 and Food & Beverage 31,000, loaded.
+    private func loadedDay() async throws -> CategoryTransactionsViewModel {
+        try await logSpending("You spent IDR 7,500.00 at Groceries.", hoursAgo: 1)
+        try await logSpending("You spent IDR 31,000.00 at Food & Beverage.", hoursAgo: 2)
+        let viewModel = makeViewModel(scope: .day(calendar.startOfDay(for: now), kind: .expense))
+        await viewModel.load()
+        return viewModel
+    }
+
+    private func item(_ total: Decimal, in viewModel: CategoryTransactionsViewModel) throws -> CategoryTotal {
+        try #require(viewModel.categoryTotals.first { $0.total == total })
+    }
+
+    @Test func dayStartsWithEveryCategorySelected() async throws {
+        let viewModel = try await loadedDay()
+
+        #expect(viewModel.total == 38_500)
+        #expect(viewModel.transactionCount == 2)
+        #expect(viewModel.selectedCategoryCount == 2)
+        #expect(viewModel.categoryTotals.allSatisfy(viewModel.isSelected))
+        #expect(!viewModel.isFiltered)
+        #expect(viewModel.canFilter)
+        #expect(viewModel.showsTotal)
+    }
+
+    @Test func togglingHidesAndShowsACategory() async throws {
+        let viewModel = try await loadedDay()
+        let food = try item(31_000, in: viewModel)
+
+        viewModel.toggle(food)
+
+        #expect(viewModel.rows.map(\.transaction.amount) == [7_500])
+        #expect(viewModel.total == 7_500)
+        #expect(viewModel.transactionCount == 2)
+        #expect(!viewModel.isSelected(food))
+        #expect(viewModel.isFiltered)
+
+        viewModel.toggle(food)
+
+        #expect(viewModel.total == 38_500)
+        #expect(!viewModel.isFiltered)
+    }
+
+    @Test func toggleAllClearsThenSelects() async throws {
+        let viewModel = try await loadedDay()
+
+        viewModel.toggleAll()
+
+        #expect(viewModel.rows.isEmpty)
+        #expect(viewModel.total == 0)
+        #expect(viewModel.selectedCategoryCount == 0)
+        #expect(viewModel.showsTotal)
+
+        viewModel.toggleAll()
+
+        #expect(viewModel.total == 38_500)
+        #expect(!viewModel.isFiltered)
+    }
+
+    @Test func filterSurvivesAReload() async throws {
+        let viewModel = try await loadedDay()
+        viewModel.toggle(try item(31_000, in: viewModel))
+        try await logSpending("You spent IDR 50,000.00 at Transportation.", hoursAgo: 3)
+
+        await viewModel.load()
+
+        #expect(viewModel.rows.map(\.transaction.amount) == [7_500, 50_000])
+        #expect(viewModel.total == 57_500)
+    }
+
+    @Test func filterButtonStaysWhileACategoryIsHidden() async throws {
+        let viewModel = try await loadedDay()
+        viewModel.toggle(try item(31_000, in: viewModel))
+        let groceries = try #require(viewModel.rows.first?.transaction)
+        try await container.deleteTransaction(id: groceries.id)
+
+        await viewModel.load()
+
+        #expect(viewModel.categoryTotals.count == 1)
+        #expect(viewModel.canFilter)
+
+        viewModel.selectAll()
+
+        #expect(viewModel.rows.map(\.transaction.amount) == [31_000])
+        #expect(!viewModel.canFilter)
+    }
+
+    @Test func oneCategoryNeedsNoFilter() async throws {
+        try await logSpending("You spent IDR 7,500.00 at Groceries.", hoursAgo: 1)
+        let viewModel = makeViewModel(scope: .day(calendar.startOfDay(for: now), kind: .expense))
+
+        await viewModel.load()
+
+        #expect(!viewModel.canFilter)
+        #expect(viewModel.showsTotal)
+    }
+
+    @Test func categoryScopeHasNoTotalOrFilter() async throws {
+        try await logSpending("You spent IDR 7,500.00 at Groceries.", hoursAgo: 1)
+        let category = try #require(try await transactions().first?.categoryID)
+        let monthStart = try #require(calendar.dateInterval(of: .month, for: now)).start
+        let viewModel = makeViewModel(scope: .category(id: category, monthStart: monthStart, kind: .expense))
+
+        await viewModel.load()
+
+        #expect(viewModel.rows.count == 1)
+        #expect(!viewModel.showsTotal)
+        #expect(!viewModel.canFilter)
     }
 }
