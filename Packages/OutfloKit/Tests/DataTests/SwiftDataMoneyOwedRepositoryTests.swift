@@ -116,4 +116,30 @@ import Testing
         try await repository.save(moneyOwed)
         #expect(try await repository.all() == [moneyOwed])
     }
+
+    // MARK: - With its transaction
+
+    @Test func saveWritesTransactionAndItemTogether() async throws {
+        let container = try OutfloStore.makeContainer(inMemory: true)
+        let items = SwiftDataMoneyOwedRepository(modelContainer: container)
+        let transactions = SwiftDataTransactionRepository(modelContainer: container)
+        let item = make()
+        var loan = Self.loan(to: item)
+
+        try await items.save(loan, with: item)
+        #expect(try await transactions.all() == [loan])
+        #expect(try await items.all() == [item])
+
+        loan.amount = 75_000
+        try await items.save(loan, with: item)
+        #expect(try await transactions.all() == [loan])
+        #expect(try await items.all() == [item])
+    }
+
+    private static func loan(to item: MoneyOwed) -> Domain.Transaction {
+        Domain.Transaction(
+            amount: 50_000, date: referenceDate, status: .confirmed, source: .manual, parseResult: .ok,
+            createdAt: referenceDate, kind: .transfer, walletID: UUID(), moneyOwedID: item.id
+        )
+    }
 }

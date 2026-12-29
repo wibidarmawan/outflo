@@ -42,6 +42,7 @@ import Testing
             getWalletTransactions: container.getWalletTransactions,
             getCategories: container.getCategories,
             getWallets: container.getWallets,
+            getMoneyOwed: container.getMoneyOwed,
             adjustWalletBalance: container.adjustWalletBalance,
             renameWallet: container.renameWallet,
             updateWalletSourceApps: container.updateWalletSourceApps,
@@ -50,6 +51,21 @@ import Testing
             changes: StoreChangeSignal(center: NotificationCenter()),
             calendar: calendar
         )
+    }
+
+    /// Lends 500,000 to Budi from a new BCA wallet and records all of it back; returns the loan.
+    private func addRepaidLoan() async throws -> (walletID: UUID, loan: Domain.Transaction) {
+        let wallet = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 1_000_000)
+        let loan = try await container.saveMoneyOwedTransfer(
+            id: nil, amount: 500_000, date: now, note: nil,
+            party: .new(name: "Budi"), direction: .lent(fromWalletID: wallet.id)
+        )
+        let personID = try #require(loan.moneyOwedID)
+        _ = try await container.saveMoneyOwedTransfer(
+            id: nil, amount: 500_000, date: now, note: nil,
+            party: .existing(id: personID), direction: .returned(toWalletID: wallet.id)
+        )
+        return (wallet.id, loan)
     }
 
     // MARK: - Tests
@@ -170,5 +186,14 @@ import Testing
         }
 
         #expect(viewModel.balance?.wallet.sourceAppNames == ["GoPay"])
+    }
+
+    @Test func detailKnowsWhoALinkedTransferIsWith() async throws {
+        let (walletID, loan) = try await addRepaidLoan()
+        let viewModel = makeViewModel(walletID: walletID)
+
+        await viewModel.load()
+
+        #expect(viewModel.moneyOwedNames[try #require(loan.moneyOwedID)] == "Budi")
     }
 }

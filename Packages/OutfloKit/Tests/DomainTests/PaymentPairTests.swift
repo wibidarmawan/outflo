@@ -55,7 +55,7 @@ import Testing
         let diary = Fixtures.make(categoryID: groceries.id, walletID: walletID, label: "Groceries")
         let merged = try #require(PaymentPair(first: opened, second: diary)).merged
         let repository = FakeTransactionRepository([merged])
-        let update = UpdateTransaction(transactions: repository, categories: FakeCategoryRepository([groceries]))
+        let update = UpdateTransaction(transactions: repository, categories: FakeCategoryRepository([groceries]), moneyOwed: FakeMoneyOwedRepository())
         var edited = opened
         edited.amount = 11_000
 
@@ -74,7 +74,7 @@ import Testing
         let diary = Fixtures.make(categoryID: bankCategory, walletID: walletID, label: "Groceries")
         let merged = try #require(PaymentPair(first: opened, second: diary)).merged
         let repository = FakeTransactionRepository([merged])
-        let update = UpdateTransaction(transactions: repository, categories: FakeCategoryRepository([snacks]))
+        let update = UpdateTransaction(transactions: repository, categories: FakeCategoryRepository([snacks]), moneyOwed: FakeMoneyOwedRepository())
         var edited = opened
         edited.categoryID = snacks.id
         edited.note = "Air minum"

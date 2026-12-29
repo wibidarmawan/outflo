@@ -26,6 +26,11 @@ public struct MoneyOwedOverview: Equatable, Sendable {
         self.total = total
     }
 
+    /// Each item's name by its id, active and settled.
+    public var namesByID: [UUID: String] {
+        Dictionary((active + settled).map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+    }
+
     /// True when there are neither active nor settled items.
     public var isEmpty: Bool {
         active.isEmpty && settled.isEmpty

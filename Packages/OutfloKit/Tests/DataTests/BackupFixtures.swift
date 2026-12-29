@@ -37,7 +37,7 @@ enum BackupFixtures {
                 possibleDuplicate: true, createdAt: date.addingTimeInterval(102), kind: .transfer, walletID: id(35),
                 destinationWalletID: id(36), label: "Changed label", categoryGuessed: false, possiblePromo: true,
                 counterpartRawText: "Changed counterpart", pairedRawText: "Changed pair",
-                pairedDate: date.addingTimeInterval(103)
+                pairedDate: date.addingTimeInterval(103), moneyOwedID: id(61)
             ),
             Transaction(
                 id: id(6), amount: 6_000, date: date.addingTimeInterval(104), status: .confirmed, source: .manual,

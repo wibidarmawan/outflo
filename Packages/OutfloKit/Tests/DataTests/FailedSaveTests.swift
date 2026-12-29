@@ -49,6 +49,21 @@ import Testing
         }
     }
 
+    @Test func moneyOwedWithItsTransactionStaysUnsaved() async throws {
+        let item = MoneyOwed(name: "Budi", remainingAmount: 0, createdAt: Self.referenceDate)
+        let loan = transaction(amount: 10_000, categoryID: UUID())
+
+        try await withReadOnlyStore { _ in
+        } test: { container in
+            let items = SwiftDataMoneyOwedRepository(modelContainer: container)
+            await #expect(throws: (any Error).self) { try await items.save(loan, with: item) }
+            let remainingItems = try await items.all()
+            let remainingRows = try await SwiftDataTransactionRepository(modelContainer: container).all()
+            #expect(remainingItems.isEmpty)
+            #expect(remainingRows.isEmpty)
+        }
+    }
+
     // MARK: - Wallets, categories and category rules
 
     enum RowChange: CaseIterable {
@@ -143,7 +158,7 @@ import Testing
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let storeURL = directory.appending(path: "Outflo.store")
-        let schema = Schema([TransactionModel.self, CategoryModel.self, CategoryRuleModel.self, WalletModel.self])
+        let schema = Schema([TransactionModel.self, CategoryModel.self, CategoryRuleModel.self, WalletModel.self, MoneyOwedModel.self])
 
         try await seed(ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: storeURL)]))
         try await test(ModelContainer(

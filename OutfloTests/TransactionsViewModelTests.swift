@@ -44,6 +44,7 @@ import Testing
             deleteTransaction: container.deleteTransaction,
             getCategories: container.getCategories,
             getWallets: getWallets ?? container.getWallets,
+            getMoneyOwed: container.getMoneyOwed,
             changes: StoreChangeSignal(center: NotificationCenter()),
             calendar: calendar,
             now: { clock.now }
@@ -54,6 +55,21 @@ import Testing
         let date = try #require(calendar.date(byAdding: .hour, value: -hoursAgo, to: now))
         let notification = IncomingNotification(title: IntakeRules.transactionTitle, body: body, date: date)
         _ = try await container.logTransactionFromNotification(notification)
+    }
+
+    /// Lends 500,000 to Budi from a new BCA wallet and records all of it back; returns the loan.
+    private func addRepaidLoan() async throws -> (walletID: UUID, loan: Domain.Transaction) {
+        let wallet = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 1_000_000)
+        let loan = try await container.saveMoneyOwedTransfer(
+            id: nil, amount: 500_000, date: now, note: nil,
+            party: .new(name: "Budi"), direction: .lent(fromWalletID: wallet.id)
+        )
+        let personID = try #require(loan.moneyOwedID)
+        _ = try await container.saveMoneyOwedTransfer(
+            id: nil, amount: 500_000, date: now, note: nil,
+            party: .existing(id: personID), direction: .returned(toWalletID: wallet.id)
+        )
+        return (wallet.id, loan)
     }
 
     // MARK: - Tests
@@ -151,5 +167,18 @@ import Testing
         #expect(viewModel.sections.first?.transactions.map(\.amount) == [31_000])
         #expect(viewModel.walletsByID.isEmpty)
         #expect(viewModel.hasLoaded)
+    }
+
+    @Test func refusedDeleteRaisesTheAlert() async throws {
+        let (_, loan) = try await addRepaidLoan()
+        let viewModel = makeViewModel()
+        await viewModel.load()
+        #expect(viewModel.moneyOwedNames[try #require(loan.moneyOwedID)] == "Budi")
+        #expect(!viewModel.isShowingDeleteRefusal)
+
+        await viewModel.delete(loan.id)
+
+        #expect(viewModel.isShowingDeleteRefusal)
+        #expect(try await container.getTransactions(monthContaining: now).count == 2)
     }
 }

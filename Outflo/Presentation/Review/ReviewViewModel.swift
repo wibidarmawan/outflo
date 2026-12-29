@@ -26,6 +26,10 @@ final class ReviewViewModel {
     private(set) var hasLoaded = false
     /// Every wallet by id, for the rows' wallet names and transfer titles.
     private(set) var walletsByID: [UUID: Wallet] = [:]
+    /// Who owes by item id, for the rows' loan and repayment titles.
+    private(set) var moneyOwedNames: [UUID: String] = [:]
+    /// True after a delete was refused because the loan was already repaid.
+    var isShowingDeleteRefusal = false
     /// Categories by id, to draw each row's icon and name.
     @ObservationIgnored private var categoriesByID: [UUID: Domain.Category] = [:]
 
@@ -39,6 +43,7 @@ final class ReviewViewModel {
     @ObservationIgnored private let deletePendingPromos: DeletePendingPromos
     @ObservationIgnored private let getCategories: GetCategories
     @ObservationIgnored private let getWallets: GetWallets
+    @ObservationIgnored private let getMoneyOwed: GetMoneyOwed
     @ObservationIgnored private let updateBadge: @MainActor (Int) async -> Void
     @ObservationIgnored private let getReviewCounts: GetReviewCounts
     @ObservationIgnored private let changes: StoreChangeSignal
@@ -59,6 +64,7 @@ final class ReviewViewModel {
         deletePendingPromos: DeletePendingPromos,
         getCategories: GetCategories,
         getWallets: GetWallets,
+        getMoneyOwed: GetMoneyOwed,
         updateBadge: @escaping @MainActor (Int) async -> Void,
         getReviewCounts: GetReviewCounts,
         changes: StoreChangeSignal
@@ -73,6 +79,7 @@ final class ReviewViewModel {
         self.deletePendingPromos = deletePendingPromos
         self.getCategories = getCategories
         self.getWallets = getWallets
+        self.getMoneyOwed = getMoneyOwed
         self.updateBadge = updateBadge
         self.getReviewCounts = getReviewCounts
         self.changes = changes
@@ -115,6 +122,7 @@ final class ReviewViewModel {
     /// Loads the queue.
     func load() async {
         await loadWallets()
+        await loadMoneyOwedNames()
         let foundMatches = await loadMatches()
         do {
             let categories = try await getCategories()
@@ -147,7 +155,11 @@ final class ReviewViewModel {
     /// Deletes one transaction.
     func delete(_ id: UUID) async {
         await perform("Delete") {
-            try await deleteTransaction(id: id)
+            do {
+                try await deleteTransaction(id: id)
+            } catch DomainError.moneyOwedBelowZero {
+                isShowingDeleteRefusal = true
+            }
         }
     }
 
@@ -192,6 +204,16 @@ final class ReviewViewModel {
         } catch {
             Self.logger.error("Transfer matches failed: \(error.localizedDescription, privacy: .public)")
             return []
+        }
+    }
+
+    /// Loads who owes what for the titles of loans and repayments; on failure they read as deleted.
+    private func loadMoneyOwedNames() async {
+        do {
+            moneyOwedNames = try await getMoneyOwed().namesByID
+        } catch {
+            moneyOwedNames = [:]
+            Self.logger.error("Money owed failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 

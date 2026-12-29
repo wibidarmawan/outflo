@@ -55,6 +55,7 @@ import Testing
             deletePendingPromos: container.deletePendingPromos,
             getCategories: container.getCategories,
             getWallets: container.getWallets,
+            getMoneyOwed: container.getMoneyOwed,
             updateBadge: { count in recorder.counts.append(count) },
             getReviewCounts: container.getReviewCounts,
             changes: StoreChangeSignal(center: NotificationCenter())
@@ -70,6 +71,21 @@ import Testing
     private func logNotification(title: String, body: String, appName: String?, date: Date) async throws {
         let notification = IncomingNotification(title: title, body: body, date: date, appName: appName)
         _ = try await container.logTransactionFromNotification(notification)
+    }
+
+    /// Lends 500,000 to Budi from a new BCA wallet and records all of it back; returns the loan.
+    private func addRepaidLoan() async throws -> (walletID: UUID, loan: Domain.Transaction) {
+        let wallet = try await container.addWallet(preset: WalletPresets.bca, name: "", balance: 1_000_000)
+        let loan = try await container.saveMoneyOwedTransfer(
+            id: nil, amount: 500_000, date: now, note: nil,
+            party: .new(name: "Budi"), direction: .lent(fromWalletID: wallet.id)
+        )
+        let personID = try #require(loan.moneyOwedID)
+        _ = try await container.saveMoneyOwedTransfer(
+            id: nil, amount: 500_000, date: now, note: nil,
+            party: .existing(id: personID), direction: .returned(toWalletID: wallet.id)
+        )
+        return (wallet.id, loan)
     }
 
     // MARK: - Tests
@@ -314,6 +330,19 @@ import Testing
         let unmatchedOutgoing = try #require(viewModel.rows.first)
         #expect(!viewModel.showsOwnTransferMark(matchedOutgoing))
         #expect(viewModel.showsOwnTransferMark(unmatchedOutgoing))
+    }
+
+    @Test func refusedDeleteRaisesTheAlert() async throws {
+        let (_, loan) = try await addRepaidLoan()
+        let viewModel = makeViewModel()
+        await viewModel.load()
+        #expect(viewModel.moneyOwedNames[try #require(loan.moneyOwedID)] == "Budi")
+        #expect(!viewModel.isShowingDeleteRefusal)
+
+        await viewModel.delete(loan.id)
+
+        #expect(viewModel.isShowingDeleteRefusal)
+        #expect(try await container.getTransactions(monthContaining: now).count == 2)
     }
 }
 

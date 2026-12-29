@@ -22,11 +22,11 @@ public actor SwiftDataTransactionRepository: TransactionRepository {
     }
 
     public func transaction(id: UUID) throws -> Transaction? {
-        try model(id: id)?.entity
+        try modelContext.transactionModel(id: id)?.entity
     }
 
     public func save(_ transaction: Transaction) throws {
-        try stage(transaction)
+        try modelContext.stage(transaction)
         try modelContext.commit()
     }
 
@@ -35,13 +35,13 @@ public actor SwiftDataTransactionRepository: TransactionRepository {
             return
         }
         for transaction in transactions {
-            try stage(transaction)
+            try modelContext.stage(transaction)
         }
         try modelContext.commit()
     }
 
     public func delete(id: UUID) throws {
-        guard let existing = try model(id: id) else {
+        guard let existing = try modelContext.transactionModel(id: id) else {
             return
         }
         modelContext.delete(existing)
@@ -54,7 +54,7 @@ public actor SwiftDataTransactionRepository: TransactionRepository {
         }
         var deletedAny = false
         for id in Set(ids) {
-            if let existing = try model(id: id) {
+            if let existing = try modelContext.transactionModel(id: id) {
                 modelContext.delete(existing)
                 deletedAny = true
             }
@@ -74,20 +74,5 @@ public actor SwiftDataTransactionRepository: TransactionRepository {
             model.categoryID = nil
         }
         try modelContext.commit()
-    }
-
-    /// Inserts or updates `transaction` in the context without saving.
-    private func stage(_ transaction: Transaction) throws {
-        if let existing = try model(id: transaction.id) {
-            existing.update(from: transaction)
-        } else {
-            modelContext.insert(TransactionModel(transaction))
-        }
-    }
-
-    private func model(id: UUID) throws -> TransactionModel? {
-        var descriptor = FetchDescriptor<TransactionModel>(predicate: #Predicate { $0.id == id })
-        descriptor.fetchLimit = 1
-        return try modelContext.fetch(descriptor).first
     }
 }

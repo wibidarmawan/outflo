@@ -299,7 +299,7 @@ import Testing
         let directory = makeSafetyCopyDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         // A copy from a newer Outflo can't be settled.
-        try FileSafetyCopyStore(directory: directory).stage(Data(#"{"app": "Outflo", "formatVersion": 2}"#.utf8))
+        try FileSafetyCopyStore(directory: directory).stage(Data(#"{"app": "Outflo", "formatVersion": 3}"#.utf8))
         let crashedContainer = AppContainer(store: store, defaults: defaults, safetyCopyDirectory: directory)
         let viewModel = makeViewModel(settleInterruptedRestore: crashedContainer.settleInterruptedRestore)
 

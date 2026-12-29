@@ -37,6 +37,7 @@ import Testing
         func all() async throws -> [MoneyOwed] { throw ReadFailure() }
         func moneyOwed(id: UUID) async throws -> MoneyOwed? { throw ReadFailure() }
         func save(_ moneyOwed: MoneyOwed) async throws {}
+        func save(_ transaction: Domain.Transaction, with moneyOwed: MoneyOwed) async throws {}
         func delete(id: UUID) async throws {}
     }
 
@@ -64,6 +65,7 @@ import Testing
 
         func moneyOwed(id: UUID) -> MoneyOwed? { stored }
         func save(_ moneyOwed: MoneyOwed) {}
+        func save(_ transaction: Domain.Transaction, with moneyOwed: MoneyOwed) {}
         func delete(id: UUID) {}
     }
 
@@ -71,13 +73,16 @@ import Testing
 
     private let container: AppContainer
     private let clock: TestClock
+    private let transactions: SwiftDataTransactionRepository
 
     init() throws {
         let testClock = TestClock(Date(timeIntervalSince1970: 1_797_000_000))
         clock = testClock
         let defaults = try #require(UserDefaults(suiteName: "test-\(UUID())"))
+        let store = try OutfloStore.makeContainer(inMemory: true)
+        transactions = SwiftDataTransactionRepository(modelContainer: store)
         container = AppContainer(
-            store: try OutfloStore.makeContainer(inMemory: true),
+            store: store,
             defaults: defaults,
             calendar: Calendar(identifier: .gregorian),
             now: { testClock.now }
@@ -150,7 +155,11 @@ import Testing
     @Test func nothingLoadsUntilEveryTypeIsRead() async throws {
         _ = try await addDebt("Bank", remaining: 300_000)
         let viewModel = makeViewModel(
-            getMoneyOwed: GetMoneyOwed(moneyOwed: UnreadableMoneyOwedRepository(), calendar: container.calendar)
+            getMoneyOwed: GetMoneyOwed(
+                moneyOwed: UnreadableMoneyOwedRepository(),
+                transactions: transactions,
+                calendar: container.calendar
+            )
         )
 
         await viewModel.load()
@@ -202,7 +211,11 @@ import Testing
     @Test func moneyOwedThatCanNotBeReadAgainIsNotCurrent() async throws {
         let moneyOwed = try await addMoneyOwed("Budi", remaining: 500_000)
         let repository = FailingLaterMoneyOwedRepository(stored: moneyOwed)
-        let viewModel = makeViewModel(getMoneyOwed: GetMoneyOwed(moneyOwed: repository, calendar: container.calendar))
+        let viewModel = makeViewModel(getMoneyOwed: GetMoneyOwed(
+            moneyOwed: repository,
+            transactions: transactions,
+            calendar: container.calendar
+        ))
         #expect(await viewModel.currentMoneyOwed(moneyOwed.id) == moneyOwed)
 
         await repository.failReads()
@@ -229,7 +242,11 @@ import Testing
         let fixedAsset = try await addFixedAsset("Motor", value: 15_000_000)
         let moneyOwed = MoneyOwed(name: "Budi", remainingAmount: 500_000, createdAt: clock.now)
         let repository = FailingLaterMoneyOwedRepository(stored: moneyOwed)
-        let viewModel = makeViewModel(getMoneyOwed: GetMoneyOwed(moneyOwed: repository, calendar: container.calendar))
+        let viewModel = makeViewModel(getMoneyOwed: GetMoneyOwed(
+            moneyOwed: repository,
+            transactions: transactions,
+            calendar: container.calendar
+        ))
         #expect(await viewModel.currentFixedAsset(fixedAsset.id) == fixedAsset)
 
         await repository.failReads()

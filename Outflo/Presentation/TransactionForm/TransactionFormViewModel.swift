@@ -82,6 +82,18 @@ final class TransactionFormViewModel: Identifiable {
         }
     }
 
+    /// A side of a transfer.
+    enum TransferSide {
+        case from, to
+    }
+
+    /// The person on one side of a transfer, which makes it a loan or a repayment.
+    struct PartyChoice: Equatable {
+        let side: TransferSide
+        let party: MoneyOwedParty
+        let name: String
+    }
+
     // MARK: - State
 
     /// What the form is for.
@@ -101,13 +113,21 @@ final class TransactionFormViewModel: Identifiable {
     /// When the transaction happened.
     var date: Date
     /// The wallet the money moved in or out of; the source ("From") of a transfer.
-    var wallet: Wallet?
+    var wallet: Wallet? {
+        didSet { removeParty(on: .from, for: wallet) }
+    }
     /// The receiving wallet ("To") of a transfer.
-    var destinationWallet: Wallet?
+    var destinationWallet: Wallet? {
+        didSet { removeParty(on: .to, for: destinationWallet) }
+    }
+    /// The person on one side of the transfer; that side then has no wallet.
+    private(set) var partyChoice: PartyChoice?
     /// Every category, by name.
     private(set) var categories: [Domain.Category] = []
     /// Every wallet, in display order, for the wallet picker.
     private(set) var wallets: [Wallet] = []
+    /// Who owes what, without the transaction being edited.
+    private(set) var moneyOwed = MoneyOwedOverview.empty
     /// Rule offered after saving a labeled transaction whose category changed or whose guess was confirmed.
     private(set) var ruleSuggestion: CategoryRuleSuggestion?
     /// Other pending transactions that match `ruleSuggestion` after it is remembered.
@@ -128,6 +148,8 @@ final class TransactionFormViewModel: Identifiable {
     @ObservationIgnored private let updateTransaction: UpdateTransaction
     @ObservationIgnored private let addManualTransaction: AddManualTransaction
     @ObservationIgnored private let addTransfer: AddTransfer
+    @ObservationIgnored private let saveMoneyOwedTransfer: SaveMoneyOwedTransfer
+    @ObservationIgnored private let getMoneyOwed: GetMoneyOwed
     @ObservationIgnored private let confirmTransaction: ConfirmTransaction
     @ObservationIgnored private let getCategories: GetCategories
     @ObservationIgnored private let getWallets: GetWallets
@@ -143,6 +165,7 @@ final class TransactionFormViewModel: Identifiable {
     /// Named apart from `mergeReceipt()`, which wraps it.
     @ObservationIgnored private let receiptMerge: MergeReceipt?
     @ObservationIgnored private let mergeScannedTransfer: MergeScannedTransfer?
+    private static let deletedMoneyOwedKey = "moneyOwed.deleted"
     private static let logger = Logger(subsystem: "com.wibisono.Outflo", category: "TransactionFormViewModel")
 
     // MARK: - Init
@@ -160,6 +183,8 @@ final class TransactionFormViewModel: Identifiable {
         updateTransaction: UpdateTransaction,
         addManualTransaction: AddManualTransaction,
         addTransfer: AddTransfer,
+        saveMoneyOwedTransfer: SaveMoneyOwedTransfer,
+        getMoneyOwed: GetMoneyOwed,
         confirmTransaction: ConfirmTransaction,
         getCategories: GetCategories,
         getWallets: GetWallets,
@@ -180,6 +205,8 @@ final class TransactionFormViewModel: Identifiable {
         self.updateTransaction = updateTransaction
         self.addManualTransaction = addManualTransaction
         self.addTransfer = addTransfer
+        self.saveMoneyOwedTransfer = saveMoneyOwedTransfer
+        self.getMoneyOwed = getMoneyOwed
         self.confirmTransaction = confirmTransaction
         self.getCategories = getCategories
         self.getWallets = getWallets
@@ -227,6 +254,26 @@ final class TransactionFormViewModel: Identifiable {
     var receiptDraft: ReceiptDraft? {
         guard case .scan(let draft) = mode else { return nil }
         return draft
+    }
+
+    /// False for a scanned receipt, which can't be a loan or a repayment.
+    var offersPeople: Bool {
+        receiptDraft == nil
+    }
+
+    /// The people who can stand on `side`: only those who still owe can give money back.
+    func parties(for side: TransferSide) -> [MoneyOwed] {
+        guard offersPeople else { return [] }
+        return side == .from ? moneyOwed.active : moneyOwed.active + moneyOwed.settled
+    }
+
+    /// The person giving back more than they owe; nil when the amount fits.
+    var exceededMoneyOwed: MoneyOwed? {
+        guard kind == .transfer, let partyChoice, partyChoice.side == .from,
+              case .existing(let id) = partyChoice.party, let amount else {
+            return nil
+        }
+        return (moneyOwed.active + moneyOwed.settled).first { $0.id == id && amount > $0.remainingAmount }
     }
 
     /// Changes whenever the matching notification has to be looked up again.
@@ -289,6 +336,10 @@ final class TransactionFormViewModel: Identifiable {
         case .expense, .income:
             return !mode.isNew || category != nil
         case .transfer:
+            if let partyChoice {
+                let otherWallet = partyChoice.side == .to ? wallet : destinationWallet
+                return otherWallet != nil && exceededMoneyOwed == nil
+            }
             guard let wallet, let destinationWallet else {
                 return false
             }
@@ -321,6 +372,11 @@ final class TransactionFormViewModel: Identifiable {
         } catch {
             Self.logger.error("Wallets failed: \(error.localizedDescription, privacy: .public)")
         }
+        do {
+            moneyOwed = try await getMoneyOwed(excluding: existingTransaction?.id)
+        } catch {
+            Self.logger.error("Money owed failed: \(error.localizedDescription, privacy: .public)")
+        }
         if category == nil, kind == .expense, let categoryID = receiptDraft?.suggestion.categoryID {
             category = categories.first { $0.id == categoryID }
         }
@@ -335,11 +391,28 @@ final class TransactionFormViewModel: Identifiable {
         if category == nil, let categoryID = initial.categoryID {
             category = categories.first { $0.id == categoryID }
         }
-        if wallet == nil, let walletID = initial.walletID {
+        if wallet == nil, partyChoice?.side != .from, let walletID = initial.walletID {
             wallet = wallets.first { $0.id == walletID }
         }
-        if destinationWallet == nil, let destinationWalletID = initial.destinationWalletID {
+        if destinationWallet == nil, partyChoice?.side != .to, let destinationWalletID = initial.destinationWalletID {
             destinationWallet = wallets.first { $0.id == destinationWalletID }
+        }
+        if partyChoice == nil, initial.kind == .transfer, let moneyOwedID = initial.moneyOwedID {
+            let item = (moneyOwed.active + moneyOwed.settled).first { $0.id == moneyOwedID }
+            partyChoice = PartyChoice(
+                side: initial.walletID == nil ? .from : .to,
+                party: .existing(id: moneyOwedID),
+                name: item?.name ?? Localizer.string(Self.deletedMoneyOwedKey, language: language)
+            )
+        }
+    }
+
+    /// Puts a person on `side`, in place of its wallet and of any person on the other side.
+    func choose(_ party: MoneyOwedParty, name: String, side: TransferSide) {
+        partyChoice = PartyChoice(side: side, party: party, name: name)
+        switch side {
+        case .from: wallet = nil
+        case .to: destinationWallet = nil
         }
     }
 
@@ -394,6 +467,10 @@ final class TransactionFormViewModel: Identifiable {
         guard let amount, let kind, canSave else {
             throw DomainError.invalidAmount
         }
+        if kind == .transfer, let partyChoice {
+            try await saveLinkedTransfer(with: partyChoice, amount: amount)
+            return
+        }
         guard let existing = existingTransaction else {
             await refreshReceiptMatch()
             guard receiptMatch == nil else {
@@ -416,6 +493,10 @@ final class TransactionFormViewModel: Identifiable {
         if walletsLoaded {
             transaction.walletID = wallet?.id
             transaction.destinationWalletID = kind == .transfer ? destinationWallet?.id : nil
+            // Two wallets now: a person who was on one side is gone.
+            if kind == .transfer {
+                transaction.moneyOwedID = nil
+            }
         }
         try await updateTransaction(transaction)
         await evaluateRuleSuggestion(before: existing, after: transaction)
@@ -500,6 +581,31 @@ final class TransactionFormViewModel: Identifiable {
         } catch {
             Self.logger.error("Rule suggestion failed: \(error.localizedDescription, privacy: .public)")
             ruleSuggestion = nil
+        }
+    }
+
+    private func saveLinkedTransfer(with choice: PartyChoice, amount: Decimal) async throws {
+        guard let ownWallet = choice.side == .to ? wallet : destinationWallet else {
+            throw DomainError.missingWallet
+        }
+        let saved = try await saveMoneyOwedTransfer(
+            id: existingTransaction?.id,
+            opened: existingTransaction,
+            amount: amount,
+            date: date,
+            note: trimmedNote,
+            party: choice.party,
+            direction: choice.side == .to ? .lent(fromWalletID: ownWallet.id) : .returned(toWalletID: ownWallet.id)
+        )
+        // Confirming may still fail; a retry must not add a new person twice.
+        if let moneyOwedID = saved.moneyOwedID {
+            partyChoice = PartyChoice(side: choice.side, party: .existing(id: moneyOwedID), name: choice.name)
+        }
+    }
+
+    private func removeParty(on side: TransferSide, for chosenWallet: Wallet?) {
+        if chosenWallet != nil, partyChoice?.side == side {
+            partyChoice = nil
         }
     }
 
@@ -597,8 +703,16 @@ final class TransactionFormViewModel: Identifiable {
             return
         }
         let converted = existingTransaction.convertingKind(to: kind.transactionKind)
+        let choice = partyChoice
         wallet = wallets.first { $0.id == converted.walletID }
         destinationWallet = wallets.first { $0.id == converted.destinationWalletID }
+        // The person is kept while another kind is shown, for when the owner switches back.
+        if let choice {
+            partyChoice = choice
+            if kind == .transfer {
+                choose(choice.party, name: choice.name, side: choice.side)
+            }
+        }
     }
 
     private var trimmedNote: String? {

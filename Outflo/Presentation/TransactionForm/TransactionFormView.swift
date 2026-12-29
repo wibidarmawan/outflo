@@ -30,6 +30,7 @@ struct TransactionFormView: View {
     @State private var shouldDismissAfterError = false
     @State private var isShowingRulePrompt = false
     @State private var isShowingApplyPrompt = false
+    @State private var isShowingRefusal = false
     @FocusState private var isAmountFocused: Bool
     @FocusState private var isStoreFocused: Bool
     @FocusState private var isNoteFocused: Bool
@@ -80,6 +81,7 @@ struct TransactionFormView: View {
                     }
                 }
             }
+            .moneyOwedRefusalAlert(isPresented: $isShowingRefusal)
             .alert(rulePromptTitle, isPresented: $isShowingRulePrompt) {
                 Button("rule.prompt.always") {
                     Task { await rememberRule() }
@@ -209,22 +211,34 @@ struct TransactionFormView: View {
                 categoryRow
                 walletRow(titleKey: "form.wallet", selection: $viewModel.wallet, offersNoWallet: true)
             case .transfer:
-                walletRow(titleKey: "form.wallet.from", selection: $viewModel.wallet, offersNoWallet: false)
-                walletRow(titleKey: "form.wallet.to", selection: $viewModel.destinationWallet, offersNoWallet: false)
+                walletRow(titleKey: "form.wallet.from", selection: $viewModel.wallet, offersNoWallet: false, side: .from)
+                walletRow(titleKey: "form.wallet.to", selection: $viewModel.destinationWallet, offersNoWallet: false, side: .to)
             case nil:
                 EmptyView()
             }
             dateRow
         } footer: {
-            if !viewModel.walletsOpenedLater.isEmpty {
+            if viewModel.exceededMoneyOwed != nil || !viewModel.walletsOpenedLater.isEmpty {
                 VStack(alignment: .leading, spacing: Self.captionSpacing) {
+                    if let item = viewModel.exceededMoneyOwed {
+                        exceededLabel(item)
+                    }
                     ForEach(viewModel.walletsOpenedLater) { wallet in
                         beforeOpeningText(wallet)
+                            .foregroundStyle(Color(.inkSecondary))
                     }
                 }
-                .foregroundStyle(Color(.inkSecondary))
             }
         }
+    }
+
+    /// Why a repayment larger than what is owed can't be saved.
+    private func exceededLabel(_ item: MoneyOwed) -> some View {
+        let remaining = MoneyFormatter.string(item.remainingAmount, language: AppLanguage(locale: locale))
+        return NeedsCheckLabel("form.error.exceedsOwed \(item.name) \(remaining)")
+            .labelStyle(CompactLabelStyle())
+            .fontWeight(.semibold)
+            .foregroundStyle(Color(.attention))
     }
 
     /// Says why the wallet's balance won't change, and from when it would.
@@ -255,12 +269,26 @@ struct TransactionFormView: View {
     }
 
     /// A row that pushes the wallet picker; an empty transfer side shows no value until one is chosen.
-    private func walletRow(titleKey: LocalizedStringKey, selection: Binding<Wallet?>, offersNoWallet: Bool) -> some View {
+    /// - Parameter side: the transfer side, which may name a person; nil for an expense or income.
+    private func walletRow(
+        titleKey: LocalizedStringKey,
+        selection: Binding<Wallet?>,
+        offersNoWallet: Bool,
+        side: TransactionFormViewModel.TransferSide? = nil
+    ) -> some View {
         NavigationLink {
-            WalletPickerView(titleKey: titleKey, wallets: viewModel.wallets, offersNoWallet: offersNoWallet, selection: selection)
+            WalletPickerView(
+                titleKey: titleKey,
+                wallets: viewModel.wallets,
+                offersNoWallet: offersNoWallet,
+                selection: selection,
+                people: side.flatMap { people(for: $0) }
+            )
         } label: {
             LabeledContent {
-                if let wallet = selection.wrappedValue {
+                if let choice = viewModel.partyChoice, choice.side == side {
+                    valueText(Text(verbatim: choice.name))
+                } else if let wallet = selection.wrappedValue {
                     valueText(Text(WalletDisplayName.name(for: wallet, language: AppLanguage(locale: locale))))
                 } else if offersNoWallet {
                     Text("wallet.none")
@@ -270,6 +298,19 @@ struct TransactionFormView: View {
                 rowTitle(titleKey)
             }
         }
+    }
+
+    private func people(for side: TransactionFormViewModel.TransferSide) -> WalletPickerView.People? {
+        guard viewModel.offersPeople else {
+            return nil
+        }
+        let choice = viewModel.partyChoice.flatMap { $0.side == side ? $0 : nil }
+        return WalletPickerView.People(
+            items: viewModel.parties(for: side),
+            selected: choice?.party,
+            offersNew: side == .to,
+            choose: { viewModel.choose($0, name: $1, side: side) }
+        )
     }
 
     private var dateRow: some View {
@@ -375,6 +416,11 @@ struct TransactionFormView: View {
             return
         } catch DomainError.sameWallet {
             errorMessageKey = "form.error.sameWallet"
+        } catch DomainError.exceedsMoneyOwed {
+            // The button is off for a counted excess, so a repayment that isn't counted yet covers the rest.
+            errorMessageKey = "form.error.exceedsPending"
+        } catch DomainError.moneyOwedBelowZero {
+            isShowingRefusal = true
         } catch {
             errorMessageKey = "form.error.save"
         }

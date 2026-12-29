@@ -28,4 +28,8 @@ public enum DomainError: Error, Equatable, Sendable {
     case cannotChangeAdjustment
     /// Another wallet already claims one of the source app names.
     case sourceAppInUse
+    /// A repayment larger than what that person still owes.
+    case exceedsMoneyOwed
+    /// Changing or deleting the transaction would leave less than nothing owed.
+    case moneyOwedBelowZero
 }

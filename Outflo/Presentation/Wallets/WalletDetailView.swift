@@ -223,6 +223,7 @@ struct WalletDetailView: View {
             transaction: row.transaction,
             category: row.category,
             wallets: viewModel.walletsByID,
+            moneyOwedNames: viewModel.moneyOwedNames,
             dateFormat: TransactionRow.timeOnly,
             isBeforeOpeningBalance: viewModel.isBeforeOpeningBalance(row.transaction)
         )

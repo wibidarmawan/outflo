@@ -32,7 +32,7 @@ public struct JSONBackupCoder: BackupCoding {
             let header = try decoder.decode(Header.self, from: contents)
             guard header.app == BackupFileV1.appName else { throw BackupError.unreadable }
             guard header.formatVersion <= BackupFileV1.version else { throw BackupError.newerVersion }
-            guard header.formatVersion == BackupFileV1.version else { throw BackupError.unreadable }
+            guard header.formatVersion >= BackupFileV1.oldestVersion else { throw BackupError.unreadable }
             return try decoder.decode(BackupFileV1.self, from: contents).backup()
         } catch is DecodingError {
             throw BackupError.unreadable

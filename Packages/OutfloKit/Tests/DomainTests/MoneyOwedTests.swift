@@ -36,11 +36,11 @@ import Testing
     }
 
     private func update(_ repository: FakeMoneyOwedRepository) -> UpdateMoneyOwed {
-        UpdateMoneyOwed(moneyOwed: repository, calendar: calendar)
+        UpdateMoneyOwed(moneyOwed: repository, transactions: FakeTransactionRepository(), calendar: calendar)
     }
 
     private func overview(_ repository: FakeMoneyOwedRepository) async throws -> MoneyOwedOverview {
-        try await GetMoneyOwed(moneyOwed: repository, calendar: calendar)()
+        try await GetMoneyOwed(moneyOwed: repository, transactions: FakeTransactionRepository(), calendar: calendar)()
     }
 
     // MARK: - Overview
@@ -119,7 +119,7 @@ import Testing
         let repository = FakeMoneyOwedRepository([stored])
         #expect(throws: DomainError.invalidAmount) { try stored.receiving(amount) }
         await #expect(throws: DomainError.invalidAmount) {
-            try await RecordMoneyReceived(moneyOwed: repository)(id: stored.id, amount: amount)
+            try await RecordMoneyReceived(moneyOwed: repository, transactions: FakeTransactionRepository())(id: stored.id, amount: amount)
         }
         #expect(await repository.all() == [stored])
     }
@@ -128,12 +128,12 @@ import Testing
         let stored = make()
         let repository = FakeMoneyOwedRepository([stored])
 
-        let left = try await RecordMoneyReceived(moneyOwed: repository)(id: stored.id, amount: 200_000)
+        let left = try await RecordMoneyReceived(moneyOwed: repository, transactions: FakeTransactionRepository())(id: stored.id, amount: 200_000)
 
         #expect(left.remainingAmount == 300_000)
         #expect(await repository.all() == [left])
         await #expect(throws: DomainError.notFound) {
-            try await RecordMoneyReceived(moneyOwed: repository)(id: UUID(), amount: 1)
+            try await RecordMoneyReceived(moneyOwed: repository, transactions: FakeTransactionRepository())(id: UUID(), amount: 1)
         }
     }
 
@@ -262,7 +262,7 @@ import Testing
 
         let repository = FakeMoneyOwedRepository()
         let added = try await add(repository)(makeDraft(due: today))
-        _ = try await RecordMoneyReceived(moneyOwed: repository)(id: added.id, amount: 100_000)
+        _ = try await RecordMoneyReceived(moneyOwed: repository, transactions: FakeTransactionRepository())(id: added.id, amount: 100_000)
 
         #expect(try await getBalances() == balancesBefore)
         #expect(try await getSummary(monthContaining: today, kind: .expense) == summaryBefore)

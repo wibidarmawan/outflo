@@ -23,7 +23,7 @@ import Testing
     }
 
     private func update(_ repository: FakeTransactionRepository) -> UpdateTransaction {
-        UpdateTransaction(transactions: repository, categories: FakeCategoryRepository([groceries, salary]))
+        UpdateTransaction(transactions: repository, categories: FakeCategoryRepository([groceries, salary]), moneyOwed: FakeMoneyOwedRepository())
     }
 
     @Test func pendingOrderPutsUnrecognizedFirst() async throws {

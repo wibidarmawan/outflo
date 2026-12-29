@@ -11,16 +11,23 @@ import Foundation
 public struct UpdateTransaction: Sendable {
     private let transactions: any TransactionRepository
     private let categories: any CategoryRepository
+    private let moneyOwed: any MoneyOwedRepository
 
     /// Creates the use case.
-    public init(transactions: any TransactionRepository, categories: any CategoryRepository) {
+    public init(
+        transactions: any TransactionRepository,
+        categories: any CategoryRepository,
+        moneyOwed: any MoneyOwedRepository
+    ) {
         self.transactions = transactions
         self.categories = categories
+        self.moneyOwed = moneyOwed
     }
 
     /// Saves `transaction`, keeping the stored status and a notification merged since it was opened.
     /// - Throws: `DomainError.invalidAmount` when the amount is zero, or negative outside an adjustment, `.notFound` when it is not stored,
-    ///   `.cannotChangeAdjustment`, `.missingWallet`, `.sameWallet` or `.categoryKindMismatch` when its kind's rules are broken.
+    ///   `.cannotChangeAdjustment`, `.missingWallet`, `.sameWallet` or `.categoryKindMismatch` when its kind's rules are broken,
+    ///   `.moneyOwedBelowZero` when it takes back a loan that was repaid.
     public func callAsFunction(_ transaction: Transaction) async throws {
         guard let stored = try await transactions.transaction(id: transaction.id) else {
             throw DomainError.notFound
@@ -32,6 +39,7 @@ public struct UpdateTransaction: Sendable {
         var updated = transaction.keepingMerge(from: stored)
         try await validateKindRules(of: updated)
         updated.status = stored.status
+        try await moneyOwed.validateRemaining(replacing: stored, with: updated, in: transactions)
         try await transactions.save(updated)
     }
 
@@ -63,11 +71,25 @@ public struct UpdateTransaction: Sendable {
     }
 
     private func validateTransfer(_ transaction: Transaction) throws {
+        guard transaction.moneyOwedID == nil else {
+            try validateLinkedTransfer(transaction)
+            return
+        }
         guard let source = transaction.walletID, let destination = transaction.destinationWalletID else {
             throw DomainError.missingWallet
         }
         guard source != destination else {
             throw DomainError.sameWallet
+        }
+        guard transaction.categoryID == nil else {
+            throw DomainError.categoryKindMismatch
+        }
+    }
+
+    /// A loan or repayment has a wallet on one side and a person on the other.
+    private func validateLinkedTransfer(_ transaction: Transaction) throws {
+        guard (transaction.walletID == nil) != (transaction.destinationWalletID == nil) else {
+            throw DomainError.missingWallet
         }
         guard transaction.categoryID == nil else {
             throw DomainError.categoryKindMismatch

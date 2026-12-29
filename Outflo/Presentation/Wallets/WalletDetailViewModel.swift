@@ -32,6 +32,8 @@ final class WalletDetailViewModel {
     private(set) var sections: [(day: Date, rows: [Row])] = []
     /// Every wallet by id, for the rows' transfer titles.
     private(set) var walletsByID: [UUID: Wallet] = [:]
+    /// Who owes by item id, for the history's loan and repayment titles.
+    private(set) var moneyOwedNames: [UUID: String] = [:]
     /// The balance the owner sees in their bank app, as typed.
     var adjustText = ""
 
@@ -41,6 +43,7 @@ final class WalletDetailViewModel {
     @ObservationIgnored private let getWalletTransactions: GetWalletTransactions
     @ObservationIgnored private let getCategories: GetCategories
     @ObservationIgnored private let getWallets: GetWallets
+    @ObservationIgnored private let getMoneyOwed: GetMoneyOwed
     @ObservationIgnored private let adjustWalletBalance: AdjustWalletBalance
     @ObservationIgnored private let renameWallet: RenameWallet
     @ObservationIgnored private let updateWalletSourceApps: UpdateWalletSourceApps
@@ -63,6 +66,7 @@ final class WalletDetailViewModel {
         getWalletTransactions: GetWalletTransactions,
         getCategories: GetCategories,
         getWallets: GetWallets,
+        getMoneyOwed: GetMoneyOwed,
         adjustWalletBalance: AdjustWalletBalance,
         renameWallet: RenameWallet,
         updateWalletSourceApps: UpdateWalletSourceApps,
@@ -77,6 +81,7 @@ final class WalletDetailViewModel {
         self.getWalletTransactions = getWalletTransactions
         self.getCategories = getCategories
         self.getWallets = getWallets
+        self.getMoneyOwed = getMoneyOwed
         self.adjustWalletBalance = adjustWalletBalance
         self.renameWallet = renameWallet
         self.updateWalletSourceApps = updateWalletSourceApps
@@ -126,6 +131,7 @@ final class WalletDetailViewModel {
             let transactions = try await getWalletTransactions(walletID: walletID)
             let categoriesByID = Dictionary(try await getCategories().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             let wallets = try await getWallets()
+            moneyOwedNames = try await getMoneyOwed().namesByID
             balance = balances.first { $0.wallet.id == walletID }
             walletsByID = Dictionary(wallets.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             sections = groupByDay(transactions.map { Row(transaction: $0, category: $0.categoryID.flatMap { categoriesByID[$0] }) })
